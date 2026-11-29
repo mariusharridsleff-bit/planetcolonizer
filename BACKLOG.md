@@ -57,9 +57,11 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 
 ## 🐞 Bugs og ting som må fikses
 - [x] Spool Maker ble slått av først ved strømbrudd, så en spiller kunne sitte fast i fase 1 uten Spools. Nå mister kapselen strømmen sist (funnet av simulatoren, 29.11).
-- [ ] Balanse (simulator 29.11): for lett for en aktiv spiller (Steel etter 38 min, mål ~60). Regolith er fullt 44 av 60 min.
-- [ ] Balanse: klikking avgjør fase 1 (idle-spiller bruker 43 min på domen). Vurder Spool Extruder ved første Scraper.
-- [ ] Balanse: å ignorere romstasjonene koster nesten ingenting.
+- [x] Fase 1 tar nå 33 min (aktiv) og 42 min (avslappet). Regolith, Glass og domen er strammet inn (Marius 29.11).
+- [ ] Balanse: Regolith står fortsatt fullt 37 av 60 min hos den aktive spilleren (Glass er flaskehalsen).
+- [ ] Fase 1 trenger flere små delmål mellom Spool Extruder og domen (12–13 min uten nytt mål).
+- [x] Idle gir ikke progresjon: idle-spillere kommer ikke gjennom fase 1 på en time, de bygger bare opp lager (Marius 29.11).
+- [x] Romstasjonene ber ikke om noe i fase 1. Å ignorere dem gir −20 % trivsel, 3 halvtomme Drop Pods og 3 min forsinkelse (Marius 29.11).
 - [ ] Balanse: strømbrudd i 33–42 av 60 min. Glass Kiln og Aluminium Refinery trekker mye.
 - [ ] Balanse: Storage Depot bygges aldri, og livsgrunnlaget er ingen trussel etter fase 1.
 - [ ] Balanse: to pauser på 7 min mellom mål midt i timen.

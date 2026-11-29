@@ -8,6 +8,41 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Knappere ressurser, lengre fase 1, idle stopper opp
+
+### Hva som er endret (Marius sin retning)
+- **Regolith er knappere:** lageret er 400 kg (før 1 000), Regolith Scraper gir 0,4 kg/s (før 1), og Twin Scoop gir 3 kg per klikk (før 4).
+- **Glass er knappere:** Glass Kiln lager 0,1 kg/s (før 0,2), og Sifter bruker 0,8 kg Regolith/s.
+- **Pressure Dome er et større første mål:** 30 Spools, 400 kg Regolith, 120 kg Glass, 80 L Water og 50 kg Oxygen. Spool-lageret er økt til 40 så det går an. Simulatoren fant at domen ellers var umulig, siden den kostet 30 Spools og lageret bare tok 20. En ny test sjekker nå at ingen pris er større enn lageret.
+- **Nytt mål i fase 1:** «Make glass» med Sifter og Glass Kiln før domen.
+- **Romstasjonene venter.** Alle meldinger og ulykker kommer nå med samme avstand til domen som i planen. Den første forespørselen om vann kommer 5 min etter domen, altså i fase 2. Ingen ber om ressurser i fase 1.
+- **Å ignorere stasjonene straffer seg:** −20 % trivsel (før −10), de neste 3 Drop Pods har bare 1 kolonist (før 2), og neste Drop Pod kommer 3 min senere.
+
+### Simuleringer (`docs/SIM_REPORT.md`)
+
+| Spiller | Pressure Dome (fase 1 ferdig) | Base Beta | 10 kolonister | Kolonister etter 60 min |
+|---|---|---|---|---|
+| Aktiv (3 klikk/s) | 32:43 | 42:20 | 44:53 | 17 |
+| Avslappet (1 klikk/s) | 41:31 | 53:42 | aldri | 8 |
+| Nesten idle (0,3 klikk/s) | aldri | aldri | aldri | 0 |
+| Idle (sjekker inn hvert 5. min) | aldri | aldri | aldri | 0 |
+| Uoppmerksom (svarer aldri) | 37:27 | 45:09 | 51:07 | 10 |
+| Aktiv, annet frø | 32:43 | 42:19 | 44:53 | 12 |
+
+**Hva det betyr**
+- Fase 1 tar nå **33 min for en aktiv spiller og 42 min for en avslappet**, innenfor 30–60 min.
+- **Idle gir ikke progresjon.** Både den nesten idle og den som bare sjekker inn hvert 5. minutt, kommer aldri gjennom fase 1 i løpet av timen. De bygger opp lager, men stopper opp.
+- **Å ignorere stasjonene merkes nå:** den uoppmerksomme spilleren lot 2 meldinger gå ut og har 10 kolonister etter timen, mot 17 for den aktive.
+- **Gjenstår:** Regolith står fortsatt på fullt lager 37 av 60 min hos den aktive spilleren, fordi Glass er den egentlige flaskehalsen. Mellom «Spool Extruder» og domen går det 12–13 min uten et nytt delmål. Fase 1 trenger flere små mål underveis, for eksempel flere Sifters og Kilns som egne mål, eller en Glass-oppgradering. Storage Depot bygges fortsatt aldri.
+
+### Svar til Marius om strømmen
+Ja. Strømbrudd betyr at byggene på en base trenger mer strøm enn den lager. Det skjer mest om natta, når Solar Panels gir 0 og bare kapselen (3 kW) og batteriet holder strømmen oppe. Når batteriet er tomt, slår spillet av bygg etter prioritetslisten til forbruket er lavere enn produksjonen.
+
+### QA-resultater
+- Typesjekk: 0 feil. Tester: 47 av 47 (ny: ingen pris er større enn lageret). Bygg OK.
+
+---
+
 ## 2026-11-29 – Plass-systemet fjernet, nye materialer, flere ulykker og simuleringer
 
 ### Hva som er endret

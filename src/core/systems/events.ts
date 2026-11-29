@@ -73,7 +73,7 @@ export function applyLogEffects(state: GameState, effects: LogEffect[]): void {
  */
 export function eventTime(state: GameState, seconds: number): number | null {
   if (state.domeAt === null) return null;
-  return Math.max(seconds, state.domeAt + BALANCE.eventsAfterDomeSeconds);
+  return state.domeAt + Math.max(seconds - BALANCE.planDomeSeconds, BALANCE.eventsAfterDomeSeconds);
 }
 
 export function updateLog(state: GameState, dt: number): void {
@@ -95,6 +95,7 @@ export function updateLog(state: GameState, dt: number): void {
       if (def?.choices && def.worst !== undefined) applyLogEffects(state, def.choices[def.worst]!.effects);
       state.morale = clampMorale(state.morale + BALANCE.morale.onIgnoredMessage);
       state.dropPods.penaltyPods += BALANCE.dropPods.penaltyPods;
+      state.dropPods.timer += BALANCE.dropPods.ignoredDelaySeconds;
     }
   }
 }

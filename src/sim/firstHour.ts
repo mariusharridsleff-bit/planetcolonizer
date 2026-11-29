@@ -54,6 +54,11 @@ export interface SimOptions {
   attentive?: boolean;
   /** Label for reports. */
   name?: string;
+  /**
+   * An idle player: does nothing between check-ins, then makes a handful of decisions
+   * (and clicks) every this many seconds.
+   */
+  checkInSeconds?: number;
 }
 
 export interface Milestone {
@@ -101,6 +106,9 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
   { id: 'ice', label: 'Ice Extractor', target: 6, test: (s) => s.stats.everBuilt.includes('iceExtractor') },
   { id: 'o2', label: 'O₂ Generator', target: 6, test: (s) => s.stats.everBuilt.includes('o2Generator') },
   { id: 'hydro', label: 'Hydro Box', target: 10, test: (s) => s.stats.everBuilt.includes('hydroBox') },
+  { id: 'sifter', label: 'Sifter (Silica)', test: (s) => s.stats.everBuilt.includes('sifter') },
+  { id: 'kiln', label: 'Glass Kiln (Glass)', test: (s) => s.stats.everBuilt.includes('glassKiln') },
+  { id: 'glass120', label: '120 kg Glass for the dome', test: (s) => s.domeAt !== null || s.resources.glass >= 120 },
   { id: 'dome', label: 'Pressure Dome (phase 2)', target: 15, test: (s) => s.domeAt !== null },
   { id: 'firstColonist', label: 'First colonist (Not Alone)', target: 15, test: (s) => s.stats.colonistsArrived > 0 },
   { id: 'lab', label: 'Research Lab', target: 17, test: (s) => s.stats.everBuilt.includes('researchLab') },
@@ -120,7 +128,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 ];
 
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
-const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
+const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'bauxiteDrill', 'aluminiumRefinery', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'interBaseTransport', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
@@ -281,7 +289,7 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
   const need = next ? buildingCost(alpha, next) : {};
   const spoolsShort = state.resources.spool < (need.spool ?? 0) + 2;
   const regolithLeft = state.resources.regolith - SPOOL_MAKER.regolith >= Math.min(need.regolith ?? 0, 40) || state.resources.spool < (need.spool ?? 0);
-  if (state.spoolJob === null && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < 20 && (spoolsShort ? regolithLeft || !next : false || state.resources.regolith > 500)) {
+  if (state.spoolJob === null && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < 40 && (spoolsShort ? regolithLeft || !next : false || state.resources.regolith > 500)) {
     return click(state, 'makeSpool', now);
   }
   if (state.resources.water < 25 && state.resources.ice >= 1) return click(state, 'meltIce', now);
@@ -313,7 +321,14 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
   for (let i = 1; i <= steps; i++) {
     const now = start + state.simSeconds * 1000;
     clickTimer += dt;
-    while (clickTimer >= clickEvery) {
+    if (opts.checkInSeconds) {
+      // Idle: a short visit every few minutes, otherwise hands off.
+      clickTimer = 0;
+      if (Math.floor(state.simSeconds / opts.checkInSeconds) !== Math.floor((state.simSeconds + dt) / opts.checkInSeconds)) {
+        for (let k = 0; k < 10; k++) decide(state, t, now, opts.attentive ?? true);
+      }
+    }
+    while (!opts.checkInSeconds && clickTimer >= clickEvery) {
       clickTimer -= clickEvery;
       const before = amountTotal(state, 'regolith');
       const clicksBefore = state.stats.clicks;
@@ -421,9 +436,9 @@ export const VARIANTS: SimOptions[] = [
   { name: 'Active (3 clicks/s, attentive)', clicksPerSecond: 3 },
   { name: 'Casual (1 click/s, attentive)', clicksPerSecond: 1 },
   { name: 'Mostly idle (0.3 clicks/s)', clicksPerSecond: 0.3 },
+  { name: 'Idle (checks in every 5 min)', checkInSeconds: 300 },
   { name: 'Careless (3 clicks/s, never answers or repairs)', clicksPerSecond: 3, attentive: false },
   { name: 'Active, other luck (seed 7)', clicksPerSecond: 3, seed: 7 },
-  { name: 'Active, other luck (seed 99)', clicksPerSecond: 3, seed: 99 },
 ];
 
 const at = (r: SimResult, id: string) => r.milestones.find((m) => m.id === id)?.at ?? null;

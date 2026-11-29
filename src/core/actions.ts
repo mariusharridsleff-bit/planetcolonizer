@@ -76,7 +76,7 @@ export function isClickUnlocked(state: GameState, id: ClickActionId): boolean {
 
 function clickYield(state: GameState, id: ClickActionId): number {
   const def = CLICK_ACTIONS[id];
-  if (def.scaling === 'scoop') return state.upgrades.includes('twinScoop') ? 4 : state.upgrades.includes('reinforcedScoop') ? 2 : 1;
+  if (def.scaling === 'scoop') return state.upgrades.includes('twinScoop') ? 3 : state.upgrades.includes('reinforcedScoop') ? 2 : 1;
   if (def.scaling === 'batch') return state.upgrades.includes('batchMelter') ? 3 : 1;
   return 1;
 }

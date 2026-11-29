@@ -23,9 +23,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   regolithScraper: {
     id: 'regolithScraper', name: 'Regolith Scraper', category: 'mine',
-    costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 1 }, workerSlots: 2,
+    costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 0.4 }, workerSlots: 2,
     printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
-    description: 'Scrapes regolith from the surface. Mine T1.',
+    description: 'Scrapes regolith from the surface (0.4 kg/s). Mine T1.',
   },
   iceExtractor: {
     id: 'iceExtractor', name: 'Ice Extractor', category: 'water',
@@ -47,7 +47,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   pressureDome: {
     id: 'pressureDome', name: 'Pressure Dome', category: 'project',
-    cost: { spool: 20, regolith: 300, glass: 40, water: 50, oxygen: 30 }, powerKw: -1, workerSlots: 0,
+    cost: { spool: 30, regolith: 400, glass: 120, water: 80, oxygen: 50 }, powerKw: -1, workerSlots: 0,
     printSeconds: 30, unique: true, unlock: { kind: 'built', building: 'o2Generator' },
     description: 'Lets colonists live here and unlocks housing. Completes phase 1.',
   },
@@ -106,15 +106,15 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
-    costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 1 }, outputs: { silica: 0.25 },
+    costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 0.8 }, outputs: { silica: 0.2 },
     workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
     description: 'Sifts Silica out of Regolith (4 kg Regolith → 1 kg Silica).',
   },
   glassKiln: {
     id: 'glassKiln', name: 'Glass Kiln', category: 'factory',
-    costGrowth: 1.12, cost: { spool: 4, regolith: 80 }, powerKw: -3, inputs: { silica: 0.4 }, outputs: { glass: 0.2 },
+    costGrowth: 1.12, cost: { spool: 4, regolith: 80 }, powerKw: -3, inputs: { silica: 0.2 }, outputs: { glass: 0.1 },
     workerSlots: 2, printSeconds: 20, unlock: { kind: 'built', building: 'sifter' },
-    description: 'Melts Silica into Glass for Solar Panels, domes and Greenhouses.',
+    description: 'Melts Silica into Glass (0.1 kg/s) for Solar Panels, domes and Greenhouses.',
   },
   bauxiteDrill: {
     id: 'bauxiteDrill', name: 'Bauxite Drill', category: 'mine',

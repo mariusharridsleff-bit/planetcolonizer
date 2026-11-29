@@ -15,9 +15,10 @@ describe('balance simulator: the first hour', () => {
     expect(result.milestones.length).toBeGreaterThan(10);
   });
 
-  it('an active player finishes phase 1 (Pressure Dome) within 25 minutes', () => {
+  it('phase 1 takes an active player 30-60 minutes (Marius, 29.11)', () => {
     expect(at('dome')).not.toBeNull();
-    expect(at('dome')!).toBeLessThan(25 * 60);
+    expect(at('dome')!).toBeGreaterThan(25 * 60);
+    expect(at('dome')!).toBeLessThan(60 * 60);
   });
 
   it('colonists arrive and the colony grows during phase 2', () => {

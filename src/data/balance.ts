@@ -46,7 +46,8 @@ export const BALANCE = {
      * it is back at this share of its capacity (or the sun covers the demand). Stops flicker.
      */
     brownoutRestartBatteryShare: 0.5,
-    onIgnoredMessage: -10,
+    /** Ignoring the stations hurts (Marius, 29.11): morale, and the next pods come late and half empty. */
+    onIgnoredMessage: -20,
   },
 
   dropPods: {
@@ -56,7 +57,9 @@ export const BALANCE = {
     /** A pod only comes if life support lasts at least this long (or is rising). */
     minReserveSeconds: 300,
     /** After an ignored message, this many pods only carry one colonist. */
-    penaltyPods: 2,
+    penaltyPods: 3,
+    /** After an ignored message the next drop pod is delayed by this long. */
+    ignoredDelaySeconds: 180,
   },
 
   daylight: {
@@ -86,6 +89,11 @@ export const BALANCE = {
    * station messages wait until at least this long after the dome is done.
    */
   eventsAfterDomeSeconds: 60,
+  /**
+   * Event times in the data are from the plan, which had the dome at about 15 min. Now phase 1
+   * takes 30-60 min (Marius, 29.11), so events keep their distance to the dome instead.
+   */
+  planDomeSeconds: 15 * 60,
 
   research: { rpPerResearcher: 0.5 },
 

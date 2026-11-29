@@ -1,4 +1,6 @@
 import type { GameState } from '../core';
+import { BUILDINGS } from '../data';
+import { costText } from './format';
 import { hasBuilding } from '../core';
 
 /** The "next goal" hint on the right. Always something 30 s – 5 min away (design rule). */
@@ -12,8 +14,10 @@ export function nextGoal(s: GameState): { title: string; text: string } {
   if (!built('iceExtractor') || !built('o2Generator'))
     return { title: 'Breathe easy', text: 'Your oxygen is running out. Print an Ice Extractor and an O₂ Generator.' };
   if (!built('hydroBox')) return { title: 'Grow food', text: 'Print a Hydro Box before your food runs out.' };
+  if (!built('sifter') || !built('glassKiln'))
+    return { title: 'Make glass', text: 'The dome needs Glass. Print a Sifter (Regolith → Silica) and a Glass Kiln (Silica → Glass).' };
   if (!hasBuilding(alpha, 'pressureDome', false))
-    return { title: 'Build the Pressure Dome', text: '20 Spools, 300 kg Regolith, 50 L Water, 30 kg Oxygen. It lets colonists come.' };
+    return { title: 'Build the Pressure Dome', text: `${costText(BUILDINGS.pressureDome.cost)}. It lets colonists come.` };
   if (!built('bunkPod')) return { title: 'Make room', text: 'Print a Bunk Pod so the drop pods have beds to fill.' };
   if (!built('researchLab')) return { title: 'Start research', text: 'Print a Research Lab and research Rover Navigation.' };
   if (!s.research.done.includes('roverNavigation'))

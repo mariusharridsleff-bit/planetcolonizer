@@ -37,7 +37,7 @@ describe('start of a run', () => {
 });
 
 describe('buildings', () => {
-  it('prints a Solar Panel, then a Regolith Scraper produces 1 kg/s with the Commander there', () => {
+  it('prints a Solar Panel, then a Regolith Scraper produces 0.4 kg/s with the Commander there', () => {
     const s = createInitialState(NOW);
     s.resources.regolith = 100;
     expect(build(s, 'alpha', 'solarPanel', NOW)).toBe(true);
@@ -51,8 +51,8 @@ describe('buildings', () => {
     const before = s.resources.regolith;
     advance(s, 10, NOW);
     // 50 % base + 50 % Commander = 100 %, times morale 70 % (~1.04).
-    expect(s.resources.regolith - before).toBeGreaterThan(9.5);
-    expect(s.resources.regolith - before).toBeLessThan(11);
+    expect(s.resources.regolith - before).toBeGreaterThan(3.8);
+    expect(s.resources.regolith - before).toBeLessThan(4.4);
   });
 
   it('has no plot limit, but every extra Solar Panel costs 15 % more', () => {
@@ -92,5 +92,20 @@ describe('save', () => {
     advance(s, 5, NOW);
     const back = deserialize(serialize(s));
     expect(back).toEqual(s);
+  });
+});
+
+import { BUILDING_IDS, BUILDINGS, RESOURCES, BALANCE } from '../src/data';
+
+describe('no impossible prices', () => {
+  it('every building’s first price fits in one base’s storage', () => {
+    for (const id of BUILDING_IDS) {
+      for (const [res, n] of Object.entries(BUILDINGS[id].cost)) {
+        expect(n, `${id} needs ${n} ${res}`).toBeLessThanOrEqual(RESOURCES[res as keyof typeof RESOURCES].baseCap);
+      }
+    }
+    for (const [res, n] of Object.entries(BALANCE.newBaseKit.cost)) {
+      expect(n).toBeLessThanOrEqual(RESOURCES[res as keyof typeof RESOURCES].baseCap);
+    }
   });
 });

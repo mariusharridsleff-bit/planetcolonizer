@@ -22,11 +22,11 @@ const NOW = 1_000_000;
 function withDome(): GameState {
   const s = createInitialState(NOW);
   const base = currentBase(s);
-  s.resources.spool = 20;
+  s.resources.spool = 30;
   s.resources.regolith = 1000;
   s.resources.water = 200;
   s.resources.oxygen = 200;
-  s.resources.glass = 100;
+  s.resources.glass = 150;
   s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
   build(s, base.id, 'pressureDome', NOW);
   advance(s, BUILDINGS.pressureDome.printSeconds + 1, NOW);
@@ -207,11 +207,11 @@ describe('Spool Extruder on the Regolith Scraper', () => {
     s.bases[0]!.buildings.filter((b) => b.type === 'regolithScraper' && b !== scraper).forEach((b) => (b.enabled = false));
     const spools = s.resources.spool;
     const regolith = s.resources.regolith;
-    advance(s, 50, NOW); // 1 kg/s with the Commander there -> 2 Spools
+    advance(s, 125, NOW); // 0.4 kg/s with the Commander there -> 50 kg -> 2 Spools
     expect(s.resources.spool).toBe(spools + 2);
     expect(s.resources.regolith).toBeCloseTo(regolith, 5);
     toggleExtruder(s, scraper.uid, NOW);
-    advance(s, 10, NOW);
+    advance(s, 25, NOW);
     expect(s.resources.spool).toBe(spools + 2);
     expect(s.resources.regolith).toBeGreaterThan(regolith + 9);
   });
@@ -257,7 +257,7 @@ describe('Fine Nozzle (replaces Auto-Spooler)', () => {
     expect(isUpgradeUnlocked(s, 'fineNozzle')).toBe(true);
     expect(buyUpgrade(s, 'fineNozzle', NOW)).toBe(true);
     const spools = s.resources.spool;
-    advance(s, 30, NOW); // 1 kg/s -> 2 Spools at 15 kg each
+    advance(s, 75, NOW); // 0.4 kg/s -> 30 kg -> 2 Spools at 15 kg each
     expect(s.resources.spool).toBe(spools + 2);
   });
 

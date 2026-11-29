@@ -7,7 +7,7 @@ const NOW = 1_000_000;
 function domeState(): GameState {
   const s = createInitialState(NOW);
   s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
-  Object.assign(s.resources, { spool: 20, regolith: 300, glass: 40, water: 150, oxygen: 150, food: 90 });
+  Object.assign(s.resources, { spool: 30, regolith: 400, glass: 120, water: 150, oxygen: 150, food: 90 });
   expect(build(s, 'alpha', 'pressureDome', NOW)).toBe(true);
   advance(s, 31, NOW);
   return s;
@@ -42,24 +42,25 @@ describe('phase 2', () => {
 
   it('an unanswered log choice applies the worst option and the absence penalty', () => {
     const s = domeState();
-    s.simSeconds = 20 * 60 - 1;
+    // The plan had it at 20 min with the dome at 15: now it comes 5 min after the dome.
+    s.simSeconds = s.domeAt! + 5 * 60 - 1;
     advance(s, 2, NOW);
     expect(s.log.find((m) => m.id === 'waterRequest')).toBeTruthy();
     const morale = s.morale;
     advance(s, 121, NOW);
     const msg = s.log.find((m) => m.id === 'waterRequest')!;
     expect(msg.expired).toBe(true);
-    expect(s.dropPods.penaltyPods).toBe(2);
+    expect(s.dropPods.penaltyPods).toBe(3);
     expect(s.morale).toBeLessThan(morale - 14);
   });
 
   it('answering a log choice applies its effects', () => {
     const s = domeState();
-    s.simSeconds = 35 * 60;
+    s.simSeconds = s.domeAt! + 20 * 60;
     advance(s, 0.1, NOW);
     const spools = s.resources.spool;
     expect(answerLog(s, 'cargoPod', 0, NOW)).toBe(true);
-    expect(s.resources.spool).toBe(Math.min(spools + 10, 20));
+    expect(s.resources.spool).toBe(Math.min(spools + 10, 40));
     expect(currentBase(s).name).toBe('Base Alpha');
   });
 });
