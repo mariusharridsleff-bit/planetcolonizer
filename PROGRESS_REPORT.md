@@ -26,7 +26,7 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 - Kjørt lokalt (`vite preview`): planeten, ressurslinjen og base-dashbordet vises som de skal.
 
 ### Trenger Marius
-- **DNS:** planetcolonizer.com ligger i Cloudflare, men har ingen A-post ennå. Legg inn A-post for `@` og `www` → `2.25.189.109`. «DNS only» (grå sky) er enklest for første sertifikat, men oransje sky virker også (Journolog kjører slik).
+- ~~DNS~~ Gjort av Marius 08:01. **https://planetcolonizer.com er live** med gyldig Let's Encrypt-sertifikat (apex og www gir HTTP 200, http sendes videre til https). Traefik hadde prøvd å hente sertifikatet før DNS var klart og prøvde ikke igjen av seg selv. Jeg satte derfor domenene eksplisitt på routeren, og da gikk det.
 - ~~Godkjenning av første oppsett på serveren~~ Godkjent og gjort 08:00: `/opt/planetcolonizer` er opprettet, containeren `planetcolonizer-web` kjører, og første release (`20261129-080035-0e3a64d`) svarer HTTP 200 gjennom Traefik. Journolog, Proquri og Traefik kjører som før.
 
 ### Valg jeg tok
