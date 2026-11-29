@@ -16,8 +16,8 @@ npm run check     # type check (svelte-check)
 npm run build     # production build in dist/
 ```
 
-Every push to `main` runs check, tests and build in GitHub Actions and deploys to GitHub Pages
-(`.github/workflows/deploy.yml`).
+Every push to `main` runs check, tests and build in GitHub Actions (`.github/workflows/qa.yml`).
+Automatic deploy to the VPS is the next step.
 
 ## Project layout
 
