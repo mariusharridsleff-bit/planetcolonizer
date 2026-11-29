@@ -3,6 +3,8 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Planeten roterer halvparten så fort (bare visuelt, dag og natt har sin egen klokke) (Marius 29.11).
+- [ ] SENERE: Planetary Power Grid, solfelt rundt hele planeten koblet i et nett så solenergien går hele døgnet. Et langt prosjekt, sammen med SMR/MSR og annen energiteknologi (Marius 29.11).
 - [x] Moral på romstasjonene styrer Drop Pods, med Send supplies fra fase 2 (Marius 29.11).
 - [x] Større startlast: 90 kg O₂, 60 L vann, 50 kg mat (Marius 29.11).
 - [x] Printer-teknologi: Printer Mk II, Print Bay, Large-Format Printer (Marius 29.11).

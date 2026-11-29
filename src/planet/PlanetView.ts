@@ -225,7 +225,8 @@ export class PlanetView {
       if (this.camera.position.distanceTo(this.flyTarget) < 0.01) this.flyTarget = null;
     }
     this.controls.update();
-    this.planet.rotation.y += 0.00015;
+    // Purely visual (Marius, 29.11: half the old speed). Day and night come from the engine's own clock.
+    this.planet.rotation.y += 0.000075;
 
     const dist = this.camera.position.length();
     const zoom: ZoomLevel = dist > 3.2 ? 'orbit' : dist > 1.9 ? 'region' : 'base';

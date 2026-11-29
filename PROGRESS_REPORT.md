@@ -8,6 +8,14 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Planeten roterer saktere
+
+- Planeten i 3D roterer nå halvparten så fort. Rotasjonen er bare pynt: dag og natt styres av spillets egen klokke (fra fase 2 et sol på 6 min, med 4 min dag og 2 min natt), som ikke er endret.
+- Planetary Power Grid (solfelt rundt planeten i ett nett, strøm hele døgnet) er lagt i BACKLOG som et langt prosjekt i en senere fase, sammen med SMR/MSR.
+- QA: typesjekk, 53/53 tester og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Stasjonsmoral, større startlast og printer-teknologi
 
 ### Hva som er laget (godkjent av Marius)
