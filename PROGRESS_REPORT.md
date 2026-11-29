@@ -1,0 +1,78 @@
+# Planetcolonizer – Progress Report
+
+Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater her etter hver arbeidsøkt. Nyeste økt står øverst.
+
+- Repo: https://github.com/mariusharridsleff-bit/planetcolonizer (alt pushes rett til `main`)
+- Arbeidssted: videre bygging og deploy skjer fra Claude Desktop på Marius sin laptop, ikke i skyen (bestemt 2026-11-29). Deploy til VPS-en settes opp derfra.
+- Flyt: vi diskuterer i chatten → Claude Code koder → QA i GitHub Actions → automatisk deploy → oppføring her.
+
+---
+
+## 2026-11-29 – Flyttet til laptopen, deploy forberedt
+
+### Hva som er gjort
+- **Repoet er klonet** til `C:\Users\mariu\BRAGE\SPILL\planetcolonizer` på laptopen. Node 26 og npm 12 virker.
+- **Deploy-oppsett i repoet:** `deploy/docker-compose.yml`, `deploy/nginx.conf` og `scripts/deploy.mjs`. Kjøres med `npm run deploy` fra laptopen (kjører typesjekk, tester og bygg først, og stopper hvis noe feiler).
+- **Slik ser VPS-en ut** (Hostinger, `hostinger-vps` i `~/.ssh/config`): ingen nginx eller `/var/www`. Alle sidene kjører som Docker-containere bak Traefik, som henter sertifikater fra Let's Encrypt automatisk. Derfor følger spillet samme mønster: en liten nginx-container (`planetcolonizer-web`) med eget nettverk, og alt ligger i `/opt/planetcolonizer` (`site/`, `releases/` med de fem siste versjonene for tilbakerulling). Traefik oppdager containeren av seg selv, så Traefik-oppsettet endres ikke og ingen andre sider røres.
+- **Deploy-flyt:** bygg → kopier `dist/` til en ny mappe i `releases/` → synk til `site/` → røyktest gjennom Traefik som må gi HTTP 200.
+- **PROGRESS_REPORT.md** ligger nå også i repoet, så både laptopen og skyen kan lese den.
+
+### QA-resultater
+- `npm ci`: OK, 0 sårbarheter.
+- Typesjekk (svelte-check): 0 feil, 0 advarsler.
+- Tester (Vitest): 14 av 14 bestått.
+- Bygg: OK, 180 kB gzip.
+- Kjørt lokalt (`vite preview`): planeten, ressurslinjen og base-dashbordet vises som de skal.
+
+### Trenger Marius
+- **DNS:** planetcolonizer.com ligger i Cloudflare, men har ingen A-post ennå. Legg inn A-post for `@` og `www` → `2.25.189.109`. «DNS only» (grå sky) er enklest for første sertifikat, men oransje sky virker også (Journolog kjører slik).
+- **Godkjenning av første oppsett på serveren:** opprette `/opt/planetcolonizer` og starte containeren. Første deploy er ikke kjørt ennå.
+
+### Valg jeg tok
+- Mappen er `/opt/planetcolonizer` i stedet for `/var/www/planetcolonizer`, fordi alle de andre prosjektene på serveren ligger i `/opt`.
+- Deploy kjøres fra laptopen med din SSH-nøkkel, ikke fra GitHub Actions. Da trengs ingen deploy-nøkkel som secret i repoet.
+
+---
+
+## 2026-11-29 – Grunnstruktur
+
+### Hva som er laget
+- **Prosjekt:** Vite + Svelte 5 + TypeScript + Three.js, som i designdokumentet.
+- **Spillmotor (`src/core`):** ren TypeScript uten nettleserkode, så den kan testes og senere kjøre en balanseringssimulator. Har tick-løkke (10 per sekund), lagring i nettleseren hvert 15. sekund, eksport/import av lagring og versjonering av lagringsformatet.
+- **Systemer som virker:** klikk (Mine Regolith, Dig Ice, Melt Ice, Electrolyze, Make Spool), de fire klikk-oppgraderingene, 3D-printing av bygg (én om gangen per base), 16 tomter per base, strøm per base med batteri og brownout etter prioritetsliste, dag/natt fra fase 2, arbeidere og verktøy (0/1/2 arbeidere = 50/100/150 %, Commander-bonus), forbruk av O₂/vann/mat og kolonister som dør, trivsel, Drop Pods hvert 90. sekund, forskning (én om gangen), rover og nye baser i utforskede regioner, oppgradering der bygget står (Hydro Box → Greenhouse, Bunk Pod → Habitat Module), Overdrive, loggmeldinger fra romstasjonene med 2 minutters frist og straff for fravær, Dust Gust og Solar Storm, de åtte achievementene, og AFK-reglene.
+- **Innhold (`src/data`):** alle tall fra «Den første timen» ligger i datafiler, ikke i koden. Balansering skjer der.
+- **3D-Mars:** én kule med en prosedyregenerert tekstur, tynn atmosfære og stjerner. Ingen bildefiler. Baser og regioner vises med merker og etiketter, og du reiser til en base ved å klikke på den. Zoomnivået (orbit, region, base) registreres, men åpner ennå ikke egne dashbord.
+- **UI-skall:** ressurslinje øverst, sidemeny til venstre (Base, Research, Regions, History, Settings), neste mål og manuelt arbeid til høyre, stasjonslogg nederst og base-dashbord med 16 tomter over planeten.
+- **QA:** GitHub Actions kjører typesjekk, tester og bygg ved hver push til `main`. Deploy-steget til VPS-en legges til når tilgangen er klar.
+
+### QA-resultater
+- Typesjekk (svelte-check): 0 feil, 0 advarsler.
+- Tester (Vitest): 14 av 14 bestått. Dekker AFK-kurven, startsituasjonen, printing, 16-tomtersgrensen, arbeidere, lagring, fase 2, Drop Pods, dag/natt og loggvalg med frist.
+- Bygg: OK, 180 kB gzip (mest Three.js).
+- Nettlesertest (headless Chromium): klikket Mine Regolith 70 ganger, laget en spole, printet et Solar Panel, åpnet alle menyene. Ingen feil i konsollen.
+- GitHub Actions: QA-jobben er grønn. (De to første kjøringene er røde fordi de prøvde å deploye til GitHub Pages før vi landet på VPS-en.)
+
+### Overlevering
+- Alt fra denne økten er pushet til `main`. Neste økt kloner repoet på laptopen, kjører `npm install`, `npm run check`, `npm test` og `npm run dev`, og setter opp VPS-deploy derfra.
+
+### Trenger Marius
+- For automatisk deploy til VPS-en: vertsnavn/IP og SSH-port, en egen deploy-bruker med skrivetilgang bare til spillets mappe (f.eks. `/var/www/planetcolonizer`), hvilken webserver som kjører, og om planetcolonizer.com peker dit. Deretter legger du en deploy-nøkkel inn som secret i repoet (jeg lager nøkkelparet og forklarer hvor). Andre prosjekter på serveren røres ikke.
+- Lokalt kan du kjøre spillet med `npm install` og `npm run dev` i repoet.
+
+### Valg jeg tok (si fra hvis du vil ha det annerledes)
+- **Ressurser deles mellom alle baser**, mens strøm er per base. Det er enklest å spille med. Designet sier ikke noe sikkert om dette.
+- **Rekordklokka teller ekte tid**, også når fanen er lukket («Tiden teller på rekordklokka hele tiden»). Produksjonen står stille når fanen er lukket.
+- **break_infinity.js er ikke tatt med ennå.** Vanlige JavaScript-tall holder til 10^308, som er langt mer enn gigatonn og en milliard kolonister. Det kan legges til senere om det trengs.
+- **Commander-bonusen** gir +50 % i alle bygg på basen du står på, også uten verktøy.
+- **Rekkefølgen for å låse opp bygg i fase 1:** Solar Panel først, så Scraper/Ice Extractor/O₂ Generator, så Hydro Box, og Pressure Dome etter O₂ Generator.
+
+### Uklarheter funnet i planen
+- Greenhouse og Habitat Module står med 1 plass i byggtabellen, men 2 plasser i tabellen over basene etter én time. Jeg brukte 1, siden de oppgraderes der Hydro Box og Bunk Pod står.
+- Byggeplass-tallene i designdokumentet (fabrikk 4, gruve 2, … oppskytningsplass 12) summerer til 25, så jeg tolker dem som hvor mange av de 16 plassene hver byggtype bruker.
+
+### Ikke laget ennå (neste steg)
+- Equipment Fault og Micro Meteor (ligger i data, mangler i motoren).
+- Rebirth og meteoren, History-delene for rekorder, meteorgalleri og boosts.
+- Egne dashbord som åpnes av zoomnivå, varsler som peker til riktig bygg, og ×1/×10/maks-kjøp.
+- Balanseringssimulatoren som spiller gjennom den første timen automatisk.
+- Lyd, grafikk for byggene og et ordentlig spillvennlig førsteinntrykk.

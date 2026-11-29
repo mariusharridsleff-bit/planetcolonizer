@@ -17,7 +17,7 @@ npm run build     # production build in dist/
 ```
 
 Every push to `main` runs check, tests and build in GitHub Actions (`.github/workflows/qa.yml`).
-Automatic deploy to the VPS is the next step.
+Deploy to the VPS from the laptop: `npm run deploy` (runs check, tests and build first; see `deploy/`).
 
 ## Project layout
 
