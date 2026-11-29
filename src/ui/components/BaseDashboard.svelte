@@ -132,7 +132,7 @@
     {/if}
   </header>
 
-  <div class="plots" title={`${used} / ${plotsTotal(base)} plots used${plotsTotal(base) > BALANCE.plotsPerBase ? ` (+${BALANCE.domeBonusPlots} from the Pressure Dome)` : ''}`}>
+  <div class="plots" title={`${used} / ${plotsTotal(base)} plots used${plotsTotal(base) > BALANCE.plotsPerBase ? ` (+${plotsTotal(base) - BALANCE.plotsPerBase} from the Pressure Dome)` : ''}`}>
     {#each cells as c}<span class={`plot cat-${c.cat}`} title={c.name}></span>{/each}
     <span class="plots-text">{used}/{plotsTotal(base)} plots</span>
   </div>

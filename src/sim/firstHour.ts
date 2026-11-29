@@ -71,6 +71,8 @@ export interface SimResult {
     morale: number;
     plots: string[];
   };
+  /** Brownout seconds by day and night, and average daytime surplus (kW) in the last 20 min, per base. */
+  power: Record<string, { brownoutDay: number; brownoutNight: number; surplusDayKw: number; daySamples: number }>;
   /** One row per 5 minutes. */
   timeline: { minute: number; colonists: number; oxygen: number; water: number; food: number; regolith: number; spool: number; iron: number; morale: number }[];
 }
@@ -101,8 +103,8 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
 const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'regolithScraper', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
-const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank'];
-const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank'];
+const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
+const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle'];
 /** Who gets idle colonists first. */
@@ -268,6 +270,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
   const milestones: Milestone[] = MILESTONES.map((m) => ({ id: m.id, label: m.label, target: m.target, at: null }));
   const timeline: SimResult['timeline'] = [];
   let brownoutSeconds = 0;
+  const powerByBase: SimResult['power'] = {};
   let minOxygen = state.resources.oxygen;
 
   const steps = Math.round((minutes * 60) / dt);
@@ -280,6 +283,16 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
     }
     t = tick(state, dt, start + (state.simSeconds + dt) * 1000);
     if (Object.values(t.power).some((p) => p.brownout)) brownoutSeconds += dt;
+    for (const base of state.bases) {
+      const p = t.power[base.id];
+      if (!p) continue;
+      const row = (powerByBase[base.name] ??= { brownoutDay: 0, brownoutNight: 0, surplusDayKw: 0, daySamples: 0 });
+      if (p.brownout) t.day ? (row.brownoutDay += dt) : (row.brownoutNight += dt);
+      if (t.day && state.simSeconds > 40 * 60) {
+        row.surplusDayKw += p.generationKw - p.demandKw;
+        row.daySamples += 1;
+      }
+    }
     minOxygen = Math.min(minOxygen, state.resources.oxygen);
     for (let k = 0; k < MILESTONES.length; k++) {
       if (milestones[k]!.at === null && MILESTONES[k]!.test(state)) milestones[k]!.at = state.simSeconds;
@@ -293,6 +306,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
   return {
     milestones,
     timeline,
+    power: powerByBase,
     final: {
       colonists: state.colonists,
       peakColonists: state.stats.peakColonists,
@@ -335,6 +349,10 @@ export function formatReport(r: SimResult, opts: SimOptions = {}): string {
   lines.push(`- Baser: ${f.bases}, achievements: ${f.achievements}, trivsel: ${Math.round(f.morale)} %`);
   lines.push(`- Forskning ferdig: ${f.researchDone.map((id) => TECHS[id].name).join(', ') || 'ingen'}`);
   lines.push(`- Sekunder med brownout: ${Math.round(f.brownoutSeconds)}, laveste oksygen: ${f.minOxygen.toFixed(1)} kg, klikk: ${f.clicks}`);
+  lines.push('', '## Strøm per base', '', '| Base | Brownout dag (s) | Brownout natt (s) | Snitt overskudd dag, siste 20 min |', '|---|---|---|---|');
+  for (const [name, p] of Object.entries(r.power)) {
+    lines.push(`| ${name} | ${Math.round(p.brownoutDay)} | ${Math.round(p.brownoutNight)} | ${p.daySamples ? (p.surplusDayKw / p.daySamples).toFixed(1) + ' kW' : '–'} |`);
+  }
   lines.push('', '## Basene', '');
   for (const p of f.plots) lines.push(`- ${p}`);
   lines.push('', '## Hvert 5. minutt', '', '| Min | Kolonister | O₂ kg | Vann L | Mat kg | Regolith kg | Spools | Iron kg | Trivsel |', '|---|---|---|---|---|---|---|---|---|');

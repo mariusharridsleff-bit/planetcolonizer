@@ -48,7 +48,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     id: 'pressureDome', name: 'Pressure Dome', category: 'project', plots: 0,
     cost: { spool: 20, regolith: 300, water: 50, oxygen: 30 }, powerKw: -1, workerSlots: 0,
     printSeconds: 30, unique: true, unlock: { kind: 'built', building: 'o2Generator' },
-    description: 'Lets colonists live here, unlocks housing and gives the base 4 more plots. Completes phase 1.',
+    description: 'Lets colonists live here, unlocks housing and gives the base more plots (10 on your start base, 4 elsewhere). Completes phase 1.',
   },
 
   // ---- Phase 2: Outpost ----
@@ -60,8 +60,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   batteryBank: {
     id: 'batteryBank', name: 'Battery Bank', category: 'battery', plots: 2,
-    cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 1200, workerSlots: 0, printSeconds: 15,
-    unlock: { kind: 'built', building: 'pressureDome' }, description: 'Stores 1 200 kJ (10 kW for 2 minutes).',
+    cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 2400, workerSlots: 0, printSeconds: 15,
+    unlock: { kind: 'built', building: 'pressureDome' }, description: 'Stores 2 400 kJ (10 kW for 4 minutes).',
   },
   researchLab: {
     id: 'researchLab', name: 'Research Lab', category: 'research', plots: 2,

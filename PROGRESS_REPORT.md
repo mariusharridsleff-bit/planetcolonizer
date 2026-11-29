@@ -8,6 +8,15 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Større Battery Bank, Alpha 26 plasser
+
+- **Battery Bank lagrer 2 400 kJ** (før 1 200), altså 10 kW i 4 minutter. Straffen for strømbrudd er uendret (−5 % trivsel per brudd).
+- **Alpha får 26 plasser** etter Pressure Dome (16 + 10). Andre baser får fortsatt 20 (16 + 4).
+- **Hva simulatoren viste:** større batteri alene hjalp lite (brownout 1 867 → 1 783 s). Basene uten Escape Capsule hadde for lite strøm også om dagen, så batteriet ble aldri ladet. Med to ekstra Solar Panels på Beta og Gamma falt brownout til rundt 650–800 s, og skriptet når **20 kolonister etter en time**, som er målet i planen. Simulatorrapporten viser nå strøm per base (brownout dag/natt og overskudd om dagen).
+- QA: typesjekk, 35/35 tester og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Auto-Spooler byttet ut med Fine Nozzle
 
 - **Auto-Spooler er fjernet** fra Manual Work-oppgraderingene, siden Spool Extruder nå lager spoler automatisk.

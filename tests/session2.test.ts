@@ -221,14 +221,25 @@ describe('Spool Extruder on the Regolith Scraper', () => {
   });
 });
 
-import { plotsTotal } from '../src/core';
+import { foundBase, plotsTotal } from '../src/core';
 
 describe('Pressure Dome gives more room', () => {
-  it('a base has 16 plots, and 4 more once its dome is finished', () => {
+  it('the start base has 16 plots, and 26 once its dome is finished', () => {
     const s = createInitialState(NOW);
     expect(plotsTotal(currentBase(s))).toBe(16);
     const d = withDome();
-    expect(plotsTotal(currentBase(d))).toBe(16 + BALANCE.domeBonusPlots);
+    expect(plotsTotal(currentBase(d))).toBe(26);
+  });
+
+  it('other bases get 4 more with their dome (20)', () => {
+    const d = withDome();
+    d.exploredRegions.push('chryse');
+    d.resources.spool = 20;
+    d.resources.regolith = 1000;
+    d.resources.water = 100;
+    d.resources.oxygen = 100;
+    expect(foundBase(d, 'chryse', NOW)).toBe(true);
+    expect(plotsTotal(d.bases[1]!)).toBe(20);
   });
 });
 

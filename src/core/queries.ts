@@ -38,7 +38,9 @@ export function plotsUsed(base: Base): number {
 /** 16 plots, plus more once the base has a finished Pressure Dome. */
 export function plotsTotal(base: Base): number {
   const dome = base.buildings.some((b) => b.type === 'pressureDome' && b.status === 'active');
-  return BALANCE.plotsPerBase + (dome ? BALANCE.domeBonusPlots : 0);
+  if (!dome) return BALANCE.plotsPerBase;
+  const startBase = base.buildings.some((b) => b.type === 'escapeCapsule');
+  return BALANCE.plotsPerBase + (startBase ? BALANCE.domeBonusPlotsStartBase : BALANCE.domeBonusPlots);
 }
 
 export function plotsFree(base: Base): number {
