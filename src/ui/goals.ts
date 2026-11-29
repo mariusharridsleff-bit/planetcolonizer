@@ -31,6 +31,8 @@ export function nextGoal(s: GameState): { title: string; text: string } {
         ? 'Researching Inter-Base Transport. Until it is done, every base keeps its own Regolith, Spools and Iron.'
         : 'Research Inter-Base Transport so your bases share materials. Until then each base only has its own.',
     };
+  if (!s.research.done.includes('geothermal') && s.stats.nightsWithoutBrownout === 0 && s.domeAt !== null && s.simSeconds - s.domeAt > 600)
+    return { title: 'Power through the night', text: 'Nights drain your batteries. Build more Battery Banks, and research Geothermal Drilling for power that never sets.' };
   if (!s.research.done.includes('smelting')) return { title: 'Iron Age', text: 'Research Smelting, then build an Ore Drill and Smelter in an iron-rich region.' };
   return { title: 'Grow the colony', text: 'Reach 20 colonists and research Steel Metallurgy. (End of the prototype content.)' };
 }

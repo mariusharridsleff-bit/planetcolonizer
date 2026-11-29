@@ -58,6 +58,10 @@ export interface Base {
    * Life support (Oxygen, Water, Food) is always shared, and the first base uses `state.resources`.
    */
   stock?: Partial<Record<ResourceId, number>>;
+  /** 1 = Pressure Dome, 2 = Grand Dome (expanded in place). */
+  domeLevel?: number;
+  /** Seconds left of a dome expansion (housing keeps working meanwhile). */
+  domeExpanding?: number;
   /** In a brownout episode (survives short flickers at the edge of an empty battery). */
   brownoutEpisode?: boolean;
   /** Seconds the grid has been fine since the last brownout tick. */

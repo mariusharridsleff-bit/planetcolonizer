@@ -3,6 +3,9 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Geothermal Tap (+4 kW dag og natt), utbyggbare batterier og Grand Dome (200 kolonister) (Marius 29.11).
+- [ ] Energi senere: SMR i fase 3, fusjonsreaktor(er) i fase 5, flere batteritrinn (Marius 29.11).
+- [ ] Domer mot 1 milliard: SuperDome (titusenvis, fase 4, egne rør for vann, mat og strøm) og Arcology/Megacity (millioner, fase 6) (Marius 29.11).
 - [x] Plass-systemet fjernet: bare kolonistkapasitet i domen begrenser en base (40 på Alpha, 30 ellers). Bygg blir dyrere per ekstra bygg av samme type (Marius 29.11).
 - [x] Nye materialer: Silica → Glass (Sifter, Glass Kiln) og Aluminium Ore → Aluminium (Bauxite Drill i noen regioner, Aluminium Refinery) (Marius 29.11).
 - [x] Fem nye milde ulykker: Frozen Pipe, Seal Leak, Sand Clog, Rover Stuck, Spool Jam (Marius 29.11).

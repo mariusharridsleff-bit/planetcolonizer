@@ -6,6 +6,13 @@ import { emitEvent } from './events';
 /** Printing, in-place upgrades, Overdrive timers. One print job at a time per base. */
 export function updateConstruction(state: GameState, dt: number): void {
   for (const base of state.bases) {
+    if (base.domeExpanding) {
+      base.domeExpanding = Math.max(0, base.domeExpanding - dt);
+      if (base.domeExpanding === 0) {
+        base.domeLevel = (base.domeLevel ?? 1) + 1;
+        delete base.domeExpanding;
+      }
+    }
     let printerBusy = false;
     for (const b of base.buildings) {
       if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);

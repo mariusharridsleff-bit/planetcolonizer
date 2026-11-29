@@ -6,7 +6,7 @@
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
     bedsAt, buildingCost, bulkCost, domeCapacity, plannedBeds, countOnBase,
-    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
@@ -133,6 +133,13 @@
     return 'Total: ' + parts.join(' · ');
   }
 
+  function onExpandDome(e: MouseEvent) {
+    if (!act((st) => expandDome(st, base.id))) return fail(e);
+    const p = eventPoint(e);
+    floatText(p.x, p.y, 'Expanding the dome');
+    sfx.build();
+  }
+
   function onTurnOnAll(e: MouseEvent) {
     const n = act((st) => turnOnAll(st, base.id));
     const p = eventPoint(e);
@@ -241,7 +248,16 @@
   <div class="housing" title="Buildings stand around the dome. Only housing is limited, by how many colonists the dome can hold.">
     {#if capacity > 0}
       <span class="bar"><span style={`width:${Math.min(100, (plannedBeds(base) / capacity) * 100)}%`}></span></span>
-      <span class="housing-text">Dome: {bedsAt(s, base)}/{capacity} beds{plannedBeds(base) > bedsAt(s, base) ? ` (${plannedBeds(base) - bedsAt(s, base)} printing)` : ''}</span>
+      <span class="housing-text">{domeTier(base).name}: {bedsAt(s, base)}/{capacity} beds{plannedBeds(base) > bedsAt(s, base) ? ` (${plannedBeds(base) - bedsAt(s, base)} printing)` : ''}</span>
+      {#if base.domeExpanding}
+        <span class="status">Expanding… {Math.ceil(base.domeExpanding)} s</span>
+      {:else if nextDomeTier(base) && isTechDone(s, 'domeEngineering')}
+        {@const next = nextDomeTier(base)!}
+        {@const missing = missingResources(s, next.cost)}
+        <button class:short={missing.length > 0} onclick={(e) => onExpandDome(e)}>Expand to {next.name} ({next.capacity} beds)</button>
+        <small class="cost">{costText(next.cost)}</small>
+        {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
+      {/if}
     {:else}
       <span class="housing-text">No Pressure Dome yet: nobody can live here but you.</span>
     {/if}
@@ -319,6 +335,8 @@
   .housing .bar { width: 160px; height: 6px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
   .housing .bar span { display: block; height: 100%; background: var(--cat-housing, #b58cf0); }
   .housing-text { font-size: 11px; color: var(--muted); }
+  .housing .cost { color: var(--gold); font-size: 11px; }
+  .housing .status { color: var(--gold); font-size: 11px; }
   .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
   .cmd { color: var(--gold); }
   .buildings { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }

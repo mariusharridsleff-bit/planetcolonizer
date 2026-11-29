@@ -28,6 +28,7 @@ import {
   upgradeExtraBeds,
   extruderCost,
   isExtruderUnlocked,
+  nextDomeTier,
   findBuilding,
   getBase,
   amountAt,
@@ -154,6 +155,18 @@ export function buildMany(state: GameState, baseId: string, type: BuildingId, co
   let n = 0;
   while (n < count && build(state, baseId, type, now)) n++;
   return n;
+}
+
+/** Expand a base's Pressure Dome to the next tier (Grand Dome). Housing keeps working meanwhile. */
+export function expandDome(state: GameState, baseId: string, now = Date.now()): boolean {
+  const base = getBase(state, baseId);
+  if (!base || !hasBuilding(base, 'pressureDome') || base.domeExpanding) return false;
+  const next = nextDomeTier(base);
+  if (!next || !isTechDone(state, 'domeEngineering') || !canAfford(state, next.cost, base)) return false;
+  markActive(state, now);
+  pay(state, next.cost, base);
+  base.domeExpanding = next.seconds;
+  return true;
 }
 
 /** Fit a Spool Extruder to a Regolith Scraper. It starts switched on. */

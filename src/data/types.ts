@@ -109,7 +109,8 @@ export type BuildingId =
   | 'sifter'
   | 'glassKiln'
   | 'bauxiteDrill'
-  | 'aluminiumRefinery';
+  | 'aluminiumRefinery'
+  | 'geothermalTap';
 
 export type TechId =
   | 'roverNavigation'
@@ -119,7 +120,9 @@ export type TechId =
   | 'hydroponics2'
   | 'habitatModules'
   | 'steelMetallurgy'
-  | 'interBaseTransport';
+  | 'interBaseTransport'
+  | 'geothermal'
+  | 'domeEngineering';
 
 export interface TechDef {
   id: TechId;

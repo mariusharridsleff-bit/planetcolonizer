@@ -8,6 +8,26 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Geothermal, utbyggbare batterier og Grand Dome
+
+### Hva som er laget (fase 1–2)
+- **Geothermal Tap:** en varmeveksler i bakken som gir +4 kW dag og natt. Den åpnes med forskningen **Geothermal Drilling** (120 RP, krever Rover Navigation) og koster 6 Spools, 150 kg Regolith og 30 kg Glass, 15 % dyrere for hver ekstra.
+- **Batterier kan bygges ut:** du kan bygge så mange Battery Banks du vil (10 % dyrere per stykk) og oppgradere hver til Battery Bank II (6 000 kJ).
+- **Grand Dome:** forskningen **Dome Engineering** (300 RP, krever Habitat Modules) lar deg utvide en Pressure Dome der den står. Det tar 60 s og koster 40 Spools, 400 kg Regolith, 200 kg Glass, 80 kg Iron og 60 kg Aluminium. Grand Dome har plass til **200 kolonister** (250 på Base Alpha), mot 30/40 i en Pressure Dome. Knappen står ved dome-måleren på base-dashbordet.
+- **Nytt mål:** «Power through the night» dukker opp hvis du fortsatt har strømbrudd om natta 10 min etter domen. Det foreslår flere Battery Banks og Geothermal.
+
+### Plan for senere faser (lagt i BACKLOG)
+- **Energi:** Solar → Geothermal (fase 2) → **SMR**, en liten modulær reaktor (fase 3) → **fusjonsreaktor(er)** (fase 5), slik designdokumentet beskriver fusjon. Batteriene får flere trinn.
+- **Domer mot 1 milliard:** Pressure Dome (30–40) → Grand Dome (200–250, fase 2) → **SuperDome** (titusenvis, fase 4, egne rør for vann, mat og strøm) → **Arcology/Megacity** (millioner, fase 6). Hvert trinn krever mer vann, mat og energi.
+
+### Simuleringer
+Den aktive spilleren forsker Geothermal etter transporten og ender på 19 kolonister (før 12). Fase 1 er uendret: 33 min aktiv, 42 min avslappet, og idle kommer ikke gjennom. Base Alpha har fortsatt mye strømbrudd om dagen i fase 1, fordi skriptet bygger to Glass Kilns (3 kW hver) før det har nok Solar Panels. Det er akkurat det du beskrev: for mye produksjon og for lite energi.
+
+### QA-resultater
+- Typesjekk: 0 feil. Tester: 49 av 49 (2 nye: Geothermal gir strøm om natta, og Grand Dome gir 250 senger på Alpha). Bygg OK.
+
+---
+
 ## 2026-11-29 – Knappere ressurser, lengre fase 1, idle stopper opp
 
 ### Hva som er endret (Marius sin retning)

@@ -10,6 +10,10 @@ export const TECHS: Record<TechId, TechDef> = {
   habitatModules: { id: 'habitatModules', name: 'Habitat Modules', costRp: 250, requires: ['smelting'], description: 'Habitat Module (upgrade of Bunk Pod).' },
   // Marius, 29.11: until this is researched, every base keeps its own materials.
   interBaseTransport: { id: 'interBaseTransport', name: 'Inter-Base Transport', costRp: 80, requires: ['roverNavigation'], description: 'Cargo shuttles link your bases: they share one store of Regolith, Spools, Iron and tools. Before this, every base keeps its own.' },
+  // Marius, 29.11: energy that also works at night.
+  geothermal: { id: 'geothermal', name: 'Geothermal Drilling', costRp: 120, requires: ['roverNavigation'], description: 'Geothermal Tap: a heat exchanger deep in the ground. Power day and night.' },
+  // Marius, 29.11: 30-40 colonists per dome is only the start.
+  domeEngineering: { id: 'domeEngineering', name: 'Dome Engineering', costRp: 300, requires: ['habitatModules'], description: 'Expand a Pressure Dome into a Grand Dome that houses 200 colonists.' },
   steelMetallurgy: { id: 'steelMetallurgy', name: 'Steel Metallurgy', costRp: 500, requires: ['toolMaking'], description: 'Steel, and the start of phase 3.' },
 };
 

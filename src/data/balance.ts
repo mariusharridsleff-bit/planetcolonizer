@@ -10,6 +10,18 @@ export const BALANCE = {
   domeCapacity: 30,
   /** The start base's dome is bigger (it also had the most room before: 26 vs 20 plots). */
   domeCapacityStartBase: 40,
+  /**
+   * Dome tiers (Marius, 29.11): the first dome is only the start. Level 2 is the Grand Dome.
+   * Later phases add the SuperDome (tens of thousands) and beyond, on the way to 1 billion.
+   */
+  domeLevels: [
+    { level: 1, name: 'Pressure Dome', capacity: 30, startBaseCapacity: 40 },
+    {
+      level: 2, name: 'Grand Dome', capacity: 200, startBaseCapacity: 250,
+      cost: { spool: 40, regolith: 400, glass: 200, iron: 80, aluminium: 60 },
+      seconds: 60,
+    },
+  ],
   tickSeconds: 0.1,
 
   /** Per colonist per second (the Commander also breathes). */

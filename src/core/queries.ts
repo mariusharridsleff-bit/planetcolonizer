@@ -34,7 +34,20 @@ export function findBuilding(state: GameState, uid: number): { base: Base; build
 /** How many colonists the base's Pressure Dome can house (0 without a finished dome). */
 export function domeCapacity(state: GameState, base: Base): number {
   if (!hasBuilding(base, 'pressureDome')) return 0;
-  return base === state.bases[0] ? BALANCE.domeCapacityStartBase : BALANCE.domeCapacity;
+  const tier = domeTier(base);
+  return base === state.bases[0] ? tier.startBaseCapacity : tier.capacity;
+}
+
+/** The dome tier a base has now (Pressure Dome, Grand Dome…). */
+export function domeTier(base: Base) {
+  const level = base.domeLevel ?? 1;
+  return BALANCE.domeLevels.find((d) => d.level === level) ?? BALANCE.domeLevels[0]!;
+}
+
+/** The next dome tier and its price, or null when there is none (yet). */
+export function nextDomeTier(base: Base) {
+  const next = BALANCE.domeLevels.find((d) => d.level === (base.domeLevel ?? 1) + 1);
+  return next && 'cost' in next ? next : null;
 }
 
 /** Beds on a base, counting housing that is still printing or upgrading (so you can't overbuild). */

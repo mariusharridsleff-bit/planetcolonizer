@@ -417,3 +417,32 @@ describe('new mild accidents', () => {
     expect(s.resources.regolith).toBe(25);
   });
 });
+
+import { expandDome } from '../src/core';
+
+describe('energy and dome tiers (Marius, 29.11)', () => {
+  it('a Geothermal Tap gives power at night', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.research.done.push('geothermal');
+    s.resources.spool = 20;
+    s.resources.iron = 50;
+    expect(build(s, base.id, 'geothermalTap', NOW)).toBe(true);
+    advance(s, 40, NOW);
+    s.domeAt = s.simSeconds - BALANCE.daylight.firstNightAfterDomeSeconds - 1; // night
+    const t = tick(s, 0.1, NOW);
+    expect(t.day).toBe(false);
+    expect(t.power[base.id]!.generationKw).toBe(3 + 4); // capsule + geothermal
+  });
+
+  it('Dome Engineering expands a Pressure Dome into a Grand Dome', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    expect(expandDome(s, base.id, NOW)).toBe(false); // needs the research
+    s.research.done.push('domeEngineering');
+    Object.assign(s.resources, { spool: 40, regolith: 400, glass: 200, iron: 80, aluminium: 60 });
+    expect(expandDome(s, base.id, NOW)).toBe(true);
+    advance(s, 61, NOW);
+    expect(domeCapacity(s, base)).toBe(250);
+  });
+});

@@ -103,6 +103,14 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     cost: { spool: 6, iron: 40, aluminium: 30, regolith: 100 }, powerKw: -2, beds: 25, workerSlots: 0, printSeconds: 20,
     unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 25 beds. Housing T2.',
   },
+  // ---- Energy beyond the sun (Marius, 29.11): Solar -> Geothermal -> SMR -> fusion (later phases) ----
+  geothermalTap: {
+    id: 'geothermalTap', name: 'Geothermal Tap', category: 'power',
+    costGrowth: 1.15, cost: { spool: 6, regolith: 150, glass: 30 }, powerKw: 4, workerSlots: 0, printSeconds: 30,
+    unlock: { kind: 'research', tech: 'geothermal' },
+    description: '+4 kW day and night from a heat exchanger in the ground.',
+  },
+
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
