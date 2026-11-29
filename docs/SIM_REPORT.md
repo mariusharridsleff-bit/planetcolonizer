@@ -24,27 +24,27 @@ Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.
 | Solar Storm survived | ~31 min | 48:16 | ⚠️ +17 min |
 | First iron (Iron Age) | ~33 min | 53:23 | ⚠️ +20 min |
 | First Iron Tools | ~38 min | 59:20 | ⚠️ +21 min |
-| 10 colonists (Ten Strong) | ~40 min | 53:41 | ⚠️ +14 min |
+| 10 colonists (Ten Strong) | ~40 min | 53:35 | ⚠️ +14 min |
 | First Spool Extruder |  | 7:17 | ✅  |
-| Base Gamma founded | ~45 min | 44:39 | ✅ 0 min |
+| Base Gamma founded | ~45 min | 44:38 | ✅ 0 min |
 | First Greenhouse | ~45 min | never | ❌  |
 | 20 colonists | ~60 min | never | ❌  |
 | Steel Metallurgy started | ~60 min | never | ❌  |
 
 ## Etter timen
 
-- Kolonister: 11 (topp 11), døde: 0
+- Kolonister: 12 (topp 12), døde: 0
 - Baser: 3, achievements: 7, trivsel: 63 %
 - Forskning ferdig: Rover Navigation, Printer Mk II, Inter-Base Transport, Geothermal Drilling, Smelting, Overdrive, Tool Making, Hydroponics II
-- Sekunder med brownout: 1937, laveste oksygen: 87.6 kg, klikk: 10800
+- Sekunder med brownout: 1935, laveste oksygen: 87.6 kg, klikk: 10800
 
 ## Strøm per base
 
 | Base | Brownout dag (s) | Brownout natt (s) | Snitt overskudd dag, siste 20 min |
 |---|---|---|---|
-| Base Alpha | 1183 | 360 | 2.4 kW |
+| Base Alpha | 1184 | 360 | 2.4 kW |
 | Base Beta | 52 | 360 | 3.8 kW |
-| Base Gamma | 323 | 240 | 1.4 kW |
+| Base Gamma | 320 | 240 | 1.4 kW |
 
 ## Basene
 
@@ -64,23 +64,23 @@ Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.
 | 30 | 0 | 150 | 200 | 71 | 400 | 32 | 0 | 83 % |
 | 35 | 2 | 130 | 90 | 46 | 400 | 13 | 0 | 89 % |
 | 40 | 8 | 150 | 46 | 43 | 400 | 15 | 0 | 100 % |
-| 45 | 8 | 90 | 30 | 36 | 561 | 8 | 0 | 85 % |
-| 50 | 8 | 102 | 35 | 32 | 1200 | 43 | 0 | 65 % |
-| 55 | 11 | 129 | 30 | 31 | 779 | 25 | 9 | 57 % |
-| 60 | 11 | 150 | 32 | 31 | 1200 | 47 | 0 | 63 % |
+| 45 | 8 | 90 | 30 | 36 | 563 | 8 | 0 | 85 % |
+| 50 | 8 | 98 | 30 | 33 | 1200 | 43 | 0 | 65 % |
+| 55 | 12 | 124 | 31 | 32 | 776 | 26 | 9 | 57 % |
+| 60 | 12 | 139 | 30 | 31 | 1200 | 46 | 0 | 63 % |
 
 ## Flere spillere
 
 | Spiller | Pressure Dome | First colonist | Base Beta founded | First iron | 10 colonists | 20 colonists | Steel Metallurgy started | Kolonister | Døde | Ubesvarte | Brownout |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Active (3 clicks/s, attentive) | 32:31 | 34:06 | 42:11 | 53:23 | 53:41 | never | never | 11 | 0 | 0 | 32 min |
+| Active (3 clicks/s, attentive) | 32:31 | 34:06 | 42:11 | 53:23 | 53:35 | never | never | 12 | 0 | 0 | 32 min |
 | Casual (1 click/s, attentive) | 43:29 | 45:04 | 56:01 | never | never | never | never | 8 | 0 | 0 | 20 min |
 | Mostly idle (0.3 clicks/s) | never | never | never | never | never | never | never | 0 | 0 | 0 | 1 min |
 | Idle (checks in every 5 min) | never | never | never | never | never | never | never | 0 | 0 | 0 | 0 min |
-| Careless (3 clicks/s, never answers or repairs) | 37:23 | 39:03 | 44:29 | 49:23 | 51:56 | never | 54:11 | 13 | 0 | 2 | 53 min |
-| Active, other luck (seed 7) | 32:31 | 34:06 | 42:04 | 53:43 | 54:57 | never | never | 11 | 0 | 0 | 32 min |
+| Careless (3 clicks/s, never answers or repairs) | 37:23 | 39:03 | 44:29 | 49:23 | never | never | 54:15 | 8 | 0 | 2 | 53 min |
+| Active, other luck (seed 7) | 32:31 | 34:06 | 42:04 | 53:45 | 56:25 | never | never | 12 | 0 | 0 | 32 min |
 
-Den aktive spilleren gravde 11524 kg Regolith for hånd i løpet av timen.
+Den aktive spilleren gravde 11499 kg Regolith for hånd i løpet av timen.
 
 ## Funn (automatisk)
 

@@ -8,6 +8,15 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Stasjonsmoralen synker 1 % i minuttet
+
+- Fra fase 2 synker moralen på romstasjonene 1 % i minuttet (før 0,5 %). Tallet ligger i én konstant, `BALANCE.stations.decayPerMinute` i `src/data/balance.ts`.
+- **Følg med:** kanskje må tallet skrus ned hvis det tar for mye av spillerens fokus å holde stasjonene happy (Marius). Det står i BACKLOG.
+- Simulator: den uoppmerksomme spilleren ender nå på 8 kolonister, mot 12 for den aktive. Å ignorere stasjonene merkes allerede i den første timen.
+- QA: typesjekk, 53/53 tester og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Planeten roterer saktere
 
 - Planeten i 3D roterer nå halvparten så fort. Rotasjonen er bare pynt: dag og natt styres av spillets egen klokke (fra fase 2 et sol på 6 min, med 4 min dag og 2 min natt), som ikke er endret.

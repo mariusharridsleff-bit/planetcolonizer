@@ -68,8 +68,11 @@ export const BALANCE = {
    */
   stations: {
     startMorale: 60,
-    /** Per minute after the first dome. */
-    decayPerMinute: 0.5,
+    /**
+     * Per minute from phase 2 (after the first dome). Marius, 29.11: 1 %/min. Turn this down if
+     * keeping the stations happy takes too much of the player's attention.
+     */
+    decayPerMinute: 1,
     /** Below this, no drop pods come at all. */
     noPodsBelow: 30,
     /** At or above this, every drop pod carries one extra colonist. */
