@@ -19,6 +19,8 @@ services:
       - traefik.http.routers.planetcolonizer.rule=Host(`planetcolonizer.com`) || Host(`www.planetcolonizer.com`)
       - traefik.http.routers.planetcolonizer.entrypoints=websecure
       - traefik.http.routers.planetcolonizer.tls.certresolver=letsencrypt
+      - traefik.http.routers.planetcolonizer.tls.domains[0].main=planetcolonizer.com
+      - traefik.http.routers.planetcolonizer.tls.domains[0].sans=www.planetcolonizer.com
       - traefik.http.services.planetcolonizer.loadbalancer.server.port=80
 
 networks:
