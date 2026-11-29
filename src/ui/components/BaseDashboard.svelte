@@ -253,7 +253,7 @@
   </div>
 
   <div class="meta">
-    <span class:warn={base.brownoutEpisode}>Power {num(power?.generationKw ?? 0)} kW in / {num(power?.demandKw ?? 0)} kW out{base.brownoutEpisode ? ' · BROWNOUT, recharging battery' : ''}</span>
+    <span class:warn={base.brownoutEpisode}>Power {num(power?.generationKw ?? 0)} kW in / {num(power?.requestedKw ?? 0)} kW needed{base.brownoutEpisode ? ' · BROWNOUT, recharging battery' : ''}</span>
     {#if power?.batteryCapKj}<span>Battery {num(power.batteryKj)} / {num(power.batteryCapKj)} kJ</span>{/if}
     <span>Idle colonists: {idleColonists(s)}</span>
     {#if s.currentBaseId === base.id}<span class="cmd">★ Commander here (+1 worker everywhere)</span>{/if}

@@ -34,7 +34,7 @@
           <td><strong>{b.name}</strong>{b.id === s.currentBaseId ? ' ★' : ''}</td>
           <td>{REGIONS.find((r) => r.id === b.regionId)?.name}</td>
           <td>{plotsUsed(b)}/{plotsTotal(b)}</td>
-          <td class:neg={p?.brownout}>{num((p?.generationKw ?? 0) - (p?.demandKw ?? 0))} kW{p?.brownout ? ' ⚠' : ''}</td>
+          <td class:neg={p?.brownout}>{num((p?.generationKw ?? 0) - (p?.requestedKw ?? 0))} kW{p?.brownout ? ' ⚠' : ''}</td>
           <td><button onclick={() => { act((st) => travelTo(st, b.id)); showDash('base'); }}>Go</button></td>
         </tr>
       {/each}

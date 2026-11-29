@@ -8,6 +8,13 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Strømtallene viser hele behovet
+
+- Marius spurte om strømbrøken ble forkortet. Det gjør den ikke, ingen brøk forkortes. Men under strømbrudd viste andre tall bare strømmen som faktisk ble levert, etter at bygg var slått av, så tallene så ut til å krympe. Nå viser topplinjen «produsert / behov» (kW), og base-dashbordet «x kW in / y kW needed», alltid med hele behovet. Også overskuddet på planeten og i Planet-oversikten bruker hele behovet.
+- QA: typesjekk, 38/38 tester og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Ikoner i sidemenyen
 
 - Hvert punkt i sidemenyen har nå sitt eget ikon: Base (dome), Research (kolbe), Regions (planet med markør), History (klokke med pil bakover) og Settings (tannhjul). Ikonene vises både når menyen er lukket og åpen, og blir turkis når punktet er aktivt.

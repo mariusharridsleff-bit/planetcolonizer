@@ -41,9 +41,9 @@
   </div>
 
   <div class="group">
-    <div class="res" class:warn={power?.brownout}>
+    <div class="res" class:warn={power?.brownout} title="Power produced / power your buildings need (kW)">
       <span class="label">Power</span>
-      <span class="value">{num(power?.generationKw ?? 0)} / {num(power?.demandKw ?? 0)} kW</span>
+      <span class="value">{num(power?.generationKw ?? 0)} / {num(power?.requestedKw ?? 0)} kW</span>
       <span class="rate">{power?.batteryCapKj ? `${num(power.batteryKj)} / ${num(power.batteryCapKj)} kJ` : power?.brownout ? 'BROWNOUT' : 'grid'}</span>
     </div>
     <div class="res">

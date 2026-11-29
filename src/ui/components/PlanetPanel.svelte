@@ -67,7 +67,7 @@
         const p = t?.power[base.id];
         markers.push({
           id: base.id, kind: 'base', lat: r.lat, lon: r.lon, label: base.name, active: base.id === s.currentBaseId,
-          detail: `${base.buildings.length} bldg · ⚡${num((p?.generationKw ?? 0) - (p?.demandKw ?? 0))} kW${p?.brownout ? ' ⚠' : ''}`,
+          detail: `${base.buildings.length} bldg · ⚡${num((p?.generationKw ?? 0) - (p?.requestedKw ?? 0))} kW${p?.brownout ? ' ⚠' : ''}`,
         });
       } else {
         const explored = s.exploredRegions.includes(r.id);

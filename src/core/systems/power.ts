@@ -4,7 +4,10 @@ import type { Base, GameState, PlacedBuilding } from '../state';
 
 export interface PowerReport {
   generationKw: number;
+  /** Power actually delivered (after a brownout has switched buildings off). */
   demandKw: number;
+  /** Power all running buildings ask for, before any are switched off. */
+  requestedKw: number;
   batteryKj: number;
   batteryCapKj: number;
   brownout: boolean;
@@ -46,6 +49,7 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
   if (spoolMakerHere) consumers.push({ b: 'spoolMaker', kw: SPOOL_MAKER.powerKw, priority: prio('core') });
 
   let demand = consumers.reduce((s, c) => s + c.kw, 0);
+  const requested = demand;
   const cap = batteryCapacity(base);
   base.batteryKj = Math.min(base.batteryKj, cap);
 
@@ -70,5 +74,5 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
   base.batteryKj = Math.max(0, Math.min(cap, base.batteryKj + net * dt));
   base.brownout = brownout;
 
-  return { generationKw: generation, demandKw: demand, batteryKj: base.batteryKj, batteryCapKj: cap, brownout, spoolMakerPowered };
+  return { generationKw: generation, demandKw: demand, requestedKw: requested, batteryKj: base.batteryKj, batteryCapKj: cap, brownout, spoolMakerPowered };
 }
