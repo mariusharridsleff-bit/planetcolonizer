@@ -494,3 +494,32 @@ describe('station morale, starting load and printers (Marius, 29.11)', () => {
     expect(printSlots(s, base)).toBe(3);
   });
 });
+
+describe('machines that work harder draw more power (Marius, 29.11)', () => {
+  it('more workers on a Regolith Scraper means more output and more kW', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    expect(build(s, base.id, 'regolithScraper', NOW)).toBe(true);
+    advance(s, 20, NOW);
+    const scraper = base.buildings.find((b) => b.type === 'regolithScraper')!;
+    const before = tick(s, 0.1, NOW).power[base.id]!.requestedKw;
+    s.colonists = 2;
+    scraper.workers = 2;
+    const after = tick(s, 0.1, NOW).power[base.id]!.requestedKw;
+    // 100 % with the Commander -> 200 % with two workers (untooled +25 % each): 1 kW -> 1.5 kW.
+    expect(after).toBeCloseTo(before + 0.5, 5);
+  });
+
+  it('switching a machine off removes its draw', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    build(s, base.id, 'regolithScraper', NOW);
+    advance(s, 20, NOW);
+    const on = tick(s, 0.1, NOW).power[base.id]!.requestedKw;
+    base.buildings.find((b) => b.type === 'regolithScraper')!.enabled = false;
+    const off = tick(s, 0.1, NOW).power[base.id]!.requestedKw;
+    expect(on - off).toBeCloseTo(1, 5);
+  });
+});

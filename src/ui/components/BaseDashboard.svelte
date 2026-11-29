@@ -6,7 +6,7 @@
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
     bedsAt, buildingCost, bulkCost, domeCapacity, plannedBeds, countOnBase,
-    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
@@ -120,7 +120,7 @@
     for (const b of running) {
       const def = BUILDINGS[b.type];
       const eff = efficiencyOf(b, 1, here);
-      kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : def.powerKw;
+      kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : -powerDraw(s, base, b);
       if (b.extruder && b.extruderOn) spools += ((def.outputs?.regolith ?? 0) * eff) / extruderKgPerSpool(s);
       else for (const [id, n] of Object.entries(def.outputs ?? {}) as [ResourceId, number][]) out[id] = (out[id] ?? 0) + n * eff;
     }
@@ -179,7 +179,8 @@
         {:else if def.outputs}<div class="io">{def.inputs ? io(def.inputs, eff) + ' → ' : ''}{io(def.outputs, eff)} /s</div>{/if}
         {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
         {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
-        {#if def.powerKw}<div class="io">{def.powerKw > 0 ? '+' : ''}{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>{/if}
+        {#if def.powerKw > 0}<div class="io">+{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>
+        {:else if def.powerKw < 0}<div class="io">−{num(powerDraw(s, base, b), 2)} kW{def.workerSlots ? ` at ${Math.round(eff * 100)} %` : ''}</div>{/if}
         {#if b.broken}<div class="status warn">⚠ Broken by an Equipment Fault</div>
         {:else if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}
       {/if}

@@ -17,40 +17,40 @@ Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.
 | Pressure Dome (phase 2) | ~15 min | 32:31 | ⚠️ +18 min |
 | First colonist (Not Alone) | ~15 min | 34:06 | ⚠️ +19 min |
 | Research Lab | ~17 min | 33:01 | ⚠️ +16 min |
-| Rover Navigation researched | ~20 min | 38:44 | ⚠️ +19 min |
-| Rover finds a second region | ~24 min | 40:55 | ⚠️ +17 min |
-| Base Beta founded (Two Bases) | ~30 min | 42:11 | ⚠️ +12 min |
-| Inter-Base Transport researched |  | 42:08 | ✅  |
+| Rover Navigation researched | ~20 min | 41:19 | ⚠️ +21 min |
+| Rover finds a second region | ~24 min | 43:30 | ⚠️ +19 min |
+| Base Beta founded (Two Bases) | ~30 min | 45:42 | ⚠️ +16 min |
+| Inter-Base Transport researched |  | never | ❌  |
 | Solar Storm survived | ~31 min | 48:16 | ⚠️ +17 min |
-| First iron (Iron Age) | ~33 min | 53:23 | ⚠️ +20 min |
-| First Iron Tools | ~38 min | 59:20 | ⚠️ +21 min |
-| 10 colonists (Ten Strong) | ~40 min | 53:35 | ⚠️ +14 min |
+| First iron (Iron Age) | ~33 min | never | ❌  |
+| First Iron Tools | ~38 min | never | ❌  |
+| 10 colonists (Ten Strong) | ~40 min | never | ❌  |
 | First Spool Extruder |  | 7:17 | ✅  |
-| Base Gamma founded | ~45 min | 44:38 | ✅ 0 min |
+| Base Gamma founded | ~45 min | 48:28 | ✅ +3 min |
 | First Greenhouse | ~45 min | never | ❌  |
 | 20 colonists | ~60 min | never | ❌  |
 | Steel Metallurgy started | ~60 min | never | ❌  |
 
 ## Etter timen
 
-- Kolonister: 12 (topp 12), døde: 0
-- Baser: 3, achievements: 7, trivsel: 63 %
-- Forskning ferdig: Rover Navigation, Printer Mk II, Inter-Base Transport, Geothermal Drilling, Smelting, Overdrive, Tool Making, Hydroponics II
-- Sekunder med brownout: 1935, laveste oksygen: 87.6 kg, klikk: 10800
+- Kolonister: 8 (topp 8), døde: 0
+- Baser: 3, achievements: 5, trivsel: 70 %
+- Forskning ferdig: Rover Navigation, Printer Mk II
+- Sekunder med brownout: 2163, laveste oksygen: 87.6 kg, klikk: 10800
 
 ## Strøm per base
 
 | Base | Brownout dag (s) | Brownout natt (s) | Snitt overskudd dag, siste 20 min |
 |---|---|---|---|
-| Base Alpha | 1184 | 360 | 2.4 kW |
-| Base Beta | 52 | 360 | 3.8 kW |
-| Base Gamma | 320 | 240 | 1.4 kW |
+| Base Alpha | 1683 | 480 | 0.6 kW |
+| Base Beta | 55 | 240 | 4.5 kW |
+| Base Gamma | 4 | 240 | 1.0 kW |
 
 ## Basene
 
-- Base Alpha: Escape Capsule, Solar Panel, Regolith Scraper, Solar Panel, Ice Extractor, O₂ Generator, Sifter, Glass Kiln, Regolith Scraper, Solar Panel, Regolith Scraper, Sifter, Glass Kiln, Solar Panel, Hydro Box, Pressure Dome, Bunk Pod, Research Lab, Battery Bank, Solar Panel, Bunk Pod, Geothermal Tap, Geothermal Tap
-- Base Beta: Pressure Dome, Solar Panel, Solar Panel, Ore Drill, Smelter, Solar Panel, Bunk Pod, Workshop, Battery Bank, Solar Panel, Solar Panel
-- Base Gamma: Pressure Dome, Solar Panel, Regolith Scraper, Hydro Box, Bauxite Drill, Aluminium Refinery, Solar Panel, Hydro Box, Bunk Pod, Ice Extractor, O₂ Generator, Solar Panel, Bunk Pod, Battery Bank, Solar Panel, Solar Panel
+- Base Alpha: Escape Capsule, Solar Panel, Regolith Scraper, Solar Panel, Ice Extractor, O₂ Generator, Sifter, Glass Kiln, Regolith Scraper, Solar Panel, Regolith Scraper, Sifter, Glass Kiln, Solar Panel, Hydro Box, Pressure Dome, Bunk Pod, Research Lab, Battery Bank, Solar Panel, Bunk Pod
+- Base Beta: Pressure Dome, Solar Panel, Solar Panel
+- Base Gamma: Pressure Dome, Solar Panel, Regolith Scraper, Hydro Box
 
 ## Hvert 5. minutt
 
@@ -63,32 +63,34 @@ Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.
 | 25 | 0 | 150 | 200 | 66 | 400 | 32 | 0 | 78 % |
 | 30 | 0 | 150 | 200 | 71 | 400 | 32 | 0 | 83 % |
 | 35 | 2 | 130 | 90 | 46 | 400 | 13 | 0 | 89 % |
-| 40 | 8 | 150 | 46 | 43 | 400 | 15 | 0 | 100 % |
-| 45 | 8 | 90 | 30 | 36 | 563 | 8 | 0 | 85 % |
-| 50 | 8 | 98 | 30 | 33 | 1200 | 43 | 0 | 65 % |
-| 55 | 12 | 124 | 31 | 32 | 776 | 26 | 9 | 57 % |
-| 60 | 12 | 139 | 30 | 31 | 1200 | 46 | 0 | 63 % |
+| 40 | 8 | 150 | 49 | 42 | 400 | 15 | 0 | 100 % |
+| 45 | 8 | 150 | 70 | 34 | 400 | 11 | 0 | 100 % |
+| 50 | 8 | 117 | 30 | 26 | 507 | 15 | 0 | 80 % |
+| 55 | 8 | 145 | 30 | 23 | 560 | 32 | 0 | 70 % |
+| 60 | 8 | 149 | 37 | 19 | 606 | 31 | 0 | 70 % |
 
 ## Flere spillere
 
 | Spiller | Pressure Dome | First colonist | Base Beta founded | First iron | 10 colonists | 20 colonists | Steel Metallurgy started | Kolonister | Døde | Ubesvarte | Brownout |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Active (3 clicks/s, attentive) | 32:31 | 34:06 | 42:11 | 53:23 | 53:35 | never | never | 12 | 0 | 0 | 32 min |
-| Casual (1 click/s, attentive) | 43:29 | 45:04 | 56:01 | never | never | never | never | 8 | 0 | 0 | 20 min |
+| Active (3 clicks/s, attentive) | 32:31 | 34:06 | 45:42 | never | never | never | never | 8 | 0 | 0 | 36 min |
+| Casual (1 click/s, attentive) | 43:29 | 45:04 | never | never | never | never | never | 8 | 0 | 0 | 24 min |
 | Mostly idle (0.3 clicks/s) | never | never | never | never | never | never | never | 0 | 0 | 0 | 1 min |
 | Idle (checks in every 5 min) | never | never | never | never | never | never | never | 0 | 0 | 0 | 0 min |
-| Careless (3 clicks/s, never answers or repairs) | 37:23 | 39:03 | 44:29 | 49:23 | never | never | 54:15 | 8 | 0 | 2 | 53 min |
-| Active, other luck (seed 7) | 32:31 | 34:06 | 42:04 | 53:45 | 56:25 | never | never | 12 | 0 | 0 | 32 min |
+| Careless (3 clicks/s, never answers or repairs) | 37:23 | 39:03 | 44:29 | 49:23 | never | never | 58:37 | 8 | 0 | 2 | 49 min |
+| Active, other luck (seed 7) | 32:31 | 34:06 | 45:10 | never | never | never | never | 8 | 0 | 0 | 36 min |
 
-Den aktive spilleren gravde 11499 kg Regolith for hånd i løpet av timen.
+Den aktive spilleren gravde 7144 kg Regolith for hånd i løpet av timen.
 
 ## Funn (automatisk)
 
-- **Regolith** står på fullt lager i 37 av 60 min hos den aktive spilleren. Produksjonen er for raus eller lageret for lite.
+- **Regolith** står på fullt lager i 34 av 60 min hos den aktive spilleren. Produksjonen er for raus eller lageret for lite.
 - **Water** står på fullt lager i 16 av 60 min hos den aktive spilleren. Produksjonen er for raus eller lageret for lite.
+- **Silica** står på fullt lager i 14 av 60 min hos den aktive spilleren. Produksjonen er for raus eller lageret for lite.
 - Lang pause: 12 min fra «First Spool Extruder» til «120 kg Glass for the dome» (regelen er neste mål innen 5 min).
 - Lang pause: 14 min fra «120 kg Glass for the dome» til «Pressure Dome (phase 2)» (regelen er neste mål innen 5 min).
-- Aldri bygget av noen spiller: Storage Depot, Print Bay. Enten trengs de ikke, eller de åpnes for sent.
+- Lang pause: 7 min fra «First colonist (Not Alone)» til «Rover Navigation researched» (regelen er neste mål innen 5 min).
+- Aldri bygget av noen spiller: Storage Depot, Workshop, Print Bay. Enten trengs de ikke, eller de åpnes for sent.
 - **Mostly idle (0.3 clicks/s)** får aldri Pressure Dome i løpet av timen.
 - **Idle (checks in every 5 min)** får aldri Pressure Dome i løpet av timen.
 - Ingen kolonister døde, og oksygenet gikk aldri under 88 kg hos den aktive spilleren. Livsgrunnlaget er ikke noen trussel etter fase 1.

@@ -1,5 +1,6 @@
 import { BALANCE, BUILDINGS, SPOOL_MAKER } from '../../data';
 import { batteryCapacity, hasBuilding } from '../queries';
+import { efficiencyOf, toolShare } from './production';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export interface PowerReport {
@@ -12,6 +13,16 @@ export interface PowerReport {
   batteryCapKj: number;
   brownout: boolean;
   spoolMakerPowered: boolean;
+}
+
+/**
+ * kW a running consumer draws. A machine that works harder draws more: the listed kW is at 100 %,
+ * and workers, the Commander and Overdrive scale it like they scale production (Marius, 29.11).
+ */
+export function powerDraw(state: GameState, base: Base, b: PlacedBuilding): number {
+  const def = BUILDINGS[b.type];
+  if (def.powerKw >= 0) return 0;
+  return -def.powerKw * efficiencyOf(b, toolShare(state, base), state.currentBaseId === base.id);
 }
 
 function isRunning(b: PlacedBuilding): boolean {
@@ -39,7 +50,7 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
       generation += def.powerKw * (def.solar ? solarMultiplier : 1);
       b.powered = true;
     } else if (def.powerKw < 0) {
-      consumers.push({ b, kw: -def.powerKw, priority: prio(def.category) });
+      consumers.push({ b, kw: powerDraw(state, base, b), priority: prio(def.category) });
     } else {
       b.powered = true;
     }

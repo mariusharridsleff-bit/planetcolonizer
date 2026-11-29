@@ -11,3 +11,4 @@ export * from './alerts';
 export { nextRandom } from './rng';
 export { printSlots } from './systems/progress';
 export { podInterval } from './systems/life';
+export { powerDraw } from './systems/power';

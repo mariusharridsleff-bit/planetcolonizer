@@ -8,6 +8,15 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Maskiner som jobber hardere, trekker mer strøm
+
+- **Hva feilen var:** strømforbruket til et bygg var alltid det samme tallet som sto på bygget (for eksempel −1 kW for Regolith Scraper), uansett hvor hardt det jobbet. Flere arbeidere, Commander-bonus og Overdrive økte produksjonen opptil 200 %, men ikke strømmen. Av/på virket riktig, et avslått bygg trakk 0.
+- **Fiks:** et bygg trekker nå strøm i takt med effekten. Det som står på bygget, gjelder ved 100 %. Med 0 arbeidere og uten Commander går det på 50 % og trekker halvparten. Med to arbeidere og Commander går det på 150–200 % og trekker det samme i prosent. Kortet viser det faktiske forbruket, for eksempel «−1.5 kW at 150 %», og stabel-totalen, topplinjen og Planet-oversikten bruker samme tall.
+- **Simulator:** fase 1 er uendret (32:31 for aktiv). Fase 2 går saktere, fordi basene nå bruker mer strøm når de er fullt bemannet: Base Beta etter 45 min (før 42), og ingen jern i løpet av timen. Den simulerte spilleren bygger for få strømkilder for det nye forbruket.
+- QA: typesjekk, 55/55 tester (2 nye: flere arbeidere gir mer forbruk, avslått bygg trekker 0) og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Stasjonsmoralen synker 1 % i minuttet
 
 - Fra fase 2 synker moralen på romstasjonene 1 % i minuttet (før 0,5 %). Tallet ligger i én konstant, `BALANCE.stations.decayPerMinute` i `src/data/balance.ts`.

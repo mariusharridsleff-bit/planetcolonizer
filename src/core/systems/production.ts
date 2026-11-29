@@ -12,6 +12,14 @@ export function staffingEfficiency(workers: number, toolFraction: number, comman
   return w.baseEfficiency + tooled * w.perWorkerWithTools + untooled * w.perWorkerWithoutTools + (commanderHere ? w.commanderBonus : 0);
 }
 
+/** Share of a base's workers that have Iron Tools right now (read only, no wear). */
+export function toolShare(state: GameState, base: Base): number {
+  let assigned = 0;
+  for (const b of base.buildings) if (b.status === 'active' && b.enabled) assigned += b.workers;
+  if (assigned === 0) return 1;
+  return Math.min(assigned, Math.floor(stockOf(state, base, 'ironTools').ironTools)) / assigned;
+}
+
 /** Share of a base's workers that have Iron Tools (from the tools that base can reach), and tool wear. */
 export function updateTools(state: GameState, base: Base, dt: number): number {
   let assigned = 0;
