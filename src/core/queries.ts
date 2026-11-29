@@ -2,6 +2,7 @@
 import {
   BALANCE,
   BUILDINGS,
+  SPOOL_EXTRUDER,
   REGIONS,
   RESOURCE_IDS,
   RESOURCES,
@@ -230,4 +231,21 @@ export function achievementMultiplier(state: GameState): number {
 /** Wall-clock record time in seconds (counts while the tab is closed too). */
 export function recordSeconds(state: GameState, now = Date.now()): number {
   return Math.max(0, (now - state.runStartedAt) / 1000);
+}
+
+// ---------- Spool Extruder ----------
+
+/** The Spool Extruder shows up once you own two Regolith Scrapers. */
+export function isExtruderUnlocked(state: GameState): boolean {
+  let n = 0;
+  for (const base of state.bases) for (const b of base.buildings) if (b.type === SPOOL_EXTRUDER.building && b.status === 'active') n++;
+  return n >= SPOOL_EXTRUDER.unlockCount;
+}
+
+/** 50 % more than the Scraper itself, rounded up. */
+export function extruderCost(): ResourceAmounts {
+  const base = BUILDINGS[SPOOL_EXTRUDER.building].cost;
+  const out: ResourceAmounts = {};
+  for (const id of Object.keys(base) as ResourceId[]) out[id] = Math.ceil((base[id] ?? 0) * SPOOL_EXTRUDER.costMultiplier);
+  return out;
 }

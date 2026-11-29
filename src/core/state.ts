@@ -34,6 +34,10 @@ export interface PlacedBuilding {
   upgradeTo?: BuildingId;
   /** Stopped by an Equipment Fault until repaired. */
   broken?: boolean;
+  /** Spool Extruder add-on (Regolith Scraper): bought, switched on, and kg of Regolith in it. */
+  extruder?: boolean;
+  extruderOn?: boolean;
+  extruderKg?: number;
 }
 
 export interface Base {

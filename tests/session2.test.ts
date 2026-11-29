@@ -178,3 +178,45 @@ describe('brownout morale', () => {
     expect(before - s.morale).toBeLessThanOrEqual(-BALANCE.morale.onBrownout + 0.01);
   });
 });
+
+import { buyExtruder, extruderCost, isExtruderUnlocked, toggleExtruder } from '../src/core';
+
+describe('Spool Extruder on the Regolith Scraper', () => {
+  function twoScrapers() {
+    const s = createInitialState(NOW);
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    s.resources.regolith = 500;
+    s.stats.everBuilt.push('solarPanel');
+    buildMany(s, base.id, 'regolithScraper', 1, NOW);
+    advance(s, 20, NOW);
+    return { s, base };
+  }
+
+  it('shows up with the second Scraper and costs 50 % more than a Scraper', () => {
+    const { s, base } = twoScrapers();
+    expect(isExtruderUnlocked(s)).toBe(false);
+    buildMany(s, base.id, 'regolithScraper', 1, NOW);
+    advance(s, 20, NOW);
+    expect(isExtruderUnlocked(s)).toBe(true);
+    expect(extruderCost()).toEqual({ spool: 5, regolith: 60 });
+  });
+
+  it('turns the Scraper output into Spools, and can be switched off', () => {
+    const { s, base } = twoScrapers();
+    buildMany(s, base.id, 'regolithScraper', 1, NOW);
+    advance(s, 20, NOW);
+    const scraper = base.buildings.find((b) => b.type === 'regolithScraper')!;
+    expect(buyExtruder(s, scraper.uid, NOW)).toBe(true);
+    s.bases[0]!.buildings.filter((b) => b.type === 'regolithScraper' && b !== scraper).forEach((b) => (b.enabled = false));
+    const spools = s.resources.spool;
+    const regolith = s.resources.regolith;
+    advance(s, 50, NOW); // 1 kg/s with the Commander there -> 2 Spools
+    expect(s.resources.spool).toBe(spools + 2);
+    expect(s.resources.regolith).toBeCloseTo(regolith, 5);
+    toggleExtruder(s, scraper.uid, NOW);
+    advance(s, 10, NOW);
+    expect(s.resources.spool).toBe(spools + 2);
+    expect(s.resources.regolith).toBeGreaterThan(regolith + 9);
+  });
+});

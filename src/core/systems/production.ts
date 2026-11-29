@@ -1,4 +1,4 @@
-import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
+import { BALANCE, BUILDINGS, SPOOL_EXTRUDER, type ResourceId } from '../../data';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -57,6 +57,19 @@ export function runBuildings(
       const need = perSec * eff * dt;
       if (need > 0) ratio = Math.min(ratio, state.resources[id] / need);
     }
+    // A Spool Extruder takes the Scraper's Regolith and makes Spools (until Spools are full).
+    if (b.extruder && b.extruderOn && state.resources.spool < caps.spool) {
+      const kg = (def.outputs.regolith ?? 0) * eff * dt;
+      b.extruderKg = (b.extruderKg ?? 0) + kg;
+      rates.spool = (rates.spool ?? 0) + kg / SPOOL_EXTRUDER.regolithPerSpool / dt;
+      while (b.extruderKg >= SPOOL_EXTRUDER.regolithPerSpool && state.resources.spool < caps.spool) {
+        b.extruderKg -= SPOOL_EXTRUDER.regolithPerSpool;
+        state.resources.spool += 1;
+        addProduced(state, 'spool', 1);
+      }
+      continue;
+    }
+
     // Do not burn inputs if every output is already full.
     const allFull = (Object.keys(def.outputs) as ResourceId[]).every((id) => state.resources[id] >= caps[id]);
     if (allFull) ratio = 0;

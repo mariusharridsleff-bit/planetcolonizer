@@ -25,6 +25,10 @@ import {
   repairBuilding,
   setWorkers,
   toggleBuilding,
+  buyExtruder,
+  extruderCost,
+  isExtruderUnlocked,
+  toggleExtruder,
   startResearch,
   tick,
   upgradeBuilding,
@@ -87,6 +91,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
   { id: 'iron', label: 'First iron (Iron Age)', target: 33, test: (s) => (s.stats.produced.iron ?? 0) > 0 },
   { id: 'tools', label: 'First Iron Tools', target: 38, test: (s) => (s.stats.produced.ironTools ?? 0) > 0 },
   { id: 'ten', label: '10 colonists (Ten Strong)', target: 40, test: (s) => s.colonists >= 10 },
+  { id: 'extruder', label: 'First Spool Extruder', test: (s) => s.bases.some((b) => b.buildings.some((x) => x.extruder)) },
   { id: 'gamma', label: 'Base Gamma founded', target: 45, test: (s) => s.bases.length >= 3 },
   { id: 'greenhouse', label: 'First Greenhouse', target: 45, test: (s) => s.stats.everBuilt.includes('greenhouse') },
   { id: 'twenty', label: '20 colonists', target: 60, test: (s) => s.colonists >= 20 },
@@ -96,7 +101,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
 const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank'];
-const FOOD_PLAN: BuildingId[] = ['solarPanel', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank'];
+const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'autoSpooler'];
 /** Who gets idle colonists first. */
@@ -189,6 +194,18 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
       const to = BUILDINGS[b.type].upgradesTo;
       if (!to || b.status !== 'active') continue;
       if (canAfford(state, upgradeCost(b.type, to)) && plotsFree(base) >= upgradeExtraPlots(b.type, to)) upgradeBuilding(state, b.uid, now);
+    }
+  }
+
+  // Spool Extruders on every Scraper once they unlock; switch them off when Spools pile up.
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      if (b.type !== 'regolithScraper' || b.status !== 'active') continue;
+      if (!b.extruder && isExtruderUnlocked(state) && canAfford(state, extruderCost())) buyExtruder(state, b.uid, now);
+      if (b.extruder) {
+        const want = state.resources.spool < 15 || state.resources.regolith > 500;
+        if (want !== !!b.extruderOn) toggleExtruder(state, b.uid, now);
+      }
     }
   }
 

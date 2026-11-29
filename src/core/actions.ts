@@ -5,6 +5,7 @@
 import {
   ACCIDENTS,
   BALANCE,
+  SPOOL_EXTRUDER,
   BUILDINGS,
   CLICK_ACTIONS,
   REGIONS,
@@ -23,6 +24,8 @@ import {
   canAfford,
   plotsFree,
   upgradeExtraPlots,
+  extruderCost,
+  isExtruderUnlocked,
   findBuilding,
   getBase,
   hasBuilding,
@@ -136,6 +139,28 @@ export function buildMany(state: GameState, baseId: string, type: BuildingId, co
   let n = 0;
   while (n < count && build(state, baseId, type, now)) n++;
   return n;
+}
+
+/** Fit a Spool Extruder to a Regolith Scraper. It starts switched on. */
+export function buyExtruder(state: GameState, uid: number, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  const b = found?.building;
+  if (!b || b.type !== SPOOL_EXTRUDER.building || b.extruder || b.status !== 'active') return false;
+  if (!isExtruderUnlocked(state) || !canAfford(state, extruderCost())) return false;
+  markActive(state, now);
+  pay(state, extruderCost());
+  b.extruder = true;
+  b.extruderOn = true;
+  b.extruderKg = 0;
+  return true;
+}
+
+export function toggleExtruder(state: GameState, uid: number, now = Date.now()): boolean {
+  const b = findBuilding(state, uid)?.building;
+  if (!b?.extruder) return false;
+  markActive(state, now);
+  b.extruderOn = !b.extruderOn;
+  return true;
 }
 
 const FAULT = ACCIDENTS.find((a) => a.effect.kind === 'equipmentFault')!.effect;

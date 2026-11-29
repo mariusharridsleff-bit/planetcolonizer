@@ -8,6 +8,20 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Spool Extruder
+
+### Hva som er gjort
+- **Spool Extruder** (Marius sin idé): en oppgradering på Regolith Scraper som dukker opp når du har 2 Scrapers. Den koster 5 Spools og 60 kg Regolith (50 % mer enn en Scraper, rundet opp). Scraperen gjør da Regolithen sin om til Composite Spools (25 kg per Spool, samme som Spool Maker), med en «Spools: On/Off»-bryter på kortet. Når Spool-lageret er fullt, går den tilbake til Regolith av seg selv.
+
+### QA-resultater
+- Typesjekk: 0 feil. Tester: 31 av 31 (2 nye for Spool Extruder). Bygg OK.
+- Simulator: første Spool Extruder etter 31:47, og fra da av ligger Spools på fullt lager. Spool-mangelen mellom 10 og 30 min er fortsatt der, fordi planen gir Alpha bare én Scraper. Trivselen ender på 40 % (før 14 %), fordi skriptet slipper å vente på Spools til batterier.
+
+### Trenger Marius
+- Vil du at Spool Extruder skal komme tidligere (for eksempel ved første Scraper, eller at Alpha får plass til to)? Da løses spool-mangelen i fase 1 også.
+
+---
+
 ## 2026-11-29 – Økt 2: fikser, kjøp flere, varsler, dashbord, ulykker og simulator
 
 ### Hva som er gjort

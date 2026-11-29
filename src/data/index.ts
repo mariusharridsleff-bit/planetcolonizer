@@ -8,3 +8,4 @@ export * from './clicks';
 export * from './log';
 export * from './accidents';
 export * from './achievements';
+export * from './addons';
