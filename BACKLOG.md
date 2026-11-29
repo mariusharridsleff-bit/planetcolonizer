@@ -3,6 +3,7 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Hver base har eget materiallager til «Inter-Base Transport» er forsket. Målet vises rett etter ny base. Oxygen/Water/Food er felles hele tiden (Marius 29.11).
 - [x] Ikoner på hvert punkt i hamburgermenyen (Marius 29.11).
 - [x] Battery Bank II: oppgradering til 2 × pris, ingen ekstra plass, 6 000 kJ (Marius 29.11).
 - [x] Like bygg stables som kort med sum og «All on/off», hvert kort har egen av/på (Marius 29.11).

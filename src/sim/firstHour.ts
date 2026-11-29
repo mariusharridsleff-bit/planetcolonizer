@@ -26,6 +26,8 @@ import {
   repairBuilding,
   setWorkers,
   toggleBuilding,
+  amountAt,
+  amountTotal,
   buyExtruder,
   extruderCost,
   isExtruderUnlocked,
@@ -90,6 +92,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
   { id: 'rover', label: 'Rover Navigation researched', target: 20, test: (s) => s.research.done.includes('roverNavigation') },
   { id: 'explored', label: 'Rover finds a second region', target: 24, test: (s) => s.exploredRegions.length >= 2 },
   { id: 'beta', label: 'Base Beta founded (Two Bases)', target: 30, test: (s) => s.bases.length >= 2 },
+  { id: 'transport', label: 'Inter-Base Transport researched', test: (s) => s.research.done.includes('interBaseTransport') },
   { id: 'storm', label: 'Solar Storm survived', target: 31, test: (s) => s.stats.stormsSurvived > 0 },
   { id: 'iron', label: 'First iron (Iron Age)', target: 33, test: (s) => (s.stats.produced.iron ?? 0) > 0 },
   { id: 'tools', label: 'First Iron Tools', target: 38, test: (s) => (s.stats.produced.ironTools ?? 0) > 0 },
@@ -105,7 +108,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'regolithScraper', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
-const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
+const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'interBaseTransport', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle'];
 /** Who gets idle colonists first. */
 const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
@@ -124,7 +127,7 @@ function nextInPlan(state: GameState, baseIndex: number): BuildingId | null {
   const have = new Map<BuildingId, number>();
   for (const b of base.buildings) {
     // Upgraded buildings still count as their plan entry.
-    const t = b.type === 'greenhouse' ? 'hydroBox' : b.type === 'habitatModule' ? 'bunkPod' : b.type;
+    const t = b.type === 'greenhouse' ? 'hydroBox' : b.type === 'habitatModule' ? 'bunkPod' : b.type === 'batteryBank2' ? 'batteryBank' : b.type;
     have.set(t, (have.get(t) ?? 0) + 1);
   }
   const seen = new Map<BuildingId, number>();
@@ -150,7 +153,8 @@ function manageGrid(state: GameState, t: Telemetry | null, now: number) {
       }
       // Tools for everyone at work, then save the iron for Greenhouses and Habitat Modules.
       if (b.type === 'workshop') {
-        const want = state.resources.ironTools < state.colonists + 2;
+        // A small stock of tools is enough (each lasts 10 minutes); the rest of the iron goes to upgrades.
+        const want = amountAt(state, 'ironTools', base) < 8;
         if (want !== b.enabled) toggleBuilding(state, b.uid, now);
       }
       if (b.type === 'o2Generator') {
@@ -191,12 +195,14 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
     const next = nextInPlan(state, i);
     if (next && buildBlocker(state, base, next) === null) build(state, base.id, next, now);
   });
-  // In-place upgrades once researched.
-  for (const base of state.bases) {
+  // In-place upgrades once researched: food first, then beds, then batteries.
+  const UPGRADE_PRIORITY: BuildingId[] = ['hydroBox', 'bunkPod', 'batteryBank'];
+  for (const type of UPGRADE_PRIORITY) for (const base of state.bases) {
     for (const b of base.buildings) {
+      if (b.type !== type) continue;
       const to = BUILDINGS[b.type].upgradesTo;
       if (!to || b.status !== 'active') continue;
-      if (canAfford(state, upgradeCost(b.type, to)) && plotsFree(base) >= upgradeExtraPlots(b.type, to)) upgradeBuilding(state, b.uid, now);
+      if (canAfford(state, upgradeCost(b.type, to), base) && plotsFree(base) >= upgradeExtraPlots(b.type, to)) upgradeBuilding(state, b.uid, now);
     }
   }
 
@@ -204,9 +210,9 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
   for (const base of state.bases) {
     for (const b of base.buildings) {
       if (b.type !== 'regolithScraper' || b.status !== 'active') continue;
-      if (!b.extruder && isExtruderUnlocked(state) && canAfford(state, extruderCost())) buyExtruder(state, b.uid, now);
+      if (!b.extruder && isExtruderUnlocked(state) && canAfford(state, extruderCost(), base)) buyExtruder(state, b.uid, now);
       if (b.extruder) {
-        const want = state.resources.spool < 15 || state.resources.regolith > 500;
+        const want = amountAt(state, 'spool', base) < 15 || amountAt(state, 'regolith', base) > 500;
         if (want !== !!b.extruderOn) toggleExtruder(state, b.uid, now);
       }
     }
@@ -299,7 +305,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
     }
     if (i % Math.round(300 / dt) === 0) {
       const r = state.resources;
-      timeline.push({ minute: Math.round(state.simSeconds / 60), colonists: state.colonists, oxygen: r.oxygen, water: r.water, food: r.food, regolith: r.regolith, spool: r.spool, iron: r.iron, morale: state.morale });
+      timeline.push({ minute: Math.round(state.simSeconds / 60), colonists: state.colonists, oxygen: r.oxygen, water: r.water, food: r.food, regolith: amountTotal(state, 'regolith'), spool: amountTotal(state, 'spool'), iron: amountTotal(state, 'iron'), morale: state.morale });
     }
   }
 

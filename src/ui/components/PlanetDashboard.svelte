@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g, showDash } from '../game.svelte';
   import { REGIONS, RESOURCES, type ResourceId } from '../../data';
-  import { plotsTotal, plotsUsed, storageCap, totalBeds, travelTo } from '../../core';
+  import { amountTotal, plotsTotal, plotsUsed, storageCap, totalBeds, travelTo } from '../../core';
   import { num, rate, shownRate } from '../format';
 
   /** Orbit view: the whole colony at a glance. Terraforming meters move in here in phase 5. */
@@ -19,8 +19,8 @@
     {#each KEY as id}
       <div class="stat">
         <span class="label">{RESOURCES[id].name}</span>
-        <span class="value">{num(s.resources[id])} {RESOURCES[id].unit}</span>
-        <span class="rate" class:neg={shownRate(g.rates[id] ?? 0, s.resources[id], storageCap(s, id)) < 0}>{rate(shownRate(g.rates[id] ?? 0, s.resources[id], storageCap(s, id)))}</span>
+        <span class="value">{num(amountTotal(s, id))} {RESOURCES[id].unit}</span>
+        <span class="rate" class:neg={shownRate(t?.rates[id] ?? 0, amountTotal(s, id), storageCap(s, id, undefined)) < 0}>{rate(shownRate(t?.rates[id] ?? 0, amountTotal(s, id), storageCap(s, id, undefined)))}</span>
       </div>
     {/each}
   </div>

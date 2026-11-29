@@ -9,7 +9,7 @@ import {
   type LogEffect,
   type LogMessageDef,
 } from '../../data';
-import { storageCap } from '../queries';
+import { stockOf, storageCap } from '../queries';
 import { nextRandom, pickRandom } from '../rng';
 import type { ActiveAccident, Base, GameState, PlacedBuilding } from '../state';
 import { clampMorale } from './life';
@@ -47,7 +47,11 @@ export function applyLogEffects(state: GameState, effects: LogEffect[]): void {
       case 'resources':
         for (const id of RESOURCE_IDS) {
           const d = e.amounts[id];
-          if (d) state.resources[id] = Math.max(0, Math.min(storageCap(state, id), state.resources[id] + d));
+          // Cargo from the stations lands at the first base.
+          if (!d) continue;
+          const home = state.bases[0];
+          const store = stockOf(state, home, id);
+          store[id] = Math.max(0, Math.min(storageCap(state, id, home), store[id] + d));
         }
         break;
       case 'morale':
@@ -136,9 +140,11 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
       target.base.buildings = target.base.buildings.filter((b) => b.uid !== target.b.uid);
       a.outcome = `It hit a Solar Panel at ${target.base.name}. Print a new one.`;
     } else {
-      const before = state.resources.ironOre;
-      state.resources.ironOre = Math.min(storageCap(state, 'ironOre'), before + effect.ironOre);
-      a.outcome = `It hit the ground and left ${Math.round(state.resources.ironOre - before)} kg Iron Ore.`;
+      const home = state.bases[0];
+      const store = stockOf(state, home, 'ironOre');
+      const before = store.ironOre;
+      store.ironOre = Math.min(storageCap(state, 'ironOre', home), before + effect.ironOre);
+      a.outcome = `It hit the ground near ${home?.name ?? 'your base'} and left ${Math.round(store.ironOre - before)} kg Iron Ore.`;
     }
   }
   if (def.durationSeconds === 0) a.remaining = ACCIDENT_NOTICE_SECONDS;

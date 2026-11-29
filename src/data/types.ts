@@ -109,7 +109,8 @@ export type TechId =
   | 'toolMaking'
   | 'hydroponics2'
   | 'habitatModules'
-  | 'steelMetallurgy';
+  | 'steelMetallurgy'
+  | 'interBaseTransport';
 
 export interface TechDef {
   id: TechId;

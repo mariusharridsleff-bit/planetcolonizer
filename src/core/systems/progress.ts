@@ -1,5 +1,6 @@
 import { BUILDINGS, TECHS } from '../../data';
-import type { GameState } from '../state';
+import { stockOf } from '../queries';
+import type { Base, GameState } from '../state';
 import { emitEvent } from './events';
 
 /** Printing, in-place upgrades, Overdrive timers. One print job at a time per base. */
@@ -47,6 +48,7 @@ export function updateResearch(state: GameState, rp: number): void {
   const cost = TECHS[r.active].costRp;
   if (r.progressRp >= cost) {
     r.done.push(r.active);
+    if (r.active === 'interBaseTransport') poolStocks(state);
     r.active = null;
     r.progressRp = 0;
   }
@@ -63,12 +65,22 @@ export function updateRover(state: GameState, dt: number): void {
   }
 }
 
-export function updateSpoolMaker(state: GameState, dt: number, powered: boolean, spoolCap: number): void {
+export function updateSpoolMaker(state: GameState, base: Base, dt: number, powered: boolean, spoolCap: number): void {
   if (state.spoolJob === null || !powered) return;
   state.spoolJob -= dt;
   if (state.spoolJob > 0) return;
-  state.resources.spool = Math.min(spoolCap, state.resources.spool + 1);
+  const store = stockOf(state, base, 'spool');
+  store.spool = Math.min(spoolCap, store.spool + 1);
   state.stats.produced.spool = (state.stats.produced.spool ?? 0) + 1;
   state.spoolJob = null;
 }
 
+
+/** Inter-Base Transport: every base's own materials move into the shared store. */
+export function poolStocks(state: GameState): void {
+  for (const base of state.bases) {
+    if (!base.stock) continue;
+    for (const [id, n] of Object.entries(base.stock) as [keyof GameState['resources'], number][]) state.resources[id] += n;
+    delete base.stock;
+  }
+}

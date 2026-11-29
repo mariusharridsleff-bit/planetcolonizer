@@ -28,6 +28,9 @@ import {
   isExtruderUnlocked,
   findBuilding,
   getBase,
+  amountAt,
+  currentBase,
+  stockOf,
   hasBuilding,
   idleColonists,
   isBuildingUnlocked,
@@ -36,15 +39,21 @@ import {
   storageCap,
   upgradeCost,
 } from './queries';
-import { createBase, newBuilding, type GameState } from './state';
+import { createBase, newBuilding, type Base, type GameState } from './state';
 import { markActive } from './systems/afk';
 import { addProduced } from './systems/production';
 import { applyLogEffects, logDef } from './systems/events';
 
 const BASE_NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu'];
 
-function pay(state: GameState, cost: ResourceAmounts) {
-  for (const id of Object.keys(cost) as ResourceId[]) state.resources[id] -= cost[id] ?? 0;
+/** Pay from the store this base uses (its own materials until Inter-Base Transport). */
+function pay(state: GameState, cost: ResourceAmounts, base: Base | undefined = currentBase(state)) {
+  for (const id of Object.keys(cost) as ResourceId[]) stockOf(state, base, id)[id] -= cost[id] ?? 0;
+}
+
+/** The base with the Escape Capsule (the Spool Maker lives there). */
+function capsuleBase(state: GameState): Base {
+  return state.bases.find((b) => b.buildings.some((x) => x.type === 'escapeCapsule')) ?? state.bases[0]!;
 }
 
 // ---------- Clicks ----------
@@ -76,24 +85,28 @@ export function click(state: GameState, id: ClickActionId, now = Date.now()): bo
   state.stats.clicks += 1;
 
   if (id === 'makeSpool') {
-    if (state.spoolJob !== null || state.resources.regolith < SPOOL_MAKER.regolith) return false;
-    state.resources.regolith -= SPOOL_MAKER.regolith;
+    const store = stockOf(state, capsuleBase(state), 'regolith');
+    if (state.spoolJob !== null || store.regolith < SPOOL_MAKER.regolith) return false;
+    store.regolith -= SPOOL_MAKER.regolith;
     state.spoolJob = SPOOL_MAKER.seconds;
     return true;
   }
 
+  // Manual work happens where the Commander stands.
   const def = CLICK_ACTIONS[id];
+  const here = currentBase(state);
   let n = clickYield(state, id);
   // Batch actions are limited by what you have.
   for (const [rid, per] of Object.entries(def.inputs) as [ResourceId, number][]) {
-    n = Math.min(n, Math.floor(state.resources[rid] / per));
+    n = Math.min(n, Math.floor(amountAt(state, rid, here) / per));
   }
   if (n <= 0) return false;
-  for (const [rid, per] of Object.entries(def.inputs) as [ResourceId, number][]) state.resources[rid] -= per * n;
+  for (const [rid, per] of Object.entries(def.inputs) as [ResourceId, number][]) stockOf(state, here, rid)[rid] -= per * n;
   for (const [rid, per] of Object.entries(def.outputs) as [ResourceId, number][]) {
-    const before = state.resources[rid];
-    state.resources[rid] = Math.min(storageCap(state, rid), before + per * n);
-    addProduced(state, rid, state.resources[rid] - before);
+    const store = stockOf(state, here, rid);
+    const before = store[rid];
+    store[rid] = Math.min(storageCap(state, rid, here), before + per * n);
+    addProduced(state, rid, store[rid] - before);
   }
   return true;
 }
@@ -129,7 +142,7 @@ export function build(state: GameState, baseId: string, type: BuildingId, now = 
   if (!base || buildBlocker(state, base, type) !== null) return false;
   markActive(state, now);
   const def = BUILDINGS[type];
-  pay(state, def.cost);
+  pay(state, def.cost, base);
   base.buildings.push(newBuilding(state, type, true, def.printSeconds));
   return true;
 }
@@ -146,9 +159,9 @@ export function buyExtruder(state: GameState, uid: number, now = Date.now()): bo
   const found = findBuilding(state, uid);
   const b = found?.building;
   if (!b || b.type !== SPOOL_EXTRUDER.building || b.extruder || b.status !== 'active') return false;
-  if (!isExtruderUnlocked(state) || !canAfford(state, extruderCost())) return false;
+  if (!isExtruderUnlocked(state) || !canAfford(state, extruderCost(), found!.base)) return false;
   markActive(state, now);
-  pay(state, extruderCost());
+  pay(state, extruderCost(), found!.base);
   b.extruder = true;
   b.extruderOn = true;
   b.extruderKg = 0;
@@ -169,9 +182,9 @@ export const REPAIR_COST = FAULT.kind === 'equipmentFault' ? FAULT.repairCost : 
 /** Repair a building stopped by an Equipment Fault. */
 export function repairBuilding(state: GameState, uid: number, now = Date.now()): boolean {
   const found = findBuilding(state, uid);
-  if (!found?.building.broken || !canAfford(state, REPAIR_COST)) return false;
+  if (!found?.building.broken || !canAfford(state, REPAIR_COST, found.base)) return false;
   markActive(state, now);
-  pay(state, REPAIR_COST);
+  pay(state, REPAIR_COST, found.base);
   found.building.broken = false;
   state.stats.faultsRepaired += 1;
   return true;
@@ -184,9 +197,9 @@ export function upgradeBuilding(state: GameState, uid: number, now = Date.now())
   const target = BUILDINGS[building.type].upgradesTo;
   if (!target || building.status !== 'active' || !isBuildingUnlocked(state, target)) return false;
   const cost = upgradeCost(building.type, target);
-  if (!canAfford(state, cost) || plotsFree(found.base) < upgradeExtraPlots(building.type, target)) return false;
+  if (!canAfford(state, cost, found.base) || plotsFree(found.base) < upgradeExtraPlots(building.type, target)) return false;
   markActive(state, now);
-  pay(state, cost);
+  pay(state, cost, found.base);
   building.status = 'upgrading';
   building.upgradeTo = target;
   building.timer = BALANCE.upgradeDowntimeSeconds;
@@ -299,6 +312,11 @@ export function foundBase(state: GameState, regionId: string, now = Date.now()):
   const base = createBase(name.toLowerCase(), `Base ${name}`, regionId);
   base.buildings.push(newBuilding(state, 'pressureDome', false));
   state.bases.push(base);
+  // The kit lands with some materials, so the base can start before Inter-Base Transport.
+  for (const [id, n] of Object.entries(BALANCE.newBaseKit.cargo) as [ResourceId, number][]) {
+    const store = stockOf(state, base, id);
+    store[id] = Math.min(storageCap(state, id, base), store[id] + n);
+  }
   return true;
 }
 
@@ -330,5 +348,5 @@ export function answerLog(state: GameState, msgId: string, choice: number, now =
 
 /** Debug helper for development builds only. */
 export function cheatResources(state: GameState): void {
-  for (const id of RESOURCE_IDS) state.resources[id] = storageCap(state, id);
+  for (const base of state.bases) for (const id of RESOURCE_IDS) stockOf(state, base, id)[id] = storageCap(state, id, base);
 }

@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
-import { extruderKgPerSpool } from '../queries';
+import { extruderKgPerSpool, stockOf } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -12,13 +12,14 @@ export function staffingEfficiency(workers: number, toolFraction: number, comman
   return w.baseEfficiency + tooled * w.perWorkerWithTools + untooled * w.perWorkerWithoutTools + (commanderHere ? w.commanderBonus : 0);
 }
 
-/** Share of assigned workers that have Iron Tools, and tool wear for this tick. */
-export function updateTools(state: GameState, dt: number): number {
+/** Share of a base's workers that have Iron Tools (from the tools that base can reach), and tool wear. */
+export function updateTools(state: GameState, base: Base, dt: number): number {
   let assigned = 0;
-  for (const base of state.bases) for (const b of base.buildings) if (b.status === 'active' && b.powered) assigned += b.workers;
+  for (const b of base.buildings) if (b.status === 'active' && b.powered) assigned += b.workers;
   if (assigned === 0) return 1;
-  const equipped = Math.min(assigned, Math.floor(state.resources.ironTools));
-  state.resources.ironTools = Math.max(0, state.resources.ironTools - (equipped * dt) / BALANCE.workers.toolLifetimeSeconds);
+  const store = stockOf(state, base, 'ironTools');
+  const equipped = Math.min(assigned, Math.floor(store.ironTools));
+  store.ironTools = Math.max(0, store.ironTools - (equipped * dt) / BALANCE.workers.toolLifetimeSeconds);
   return equipped / assigned;
 }
 
@@ -56,37 +57,39 @@ export function runBuildings(
     let ratio = 1;
     for (const [id, perSec] of Object.entries(def.inputs ?? {}) as [ResourceId, number][]) {
       const need = perSec * eff * dt;
-      if (need > 0) ratio = Math.min(ratio, state.resources[id] / need);
+      if (need > 0) ratio = Math.min(ratio, stockOf(state, base, id)[id] / need);
     }
     // A Spool Extruder takes the Scraper's Regolith and makes Spools (until Spools are full).
-    if (b.extruder && b.extruderOn && state.resources.spool < caps.spool) {
+    const spools = stockOf(state, base, 'spool');
+    if (b.extruder && b.extruderOn && spools.spool < caps.spool) {
       const kg = (def.outputs.regolith ?? 0) * eff * dt;
       const perSpool = extruderKgPerSpool(state);
       b.extruderKg = (b.extruderKg ?? 0) + kg;
       rates.spool = (rates.spool ?? 0) + kg / perSpool / dt;
-      while (b.extruderKg >= perSpool && state.resources.spool < caps.spool) {
+      while (b.extruderKg >= perSpool && spools.spool < caps.spool) {
         b.extruderKg -= perSpool;
-        state.resources.spool += 1;
+        spools.spool += 1;
         addProduced(state, 'spool', 1);
       }
       continue;
     }
 
     // Do not burn inputs if every output is already full.
-    const allFull = (Object.keys(def.outputs) as ResourceId[]).every((id) => state.resources[id] >= caps[id]);
+    const allFull = (Object.keys(def.outputs) as ResourceId[]).every((id) => stockOf(state, base, id)[id] >= caps[id]);
     if (allFull) ratio = 0;
     ratio = Math.max(0, Math.min(1, ratio));
     if (ratio === 0) continue;
 
     for (const [id, perSec] of Object.entries(def.inputs ?? {}) as [ResourceId, number][]) {
       const used = perSec * eff * dt * ratio;
-      state.resources[id] -= used;
+      stockOf(state, base, id)[id] -= used;
       rates[id] = (rates[id] ?? 0) - used / dt;
     }
     for (const [id, perSec] of Object.entries(def.outputs) as [ResourceId, number][]) {
-      const before = state.resources[id];
-      state.resources[id] = Math.min(caps[id], before + perSec * eff * dt * ratio);
-      const gained = state.resources[id] - before;
+      const store = stockOf(state, base, id);
+      const before = store[id];
+      store[id] = Math.min(caps[id], before + perSec * eff * dt * ratio);
+      const gained = store[id] - before;
       addProduced(state, id, gained);
       rates[id] = (rates[id] ?? 0) + gained / dt;
     }

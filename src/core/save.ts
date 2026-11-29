@@ -13,6 +13,11 @@ export function migrate(raw: unknown): GameState {
   if (data.version < 3 && Array.isArray(data.upgrades)) {
     data.upgrades = data.upgrades.map((u) => ((u as string) === 'autoSpooler' ? 'fineNozzle' : u));
   }
+  // v4: materials are kept per base until Inter-Base Transport. Older runs that already have
+  // several bases keep sharing (they get the research for free) so nothing goes missing.
+  if (data.version < 4 && Array.isArray(data.bases) && data.bases.length > 1 && data.research) {
+    if (!data.research.done.includes('interBaseTransport')) data.research.done.push('interBaseTransport');
+  }
   data.version = SAVE_VERSION;
   // Fill any fields that were added after the save was written.
   const fresh = createInitialState(data.runStartedAt ?? Date.now());

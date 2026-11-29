@@ -88,7 +88,11 @@ export const BALANCE = {
   research: { rpPerResearcher: 0.5 },
 
   rover: { tripSeconds: 90, cost: { spool: 6, regolith: 50 } },
-  newBaseKit: { cost: { spool: 15, regolith: 200, water: 30, oxygen: 20 } },
+  newBaseKit: {
+    cost: { spool: 15, regolith: 200, water: 30, oxygen: 20 },
+    /** Materials the kit lands with, so a base without transport can start building. */
+    cargo: { spool: 8, regolith: 120 },
+  },
 
   upgradeDowntimeSeconds: 20,
   overdrive: { multiplier: 2, durationSeconds: 10, cooldownSeconds: 30 },

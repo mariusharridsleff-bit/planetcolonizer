@@ -20,6 +20,13 @@ export function nextGoal(s: GameState): { title: string; text: string } {
     return { title: 'Research', text: 'Research Rover Navigation to explore new regions.' };
   if (s.exploredRegions.length < 2) return { title: 'Explore', text: 'Open Regions and send the Rover out.' };
   if (s.bases.length < 2) return { title: 'Expand', text: 'Found Base Beta with a New Base Kit in an explored region.' };
+  if (!s.research.done.includes('interBaseTransport'))
+    return {
+      title: 'Connect your bases',
+      text: s.research.active === 'interBaseTransport'
+        ? 'Researching Inter-Base Transport. Until it is done, every base keeps its own Regolith, Spools and Iron.'
+        : 'Research Inter-Base Transport so your bases share materials. Until then each base only has its own.',
+    };
   if (!s.research.done.includes('smelting')) return { title: 'Iron Age', text: 'Research Smelting, then build an Ore Drill and Smelter in an iron-rich region.' };
   return { title: 'Grow the colony', text: 'Reach 20 colonists and research Steel Metallurgy. (End of the prototype content.)' };
 }

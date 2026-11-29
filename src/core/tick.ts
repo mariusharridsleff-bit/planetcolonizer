@@ -1,5 +1,5 @@
 import { BALANCE, type AchievementId } from '../data';
-import { achievementMultiplier, isDay, moraleMultiplier, storageCaps } from './queries';
+import { achievementMultiplier, isDay, moraleMultiplier, storageCap, storageCaps } from './queries';
 import type { GameState } from './state';
 import { updateAchievements } from './systems/achievements';
 import { updateAfk } from './systems/afk';
@@ -12,6 +12,8 @@ import { updateConstruction, updateResearch, updateRover, updateSpoolMaker } fro
 /** Everything the UI needs that is derived per tick and not saved. */
 export interface Telemetry {
   rates: Rates;
+  /** Rates per base (materials stay at their base until Inter-Base Transport). */
+  ratesByBase: Record<string, Rates>;
   power: Record<string, PowerReport>;
   day: boolean;
   afkMultiplier: number;
@@ -37,8 +39,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   const day = isDay(state);
   const solarMultiplier = (day ? 1 : 0) * accidentSolar;
 
-  const caps = storageCaps(state);
-  const toolFraction = updateTools(state, dt);
+  const ratesByBase: Record<string, Rates> = {};
   const power: Record<string, PowerReport> = {};
   let rp = 0;
 
@@ -56,9 +57,13 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
     }
     if (report.brownout && !day) state.daylight.nightClean = false;
     if (base.buildings.some((b) => b.type === 'escapeCapsule')) {
-      updateSpoolMaker(state, dt, report.spoolMakerPowered, caps.spool);
+      updateSpoolMaker(state, base, dt, report.spoolMakerPowered, storageCap(state, 'spool', base));
     }
-    rp += runBuildings(state, base, dt, productionMultiplier, toolFraction, caps, rates);
+    const toolFraction = updateTools(state, base, dt);
+    const local: Rates = {};
+    rp += runBuildings(state, base, dt, productionMultiplier, toolFraction, storageCaps(state, base), local);
+    ratesByBase[base.id] = local;
+    for (const [id, r] of Object.entries(local) as [keyof Rates, number][]) rates[id] = (rates[id] ?? 0) + r;
   }
 
   updateResearch(state, rp);
@@ -69,7 +74,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   updateDaylight(state, day);
   const newAchievements = updateAchievements(state);
 
-  return { rates, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements };
+  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements };
 }
 
 /** Counts nights survived without any brownout (for "Lights On"). */

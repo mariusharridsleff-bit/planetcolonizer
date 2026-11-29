@@ -11,7 +11,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export type Phase = 1 | 2;
 
@@ -51,6 +51,11 @@ export interface Base {
   powerPriority: string[];
   /** Was this base in brownout last tick (for edge-triggered penalties). */
   brownout: boolean;
+  /**
+   * This base's own materials (Regolith, Spools, Iron…) until Inter-Base Transport is researched.
+   * Life support (Oxygen, Water, Food) is always shared, and the first base uses `state.resources`.
+   */
+  stock?: Partial<Record<ResourceId, number>>;
   /** In a brownout episode (survives short flickers at the edge of an empty battery). */
   brownoutEpisode?: boolean;
   /** Seconds the grid has been fine since the last brownout tick. */

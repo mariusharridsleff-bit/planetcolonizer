@@ -9,6 +9,9 @@ import { BALANCE, RESOURCE_IDS, type ResourceId } from '../data';
 import {
   advance,
   createInitialState,
+  currentBase,
+  isLocalResource,
+  isPooled,
   loadFromStorage,
   saveToStorage,
   type GameState,
@@ -30,9 +33,12 @@ export const g = $state<{ s: GameState; t: Telemetry | null; now: number; rates:
 const RATE_SMOOTHING = 0.06;
 function smoothRates(t: Telemetry) {
   const next: Partial<Record<ResourceId, number>> = {};
+  // While bases keep their own materials, show the rates of the base the Commander is on.
+  const here = currentBase(g.s);
+  const local = t.ratesByBase[here.id] ?? {};
   for (const id of RESOURCE_IDS) {
     const prev = g.rates[id];
-    const cur = t.rates[id] ?? 0;
+    const cur = (isLocalResource(id) && !isPooled(g.s) ? local[id] : t.rates[id]) ?? 0;
     next[id] = prev === undefined ? cur : prev + (cur - prev) * RATE_SMOOTHING;
   }
   g.rates = next;

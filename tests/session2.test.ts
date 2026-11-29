@@ -315,3 +315,63 @@ describe('stacks, Turn on all and Battery Bank II', () => {
     expect(BUILDINGS.batteryBank2.batteryKj!).toBeGreaterThan(BUILDINGS.batteryBank.batteryKj!);
   });
 });
+
+import { amountAt, isPooled, travelTo } from '../src/core';
+
+describe('each base keeps its own materials until Inter-Base Transport', () => {
+  function twoBases() {
+    const s = withDome();
+    s.exploredRegions.push('chryse');
+    s.resources.spool = 30;
+    s.resources.regolith = 1000;
+    s.resources.water = 100;
+    s.resources.oxygen = 100;
+    expect(foundBase(s, 'chryse', NOW)).toBe(true);
+    return { s, alpha: s.bases[0]!, beta: s.bases[1]! };
+  }
+
+  it('a new base lands with its kit cargo and cannot use the first base’s materials', () => {
+    const { s, alpha, beta } = twoBases();
+    expect(isPooled(s)).toBe(false);
+    expect(amountAt(s, 'spool', beta)).toBe(BALANCE.newBaseKit.cargo.spool);
+    expect(amountAt(s, 'regolith', beta)).toBe(BALANCE.newBaseKit.cargo.regolith);
+    expect(amountAt(s, 'spool', alpha)).toBe(15); // 30 minus the 15 the kit cost
+    // Beta can print 8 Solar Panels from its own Spools, not more.
+    expect(buildMany(s, beta.id, 'solarPanel', 20, NOW)).toBe(Math.min(8, Math.floor(120 / 20)));
+    expect(amountAt(s, 'spool', alpha)).toBe(15);
+  });
+
+  it('life support is shared from the start', () => {
+    const { s, alpha, beta } = twoBases();
+    expect(amountAt(s, 'oxygen', beta)).toBe(amountAt(s, 'oxygen', alpha));
+  });
+
+  it('manual work goes into the store of the base you stand on', () => {
+    const { s, alpha, beta } = twoBases();
+    travelTo(s, beta.id, NOW);
+    const a = amountAt(s, 'regolith', alpha);
+    const b = amountAt(s, 'regolith', beta);
+    click(s, 'mineRegolith', NOW);
+    expect(amountAt(s, 'regolith', alpha)).toBe(a);
+    expect(amountAt(s, 'regolith', beta)).toBe(b + 1);
+  });
+
+  it('researching Inter-Base Transport pools every base’s materials', () => {
+    const { s, alpha, beta } = twoBases();
+    const total = amountAt(s, 'spool', alpha) + amountAt(s, 'spool', beta);
+    s.research.active = 'interBaseTransport';
+    s.research.progressRp = 1e6;
+    tick(s, 0.1, NOW);
+    expect(isPooled(s)).toBe(true);
+    expect(beta.stock).toBeUndefined();
+    expect(amountAt(s, 'spool', beta)).toBe(total);
+    expect(amountAt(s, 'spool', alpha)).toBe(total);
+  });
+
+  it('old saves that already have two bases keep sharing', () => {
+    const { s } = twoBases();
+    const old = { ...JSON.parse(JSON.stringify(s)), version: 3 };
+    delete old.bases[1].stock;
+    expect(migrate(old).research.done).toContain('interBaseTransport');
+  });
+});

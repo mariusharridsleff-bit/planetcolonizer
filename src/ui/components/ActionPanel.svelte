@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g } from '../game.svelte';
-  import { CLICK_ACTIONS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { buyUpgrade, click, clickShortage, isClickUnlocked, isUpgradeUnlocked, missingResources } from '../../core';
+  import { CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
+  import { amountAt, buyUpgrade, click, clickShortage, isClickUnlocked, isUpgradeUnlocked, missingResources } from '../../core';
   import { costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -23,7 +23,8 @@
   }
 
   function shortage(id: ClickActionId): ResourceId[] {
-    if (id === 'makeSpool') return clickShortage(s, { regolith: SPOOL_MAKER.regolith });
+    // The Spool Maker sits in the capsule at the first base and uses that base's Regolith.
+    if (id === 'makeSpool') return missingResources(s, { regolith: SPOOL_MAKER.regolith }, s.bases[0]);
     return clickShortage(s, CLICK_ACTIONS[id].inputs);
   }
 
@@ -32,11 +33,13 @@
     if (id === 'makeSpool' && s.spoolJob !== null) return showFail(id, 'The Spool Maker is busy', el);
     const missing = shortage(id);
     if (missing.length) return showFail(id, notEnoughText(missing), el);
-    const before = { ...s.resources };
+    const snapshot = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, amountAt(s, r)])) as Record<ResourceId, number>;
+    const before = snapshot();
     if (!act((st) => click(st, id))) return showFail(id, 'Storage is full', el);
     const p = eventPoint(e);
-    const gains = (Object.keys(before) as ResourceId[]).filter((r) => s.resources[r] > before[r] + 1e-9);
-    gains.forEach((r, i) => floatText(p.x, p.y - i * 16, gainText(r, s.resources[r] - before[r])));
+    const after = snapshot();
+    const gains = RESOURCE_IDS.filter((r) => after[r] > before[r] + 1e-9);
+    gains.forEach((r, i) => floatText(p.x, p.y - i * 16, gainText(r, after[r] - before[r])));
     if (id === 'makeSpool') floatText(p.x, p.y, 'Spool in 8 s');
     else if (gains.length === 0) return showFail(id, 'Storage is full', el);
     el.classList.remove('pulse');

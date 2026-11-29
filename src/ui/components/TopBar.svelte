@@ -2,7 +2,7 @@
   import { g } from '../game.svelte';
   import { RESOURCES, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
-  import { storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
+  import { amountAt, currentBase, isPooled, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
 
   const LIFE: ResourceId[] = ['oxygen', 'water', 'food'];
   const MATERIALS: ResourceId[] = ['regolith', 'ice', 'spool', 'ironOre', 'iron', 'ironTools'];
@@ -10,7 +10,7 @@
   let s = $derived(g.s);
   let t = $derived(g.t);
   let power = $derived(t?.power[s.currentBaseId]);
-  let shown = $derived(MATERIALS.filter((id) => id === 'regolith' || id === 'spool' || (s.stats.produced[id] ?? 0) > 0 || s.resources[id] > 0));
+  let shown = $derived(MATERIALS.filter((id) => id === 'regolith' || id === 'spool' || (s.stats.produced[id] ?? 0) > 0 || amountAt(s, id) > 0));
   let flip = $derived(secondsToDaylightChange(s));
   let afk = $derived(isAfk(s, g.now));
 </script>
@@ -20,21 +20,22 @@
 
   <div class="group">
     {#each LIFE as id}
-      {@const r = shownRate(g.rates[id] ?? 0, s.resources[id], storageCap(s, id))}
-      <div class="res" class:warn={s.resources[id] < storageCap(s, id) * 0.1} title={RESOURCES[id].name}>
+      {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
+      <div class="res" class:warn={amountAt(s, id) < storageCap(s, id) * 0.1} title={RESOURCES[id].name}>
         <span class="label">{RESOURCES[id].name}</span>
-        <span class="value">{amount(id, s.resources[id])}</span>
+        <span class="value">{amount(id, amountAt(s, id))}</span>
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>
       </div>
     {/each}
   </div>
 
-  <div class="group">
+  <div class="group" class:local={!isPooled(s) && s.bases.length > 1} title={!isPooled(s) && s.bases.length > 1 ? `Materials at ${currentBase(s).name}. Each base keeps its own until Inter-Base Transport.` : undefined}>
+    {#if !isPooled(s) && s.bases.length > 1}<div class="where">{currentBase(s).name}</div>{/if}
     {#each shown as id}
-      {@const r = shownRate(g.rates[id] ?? 0, s.resources[id], storageCap(s, id))}
+      {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
       <div class="res" title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})`}>
         <span class="label">{RESOURCES[id].name}</span>
-        <span class="value">{amount(id, s.resources[id])}</span>
+        <span class="value">{amount(id, amountAt(s, id))}</span>
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>
       </div>
     {/each}
@@ -72,6 +73,8 @@
   .brand { font-family: var(--font-display); letter-spacing: 0.2em; color: var(--gold); align-self: center; font-size: 13px; }
   .group { display: flex; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
   .group.right { margin-left: auto; }
+  .group.local { position: relative; }
+  .where { position: absolute; top: -7px; left: 14px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
   .res { display: flex; flex-direction: column; min-width: 78px; }
   .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
   .value { font-size: 15px; font-variant-numeric: tabular-nums; }

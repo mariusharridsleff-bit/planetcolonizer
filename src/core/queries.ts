@@ -51,19 +51,60 @@ export function hasBuilding(base: Base, type: BuildingId, activeOnly = true): bo
   return base.buildings.some((b) => b.type === type && (!activeOnly || b.status === 'active'));
 }
 
-export function storageCap(state: GameState, id: ResourceId): number {
-  let cap = 0;
-  for (const base of state.bases) {
-    cap += RESOURCES[id].baseCap;
-    for (const b of base.buildings) {
-      if (b.status === 'active') cap += BUILDINGS[b.type].storageBonus ?? 0;
-    }
-  }
+// ---------- Where resources are kept ----------
+
+/** Materials (raw, refined, Spools, tools) are kept per base until Inter-Base Transport. */
+export function isLocalResource(id: ResourceId): boolean {
+  return RESOURCES[id].kind !== 'life';
+}
+
+/** After Inter-Base Transport all bases share one store. */
+export function isPooled(state: GameState): boolean {
+  return state.research.done.includes('interBaseTransport');
+}
+
+/** True when this resource at this base lives in the base's own store. */
+function usesOwnStock(state: GameState, base: Base | undefined, id: ResourceId): boolean {
+  return !!base && !isPooled(state) && isLocalResource(id) && base !== state.bases[0];
+}
+
+/**
+ * The record that holds this resource for this base: the shared `state.resources`
+ * (life support, the first base, everything after Inter-Base Transport) or the base's own stock.
+ */
+export function stockOf(state: GameState, base: Base | undefined, id: ResourceId): Record<ResourceId, number> {
+  if (!usesOwnStock(state, base, id)) return state.resources;
+  base!.stock ??= {};
+  base!.stock[id] ??= 0;
+  return base!.stock as Record<ResourceId, number>;
+}
+
+/** How much of a resource the base can use (defaults to the base the Commander is on). */
+export function amountAt(state: GameState, id: ResourceId, base: Base | undefined = currentBase(state)): number {
+  return stockOf(state, base, id)[id];
+}
+
+/** Everything the colony has of a resource, over all bases. */
+export function amountTotal(state: GameState, id: ResourceId): number {
+  let n = state.resources[id];
+  if (isLocalResource(id) && !isPooled(state)) for (const base of state.bases.slice(1)) n += base.stock?.[id] ?? 0;
+  return n;
+}
+
+function baseCapOf(base: Base, id: ResourceId): number {
+  let cap = RESOURCES[id].baseCap;
+  for (const b of base.buildings) if (b.status === 'active') cap += BUILDINGS[b.type].storageBonus ?? 0;
   return cap;
 }
 
-export function storageCaps(state: GameState): Record<ResourceId, number> {
-  return Object.fromEntries(RESOURCE_IDS.map((id) => [id, storageCap(state, id)])) as Record<ResourceId, number>;
+/** Storage cap for a resource as seen from a base (one base's cap while it keeps its own materials). */
+export function storageCap(state: GameState, id: ResourceId, base: Base | undefined = currentBase(state)): number {
+  if (isLocalResource(id) && !isPooled(state) && base) return baseCapOf(base, id);
+  return state.bases.reduce((sum, b) => sum + baseCapOf(b, id), 0);
+}
+
+export function storageCaps(state: GameState, base?: Base): Record<ResourceId, number> {
+  return Object.fromEntries(RESOURCE_IDS.map((id) => [id, storageCap(state, id, base ?? currentBase(state))])) as Record<ResourceId, number>;
 }
 
 export function batteryCapacity(base: Base): number {
@@ -91,13 +132,13 @@ export function idleColonists(state: GameState): number {
   return Math.max(0, state.colonists - assignedWorkers(state));
 }
 
-export function canAfford(state: GameState, cost: ResourceAmounts): boolean {
-  return (Object.keys(cost) as ResourceId[]).every((id) => state.resources[id] >= (cost[id] ?? 0));
+export function canAfford(state: GameState, cost: ResourceAmounts, base: Base | undefined = currentBase(state)): boolean {
+  return (Object.keys(cost) as ResourceId[]).every((id) => amountAt(state, id, base) >= (cost[id] ?? 0));
 }
 
 /** The resources you are short of for this cost (empty when you can afford it). */
-export function missingResources(state: GameState, cost: ResourceAmounts): ResourceId[] {
-  return (Object.keys(cost) as ResourceId[]).filter((id) => state.resources[id] < (cost[id] ?? 0));
+export function missingResources(state: GameState, cost: ResourceAmounts, base: Base | undefined = currentBase(state)): ResourceId[] {
+  return (Object.keys(cost) as ResourceId[]).filter((id) => amountAt(state, id, base) < (cost[id] ?? 0));
 }
 
 export function scaleCost(cost: ResourceAmounts, times: number): ResourceAmounts {
@@ -115,11 +156,11 @@ export function roomFor(state: GameState, base: Base, type: BuildingId): number 
 }
 
 /** How many you can afford right now (ignores plots). */
-export function affordableCount(state: GameState, cost: ResourceAmounts): number {
+export function affordableCount(state: GameState, cost: ResourceAmounts, base: Base | undefined = currentBase(state)): number {
   let n = Number.POSITIVE_INFINITY;
   for (const id of Object.keys(cost) as ResourceId[]) {
     const c = cost[id] ?? 0;
-    if (c > 0) n = Math.min(n, Math.floor(state.resources[id] / c));
+    if (c > 0) n = Math.min(n, Math.floor(amountAt(state, id, base) / c));
   }
   return n;
 }
@@ -128,7 +169,7 @@ export function affordableCount(state: GameState, cost: ResourceAmounts): number
 export function maxBuildable(state: GameState, base: Base, type: BuildingId): number {
   const blocker = buildBlocker(state, base, type);
   if (blocker !== null && blocker !== 'cost') return 0;
-  const n = Math.min(roomFor(state, base, type), affordableCount(state, BUILDINGS[type].cost));
+  const n = Math.min(roomFor(state, base, type), affordableCount(state, BUILDINGS[type].cost, base));
   return Number.isFinite(n) ? n : 1;
 }
 
@@ -182,7 +223,7 @@ export function buildBlocker(state: GameState, base: Base, type: BuildingId): Bu
     const region = REGIONS.find((r) => r.id === base.regionId);
     if (!region?.tags.includes(def.requiresRegionTag)) return 'region';
   }
-  if (!canAfford(state, def.cost)) return 'cost';
+  if (!canAfford(state, def.cost, base)) return 'cost';
   return null;
 }
 

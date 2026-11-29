@@ -8,6 +8,20 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Eget lager per base til «Inter-Base Transport»
+
+- **Materialer per base:** Regolith, Ice, Spools, Iron Ore, Iron og Iron Tools ligger nå på basen der de lages. En base kan bare bruke sitt eget lager, til du har forsket **Inter-Base Transport** (80 RP, krever Rover Navigation). Da flyttes alt over i ett felles lager.
+- **Oxygen, Water og Food er felles hele tiden.** Ellers ville kolonistene på en ny base dødd før den kom i gang. Si fra hvis du vil ha det annerledes.
+- **New Base Kit lander med 8 Spools og 120 kg Regolith**, så den nye basen kan bygge Solar Panels og en Scraper før transporten er på plass.
+- **Manuelt arbeid** (Mine Regolith, Dig Ice) går til lageret på basen du står på. Make Spool bruker Regolith fra kapselen på Base Alpha.
+- **Topplinjen** viser materialene på basen du står på, med basenavnet over. Planet-oversikten viser summen for alle baser.
+- **Neste mål:** rett etter at du har grunnlagt en ny base, er målet «Connect your bases: research Inter-Base Transport».
+- **Gamle lagringer** som allerede har to eller flere baser, får forskningen gratis, så ingenting forsvinner (lagringsformat v4).
+- **Simulator:** skriptet forsker transporten først etter Rover Navigation. Det når 20 kolonister etter 55:53 (mål ~60). Jeg rettet også to feil i skriptet: det bygde nye Battery Banks i stedet for å telle de oppgraderte, og det brukte alt jernet på verktøy.
+- QA: typesjekk, 43/43 tester (5 nye for lager per base og gamle lagringer) og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Klikk på region hoppet ut igjen
 
 - **Årsak:** planeten roterer sakte, men kameraet fløy til regionens posisjon slik den var ved start. Etter en stund havnet kameraet ved siden av regionen du klikket, og etter ca. 1 sekund byttet dashbordet til regionen som faktisk lå midt på skjermen.
