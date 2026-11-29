@@ -8,6 +8,14 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Ikoner i sidemenyen
+
+- Hvert punkt i sidemenyen har nå sitt eget ikon: Base (dome), Research (kolbe), Regions (planet med markør), History (klokke med pil bakover) og Settings (tannhjul). Ikonene vises både når menyen er lukket og åpen, og blir turkis når punktet er aktivt.
+- Ikonene er egne SVG-er laget for spillet, i `assets/icons/icon-menu-*.svg` (24 px rutenett, tynn strek i `currentColor`, som i style guiden).
+- QA: typesjekk, 38/38 tester og bygg grønne. Sjekket i nettleseren. Deployet.
+
+---
+
 ## 2026-11-29 – Battery Bank II, stablede kort og «Turn on all»
 
 - **Battery Bank II:** en oppgradering der Battery Bank står. Den koster 8 Spools og 160 kg Regolith (2 × en Battery Bank), tar ingen ekstra plass og lagrer 6 000 kJ i stedet for 2 400. Den står stille i 20 s mens den oppgraderes, som andre oppgraderinger.

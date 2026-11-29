@@ -1,12 +1,18 @@
 <script lang="ts">
   import { showDash, ui, type Panel } from '../game.svelte';
+  import baseIcon from '../../../assets/icons/icon-menu-base.svg?raw';
+  import researchIcon from '../../../assets/icons/icon-menu-research.svg?raw';
+  import regionsIcon from '../../../assets/icons/icon-menu-regions.svg?raw';
+  import historyIcon from '../../../assets/icons/icon-menu-history.svg?raw';
+  import settingsIcon from '../../../assets/icons/icon-menu-settings.svg?raw';
 
-  const items: { id: Panel; label: string }[] = [
-    { id: 'none', label: 'Base' },
-    { id: 'research', label: 'Research' },
-    { id: 'regions', label: 'Regions' },
-    { id: 'history', label: 'History' },
-    { id: 'settings', label: 'Settings' },
+  // Icons are our own SVGs (assets/icons), drawn in currentColor so they follow hover/active colours.
+  const items: { id: Panel; label: string; icon: string }[] = [
+    { id: 'none', label: 'Base', icon: baseIcon },
+    { id: 'research', label: 'Research', icon: researchIcon },
+    { id: 'regions', label: 'Regions', icon: regionsIcon },
+    { id: 'history', label: 'History', icon: historyIcon },
+    { id: 'settings', label: 'Settings', icon: settingsIcon },
   ];
 
   function open(id: Panel) {
@@ -18,19 +24,20 @@
 <nav class="side" class:open={$ui.menuOpen}>
   <button class="burger" aria-label="Menu" onclick={() => ui.update((u) => ({ ...u, menuOpen: !u.menuOpen }))}>☰</button>
   {#each items as item}
-    <button class="item" class:active={$ui.panel === item.id && (item.id !== 'none' || $ui.baseOpen)} onclick={() => open(item.id)} title={item.label}>
-      <span class="dot"></span>
+    <button class="item" class:active={$ui.panel === item.id && (item.id !== 'none' || $ui.baseOpen)} onclick={() => open(item.id)} title={item.label} aria-label={item.label}>
+      <span class="icon">{@html item.icon}</span>
       {#if $ui.menuOpen}<span>{item.label}</span>{/if}
     </button>
   {/each}
 </nav>
 
 <style>
-  .side { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-right: 1px solid var(--line); background: var(--panel); width: 44px; transition: width 0.15s; }
+  .side { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-right: 1px solid var(--line); background: var(--panel); width: 48px; transition: width 0.15s; }
   .side.open { width: 150px; }
-  button { background: none; border: 1px solid transparent; color: var(--text); text-align: left; padding: 8px; border-radius: 4px; cursor: pointer; display: flex; gap: 10px; align-items: center; font: inherit; }
-  button:hover { border-color: var(--line); }
+  button { background: none; border: 1px solid transparent; color: var(--text-dim); text-align: left; padding: 6px; border-radius: 4px; cursor: pointer; display: flex; gap: 10px; align-items: center; font: inherit; }
+  button:hover { border-color: var(--line); color: var(--text); }
   .item.active { border-color: var(--teal); color: var(--teal); }
-  .burger { font-size: 18px; }
-  .dot { width: 8px; height: 8px; border: 1px solid currentColor; transform: rotate(45deg); flex: none; }
+  .burger { font-size: 18px; justify-content: center; }
+  .icon { width: 20px; height: 20px; flex: none; display: inline-flex; }
+  .icon :global(svg) { width: 20px; height: 20px; }
 </style>
