@@ -18,6 +18,7 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 - **PROGRESS_REPORT.md** ligger nå også i repoet, så både laptopen og skyen kan lese den.
 
 ### QA-resultater
+- Første deploy: røyktest via Traefik HTTP 200.
 - `npm ci`: OK, 0 sårbarheter.
 - Typesjekk (svelte-check): 0 feil, 0 advarsler.
 - Tester (Vitest): 14 av 14 bestått.
@@ -26,7 +27,7 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ### Trenger Marius
 - **DNS:** planetcolonizer.com ligger i Cloudflare, men har ingen A-post ennå. Legg inn A-post for `@` og `www` → `2.25.189.109`. «DNS only» (grå sky) er enklest for første sertifikat, men oransje sky virker også (Journolog kjører slik).
-- **Godkjenning av første oppsett på serveren:** opprette `/opt/planetcolonizer` og starte containeren. Første deploy er ikke kjørt ennå.
+- ~~Godkjenning av første oppsett på serveren~~ Godkjent og gjort 08:00: `/opt/planetcolonizer` er opprettet, containeren `planetcolonizer-web` kjører, og første release (`20261129-080035-0e3a64d`) svarer HTTP 200 gjennom Traefik. Journolog, Proquri og Traefik kjører som før.
 
 ### Valg jeg tok
 - Mappen er `/opt/planetcolonizer` i stedet for `/var/www/planetcolonizer`, fordi alle de andre prosjektene på serveren ligger i `/opt`.
