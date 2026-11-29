@@ -18,6 +18,12 @@ export function migrate(raw: unknown): GameState {
   if (data.version < 4 && Array.isArray(data.bases) && data.bases.length > 1 && data.research) {
     if (!data.research.done.includes('interBaseTransport')) data.research.done.push('interBaseTransport');
   }
+  // v5: the capsule (Spool Maker) keeps power longest in a brownout.
+  if (data.version < 5 && Array.isArray(data.bases)) {
+    for (const base of data.bases) {
+      if (Array.isArray(base.powerPriority)) base.powerPriority = ['core', ...base.powerPriority.filter((c) => c !== 'core')];
+    }
+  }
   data.version = SAVE_VERSION;
   // Fill any fields that were added after the save was written.
   const fresh = createInitialState(data.runStartedAt ?? Date.now());

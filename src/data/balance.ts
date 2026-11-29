@@ -3,11 +3,13 @@
  * Every number here is a first draft and meant to be tuned.
  */
 export const BALANCE = {
-  plotsPerBase: 16,
-  /** A finished Pressure Dome gives its base this many extra plots (Marius, 29.11). */
-  domeBonusPlots: 4,
-  /** The start base (with the Escape Capsule) gets more: 16 + 10 = 26 (Marius, 29.11). */
-  domeBonusPlotsStartBase: 10,
+  /**
+   * No plots any more (Marius, 29.11): everything is built around the dome. The only limit on a
+   * base is how many colonists its Pressure Dome can house (beds from Bunk Pods / Habitat Modules).
+   */
+  domeCapacity: 30,
+  /** The start base's dome is bigger (it also had the most room before: 26 vs 20 plots). */
+  domeCapacityStartBase: 40,
   tickSeconds: 0.1,
 
   /** Per colonist per second (the Commander also breathes). */
@@ -91,7 +93,7 @@ export const BALANCE = {
   newBaseKit: {
     cost: { spool: 15, regolith: 200, water: 30, oxygen: 20 },
     /** Materials the kit lands with, so a base without transport can start building. */
-    cargo: { spool: 8, regolith: 120 },
+    cargo: { spool: 8, regolith: 120, glass: 20 },
   },
 
   upgradeDowntimeSeconds: 20,

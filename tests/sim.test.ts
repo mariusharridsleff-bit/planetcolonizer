@@ -1,15 +1,16 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formatReport, simulateFirstHour } from '../src/sim/firstHour';
+import { VARIANTS, formatReport, formatVariants, simulateFirstHour } from '../src/sim/firstHour';
 
 describe('balance simulator: the first hour', () => {
   const result = simulateFirstHour();
   const at = (id: string) => result.milestones.find((m) => m.id === id)?.at ?? null;
 
-  it('writes the report when run with `npm run sim`', () => {
+  it('writes the report when run with `npm run sim`', { timeout: 120_000 }, () => {
     if (import.meta.env.MODE === 'sim') {
-      writeFileSync('docs/SIM_REPORT.md', formatReport(result));
-      console.log(formatReport(result));
+      const runs = [result, ...VARIANTS.slice(1).map((v) => simulateFirstHour(v))];
+      runs[0]!.name = VARIANTS[0]!.name!;
+      writeFileSync('docs/SIM_REPORT.md', formatReport(result) + '\n' + formatVariants(runs));
     }
     expect(result.milestones.length).toBeGreaterThan(10);
   });

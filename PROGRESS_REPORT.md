@@ -8,6 +8,50 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Plass-systemet fjernet, nye materialer, flere ulykker og simuleringer
+
+### Hva som er endret
+- **Ingen plasser lenger.** Alle bygg står utenfor, rundt basens Pressure Dome. Det eneste som begrenser en base, er hvor mange kolonister domen har plass til: **40 senger på Base Alpha og 30 på andre baser**. Base-dashbordet viser «Dome: x/40 beds» i stedet for plass-stripen.
+- **Materialer er den nye grensen.** Hvert ekstra bygg av samme type på en base koster mer, slik designdokumentet beskriver i kapittel 10. Billige bygg blir 15 % dyrere for hvert nytt (Solar Panel, Bunk Pod). De fleste blir 10–12 % dyrere, og dyre bygg 7 % (Smelter, Workshop, Research Lab, Aluminium Refinery). Byggmenyen viser hvor mange du har, og hva det neste koster. Kjøp flere og Max regner med prisøkningen.
+- **Nye materialer** (godkjent av Marius):
+  - **Silica → Glass:** Sifter (4 kg Regolith → 1 kg Silica) og Glass Kiln (2 kg Silica → 1 kg Glass, 3 kW). Glass trengs til Solar Panel (4 kg), Pressure Dome (40 kg), Greenhouse (30 kg) og Bauxite Drill og Refinery. Kapselen starter med 20 kg Glass, og New Base Kit har med seg 20 kg.
+  - **Aluminium Ore → Aluminium:** Bauxite Drill (bare i Chryse Planitia, Tharsis Rise og Hellas Basin) og Aluminium Refinery (5 kW). Begge åpnes med Smelting. Aluminium trengs til Battery Bank II (25 kg) og Habitat Module (30 kg).
+- **Fem nye milde ulykker.** Ingen kommer før ett minutt etter første Pressure Dome, og ingen rammer tomme eller avslåtte bygg:
+  - **Frozen Pipe** (bare om natta): et Ice Extractor eller O₂ Generator som er i drift, stopper i 40 s og tiner av seg selv.
+  - **Seal Leak** (bare når det bor kolonister i domen): du mister 8 % av oksygenet (minst 3 kg).
+  - **Sand Clog:** en gruve eller Sifter som er i drift, stopper i 30 s.
+  - **Rover Stuck** (bare når Roveren er ute): turen tar 40 s lenger.
+  - **Spool Jam** (bare når Spool Maker jobber): spolen den lager, går tapt, men du får Regolithen tilbake.
+- **Logisk feil funnet av simulatoren og fikset:** ved strømbrudd ble Spool Maker i kapselen slått av først. Uten Spools kan du ikke bygge noe, så en spiller som ikke slo av bygg selv, satt fast i fase 1 og fikk aldri Pressure Dome. Nå er kapselen det siste som mister strøm, og gamle lagringer får samme rekkefølge (lagringsformat v5).
+
+### Simuleringer (se `docs/SIM_REPORT.md`)
+Seks spillere spilte den første timen: aktiv (3 klikk/s), avslappet (1 klikk/s), nesten idle (0,3 klikk/s), uoppmerksom (svarer aldri på loggen og reparerer aldri) og aktiv med to andre tilfeldige frø.
+
+| Spiller | Pressure Dome | Base Beta | 10 kolonister | Steel Metallurgy |
+|---|---|---|---|---|
+| Aktiv | 11:07 | 19:44 | 24:47 | 38:07 |
+| Avslappet | 18:54 | 27:32 | 29:34 | 40:32 |
+| Nesten idle | 42:47 | 54:53 | 57:57 | aldri |
+| Uoppmerksom | 11:26 | 18:58 | 20:36 | 25:47 |
+
+**Hva simuleringene viser**
+1. **For lett for en aktiv spiller.** Steel Metallurgy starter etter 38 min (mål ~60). Regolith ligger på fullt lager 44 av 60 min, og Spools 29 min. Regolith er altså ikke knapp i det hele tatt, mens Glass og strøm er de egentlige flaskehalsene.
+2. **Klikking avgjør nesten alt i fase 1.** Den aktive spilleren graver over 10 tonn Regolith for hånd. Nesten idle bruker 43 min på domen, avslappet 19 min og aktiv 11 min. For et idle-spill er det mye.
+3. **Det koster nesten ingenting å ignorere romstasjonene.** Den uoppmerksomme spilleren lot 3 meldinger gå ut og mistet 1 kolonist, men var likevel raskere enn den aktive. Straffen for å ikke svare er for svak.
+4. **Strøm er den største grensen nå.** En eller flere baser har strømbrudd i 33–42 av 60 min. Glass Kiln (3 kW) og Aluminium Refinery (5 kW) trekker mye.
+5. **Livsgrunnlaget er ingen trussel etter fase 1** for en oppmerksom spiller. Ingen døde, og oksygenet gikk aldri under 28 kg.
+6. **Storage Depot bygges aldri.** Lageret er ikke flaskehalsen, siden det er Glass og strøm som stopper deg.
+7. **To lange pauser midt i timen** (7 min) bryter regelen om at neste mål skal være innen 5 min.
+8. **Ulykkene er milde.** De forsinker den aktive spilleren lite, og tilfeldige frø gir nesten like tider.
+
+### QA-resultater
+- Typesjekk: 0 feil. Tester: 46 av 46 (nye for plass-fritt bygging, dome-kapasitet, prisøkning, Glass i kostnader og de nye ulykkene). Bygg OK.
+
+### Trenger Marius
+- Hvilke av funnene vil du at jeg tar tak i først? Mitt forslag: (a) halvere Regolith fra klikk og Scraper, eller la Sifter bruke mer, så Regolith blir knapp, (b) gi Spool Extruder allerede ved første Scraper, så idle-spillere kommer seg gjennom fase 1, (c) gjøre straffen for ubesvarte meldinger merkbar.
+
+---
+
 ## 2026-11-29 – Eget lager per base til «Inter-Base Transport»
 
 - **Materialer per base:** Regolith, Ice, Spools, Iron Ore, Iron og Iron Tools ligger nå på basen der de lages. En base kan bare bruke sitt eget lager, til du har forsket **Inter-Base Transport** (80 RP, krever Rover Navigation). Da flyttes alt over i ett felles lager.

@@ -6,7 +6,7 @@ import {
   createInitialState,
   currentBase,
   deserialize,
-  plotsFree,
+  buildingCost,
   serialize,
   setWorkers,
 } from '../src/core';
@@ -14,9 +14,10 @@ import {
 const NOW = 1_000_000;
 
 describe('start of a run', () => {
-  it('starts with the capsule using 2 of 16 plots', () => {
+  it('starts with the capsule and a little glass', () => {
     const s = createInitialState(NOW);
-    expect(plotsFree(currentBase(s))).toBe(14);
+    expect(currentBase(s).buildings.map((b) => b.type)).toEqual(['escapeCapsule']);
+    expect(s.resources.glass).toBe(20);
     expect(s.resources.oxygen).toBe(30);
     expect(s.resources.spool).toBe(3);
   });
@@ -54,18 +55,18 @@ describe('buildings', () => {
     expect(s.resources.regolith - before).toBeLessThan(11);
   });
 
-  it('refuses to build past 16 plots', () => {
+  it('has no plot limit, but every extra Solar Panel costs 15 % more', () => {
     const s = createInitialState(NOW);
-    s.resources.spool = 999;
-    s.resources.regolith = 999;
+    const base = currentBase(s);
     let built = 0;
-    while (build(s, 'alpha', 'solarPanel', NOW)) {
-      built++;
-      s.resources.spool = 999;
-      s.resources.regolith = 999;
+    for (let i = 0; i < 30; i++) {
+      s.resources.spool = 9999;
+      s.resources.regolith = 99999;
+      s.resources.glass = 9999;
+      if (build(s, 'alpha', 'solarPanel', NOW)) built++;
     }
-    expect(built).toBe(14);
-    expect(plotsFree(currentBase(s))).toBe(0);
+    expect(built).toBe(30);
+    expect(buildingCost(base, 'solarPanel').regolith).toBe(Math.ceil(20 * Math.pow(1.15, 30)));
   });
 
   it('cannot assign workers you do not have', () => {

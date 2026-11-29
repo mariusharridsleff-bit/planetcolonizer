@@ -1,13 +1,13 @@
 <script lang="ts">
   import { act, g, showDash } from '../game.svelte';
   import { REGIONS, RESOURCES, type ResourceId } from '../../data';
-  import { amountTotal, plotsTotal, plotsUsed, storageCap, totalBeds, travelTo } from '../../core';
+  import { amountTotal, bedsAt, domeCapacity, storageCap, totalBeds, travelTo } from '../../core';
   import { num, rate, shownRate } from '../format';
 
   /** Orbit view: the whole colony at a glance. Terraforming meters move in here in phase 5. */
   let s = $derived(g.s);
   let t = $derived(g.t);
-  const KEY: ResourceId[] = ['oxygen', 'water', 'food', 'regolith', 'spool', 'iron'];
+  const KEY: ResourceId[] = ['oxygen', 'water', 'food', 'regolith', 'spool', 'glass', 'iron', 'aluminium'];
 </script>
 
 <section class="dash">
@@ -26,14 +26,14 @@
   </div>
 
   <table>
-    <thead><tr><th>Base</th><th>Region</th><th>Plots</th><th>Power</th><th></th></tr></thead>
+    <thead><tr><th>Base</th><th>Region</th><th>Beds</th><th>Power</th><th></th></tr></thead>
     <tbody>
       {#each s.bases as b}
         {@const p = t?.power[b.id]}
         <tr>
           <td><strong>{b.name}</strong>{b.id === s.currentBaseId ? ' ★' : ''}</td>
           <td>{REGIONS.find((r) => r.id === b.regionId)?.name}</td>
-          <td>{plotsUsed(b)}/{plotsTotal(b)}</td>
+          <td>{bedsAt(s, b)}/{domeCapacity(s, b)}</td>
           <td class:neg={p?.brownout}>{num((p?.generationKw ?? 0) - (p?.requestedKw ?? 0))} kW{p?.brownout ? ' ⚠' : ''}</td>
           <td><button onclick={() => { act((st) => travelTo(st, b.id)); showDash('base'); }}>Go</button></td>
         </tr>
@@ -48,7 +48,7 @@
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
   h2 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; }
   .sub { font-size: 12px; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 12px 0; }
   .stat { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; background: var(--card); }
   .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
   .value { font-size: 14px; font-variant-numeric: tabular-nums; }

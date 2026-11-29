@@ -31,20 +31,46 @@ export function findBuilding(state: GameState, uid: number): { base: Base; build
   return undefined;
 }
 
-export function plotsUsed(base: Base): number {
-  return base.buildings.reduce((sum, b) => sum + BUILDINGS[b.upgradeTo ?? b.type].plots, 0);
+/** How many colonists the base's Pressure Dome can house (0 without a finished dome). */
+export function domeCapacity(state: GameState, base: Base): number {
+  if (!hasBuilding(base, 'pressureDome')) return 0;
+  return base === state.bases[0] ? BALANCE.domeCapacityStartBase : BALANCE.domeCapacity;
 }
 
-/** 16 plots, plus more once the base has a finished Pressure Dome. */
-export function plotsTotal(base: Base): number {
-  const dome = base.buildings.some((b) => b.type === 'pressureDome' && b.status === 'active');
-  if (!dome) return BALANCE.plotsPerBase;
-  const startBase = base.buildings.some((b) => b.type === 'escapeCapsule');
-  return BALANCE.plotsPerBase + (startBase ? BALANCE.domeBonusPlotsStartBase : BALANCE.domeBonusPlots);
+/** Beds on a base, counting housing that is still printing or upgrading (so you can't overbuild). */
+export function plannedBeds(base: Base): number {
+  return base.buildings.reduce((sum, b) => sum + (BUILDINGS[b.upgradeTo ?? b.type].beds ?? 0), 0);
 }
 
-export function plotsFree(base: Base): number {
-  return plotsTotal(base) - plotsUsed(base);
+/** Beds that count: finished housing, up to what the dome can hold. */
+export function bedsAt(state: GameState, base: Base): number {
+  let beds = 0;
+  for (const b of base.buildings) if (b.status === 'active') beds += BUILDINGS[b.type].beds ?? 0;
+  return Math.min(beds, domeCapacity(state, base));
+}
+
+/** How many of a type there are on a base (also printing ones), for the price growth. */
+export function countOnBase(base: Base, type: BuildingId): number {
+  return base.buildings.filter((b) => b.type === type || b.upgradeTo === type).length;
+}
+
+/** The price of the next one of this type on this base: base price × growth^(how many there are). */
+export function buildingCost(base: Base, type: BuildingId, extra = 0): ResourceAmounts {
+  const def = BUILDINGS[type];
+  const factor = Math.pow(def.costGrowth ?? 1, countOnBase(base, type) + extra);
+  const out: ResourceAmounts = {};
+  for (const id of Object.keys(def.cost) as ResourceId[]) out[id] = Math.ceil((def.cost[id] ?? 0) * factor);
+  return out;
+}
+
+/** Total price of the next `n` of a type on a base. */
+export function bulkCost(base: Base, type: BuildingId, n: number): ResourceAmounts {
+  const out: ResourceAmounts = {};
+  for (let k = 0; k < n; k++) {
+    const c = buildingCost(base, type, k);
+    for (const id of Object.keys(c) as ResourceId[]) out[id] = (out[id] ?? 0) + (c[id] ?? 0);
+  }
+  return out;
 }
 
 export function hasBuilding(base: Base, type: BuildingId, activeOnly = true): boolean {
@@ -116,12 +142,7 @@ export function batteryCapacity(base: Base): number {
 
 /** Beds only count on bases with a finished Pressure Dome. */
 export function totalBeds(state: GameState): number {
-  let beds = 0;
-  for (const base of state.bases) {
-    if (!hasBuilding(base, 'pressureDome')) continue;
-    for (const b of base.buildings) if (b.status === 'active') beds += BUILDINGS[b.type].beds ?? 0;
-  }
-  return beds;
+  return state.bases.reduce((sum, base) => sum + bedsAt(state, base), 0);
 }
 
 export function assignedWorkers(state: GameState): number {
@@ -147,15 +168,15 @@ export function scaleCost(cost: ResourceAmounts, times: number): ResourceAmounts
   return out;
 }
 
-/** How many of this building fit on the base by plots and the unique rule (ignores cost). */
+/** How many of this building the base can take: the unique rule, and dome capacity for housing (ignores cost). */
 export function roomFor(state: GameState, base: Base, type: BuildingId): number {
   const def = BUILDINGS[type];
-  if (def.unique) return base.buildings.some((b) => b.type === type) ? 0 : def.plots <= plotsFree(base) ? 1 : 0;
-  if (def.plots === 0) return Number.POSITIVE_INFINITY;
-  return Math.floor(plotsFree(base) / def.plots);
+  if (def.unique) return base.buildings.some((b) => b.type === type) ? 0 : 1;
+  if (def.beds) return Math.max(0, Math.floor((domeCapacity(state, base) - plannedBeds(base)) / def.beds));
+  return Number.POSITIVE_INFINITY;
 }
 
-/** How many you can afford right now (ignores plots). */
+/** How many you can afford right now at the current price (ignores housing). */
 export function affordableCount(state: GameState, cost: ResourceAmounts, base: Base | undefined = currentBase(state)): number {
   let n = Number.POSITIVE_INFINITY;
   for (const id of Object.keys(cost) as ResourceId[]) {
@@ -165,12 +186,14 @@ export function affordableCount(state: GameState, cost: ResourceAmounts, base: B
   return n;
 }
 
-/** The most of this building you could print right now (the "Max" choice). */
+/** The most of this building you could print right now (the "Max" choice). Prices grow, so count up. */
 export function maxBuildable(state: GameState, base: Base, type: BuildingId): number {
   const blocker = buildBlocker(state, base, type);
   if (blocker !== null && blocker !== 'cost') return 0;
-  const n = Math.min(roomFor(state, base, type), affordableCount(state, BUILDINGS[type].cost, base));
-  return Number.isFinite(n) ? n : 1;
+  const room = Math.min(roomFor(state, base, type), 1000);
+  let n = 0;
+  while (n < room && canAfford(state, bulkCost(base, type, n + 1), base)) n++;
+  return n;
 }
 
 /** Resources missing for a click action (e.g. Melt Ice without Ice), or empty if it can run. */
@@ -178,9 +201,9 @@ export function clickShortage(state: GameState, inputs: ResourceAmounts): Resour
   return missingResources(state, inputs);
 }
 
-/** Free plots needed for an in-place upgrade (Greenhouse is bigger than Hydro Box). */
-export function upgradeExtraPlots(from: BuildingId, to: BuildingId): number {
-  return Math.max(0, BUILDINGS[to].plots - BUILDINGS[from].plots);
+/** Beds an in-place upgrade adds (Bunk Pod -> Habitat Module), which must fit in the dome. */
+export function upgradeExtraBeds(from: BuildingId, to: BuildingId): number {
+  return Math.max(0, (BUILDINGS[to].beds ?? 0) - (BUILDINGS[from].beds ?? 0));
 }
 
 export function isTechDone(state: GameState, tech: TechId): boolean {
@@ -212,18 +235,18 @@ export function buildableTypes(state: GameState): BuildingId[] {
   );
 }
 
-export type BuildBlocker = 'locked' | 'unique' | 'plots' | 'region' | 'cost' | null;
+export type BuildBlocker = 'locked' | 'unique' | 'housing' | 'region' | 'cost' | null;
 
 export function buildBlocker(state: GameState, base: Base, type: BuildingId): BuildBlocker {
   const def = BUILDINGS[type];
   if (!isBuildingUnlocked(state, type)) return 'locked';
   if (def.unique && base.buildings.some((b) => b.type === type)) return 'unique';
-  if (plotsFree(base) < def.plots) return 'plots';
+  if (def.beds && roomFor(state, base, type) < 1) return 'housing';
   if (def.requiresRegionTag) {
     const region = REGIONS.find((r) => r.id === base.regionId);
     if (!region?.tags.includes(def.requiresRegionTag)) return 'region';
   }
-  if (!canAfford(state, def.cost, base)) return 'cost';
+  if (!canAfford(state, buildingCost(base, type), base)) return 'cost';
   return null;
 }
 

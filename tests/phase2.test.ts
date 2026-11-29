@@ -7,7 +7,7 @@ const NOW = 1_000_000;
 function domeState(): GameState {
   const s = createInitialState(NOW);
   s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
-  Object.assign(s.resources, { spool: 20, regolith: 300, water: 150, oxygen: 150, food: 90 });
+  Object.assign(s.resources, { spool: 20, regolith: 300, glass: 40, water: 150, oxygen: 150, food: 90 });
   expect(build(s, 'alpha', 'pressureDome', NOW)).toBe(true);
   advance(s, 31, NOW);
   return s;

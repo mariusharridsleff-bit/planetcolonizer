@@ -3,9 +3,10 @@
   import { BALANCE, BUILDINGS, REGIONS, RESOURCES, SPOOL_EXTRUDER, type BuildingId, type ResourceId } from '../../data';
   import {
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
-    isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, plotsFree, plotsUsed, repairBuilding,
-    roomFor, scaleCost, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraPlots,
-    buyExtruder, extruderCost, extruderKgPerSpool, plotsTotal, setGroupEnabled, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
+    roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
+    bedsAt, buildingCost, bulkCost, domeCapacity, plannedBeds, countOnBase,
+    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
@@ -13,14 +14,14 @@
   let s = $derived(g.s);
   let base = $derived(currentBase(s));
   let region = $derived(REGIONS.find((r) => r.id === base.regionId));
-  let used = $derived(plotsUsed(base));
+  let capacity = $derived(domeCapacity(s, base));
   let types = $derived(buildableTypes(s));
   let power = $derived(g.t?.power[base.id]);
   let showBuild = $state(false);
   let now = $state(performance.now());
   let cardsEl: HTMLDivElement | undefined = $state();
 
-  const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', plots: 'No free plots', region: 'Wrong region' } as const;
+  const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', housing: 'The dome is full', region: 'Wrong region' } as const;
   const AMOUNTS: BuyAmount[] = [...BALANCE.buyAmounts, 'max'];
 
   // Alerts flash the buildings they point at.
@@ -37,17 +38,6 @@
     return !!h && h.until > now && (h.uid === uid || h.category === category);
   }
 
-  /** One cell per plot, coloured by the building's category. */
-  let cells = $derived.by(() => {
-    const out: { cat: string; name: string }[] = [];
-    for (const b of base.buildings) {
-      const def = BUILDINGS[b.upgradeTo ?? b.type];
-      for (let i = 0; i < def.plots; i++) out.push({ cat: def.category, name: def.name });
-    }
-    while (out.length < plotsTotal(base)) out.push({ cat: 'empty', name: 'Free plot' });
-    return out;
-  });
-
   function io(amounts: Partial<Record<ResourceId, number>> | undefined, eff: number) {
     if (!amounts) return '';
     return (Object.entries(amounts) as [ResourceId, number][])
@@ -59,16 +49,17 @@
   function buyPlan(id: BuildingId) {
     const def = BUILDINGS[id];
     const blocker = buildBlocker(s, base, id);
-    if (blocker && blocker !== 'cost') return { n: 0, cost: def.cost, problem: BLOCKER_TEXT[blocker] };
+    if (blocker && blocker !== 'cost') return { n: 0, cost: buildingCost(base, id), problem: BLOCKER_TEXT[blocker] };
     const amount = $ui.buyAmount;
     if (amount === 'max') {
       const n = maxBuildable(s, base, id);
-      if (n > 0) return { n, cost: scaleCost(def.cost, n), problem: null };
-      return { n: 0, cost: def.cost, problem: notEnoughText(missingResources(s, def.cost)) };
+      if (n > 0) return { n, cost: bulkCost(base, id, n), problem: null };
+      const next = buildingCost(base, id);
+      return { n: 0, cost: next, problem: notEnoughText(missingResources(s, next)) };
     }
     const room = roomFor(s, base, id);
-    const cost = scaleCost(def.cost, amount);
-    if (room < amount) return { n: 0, cost, problem: `Room for only ${room} on this base` };
+    const cost = bulkCost(base, id, amount);
+    if (room < amount) return { n: 0, cost, problem: `The dome has beds for only ${room} more` };
     const missing = missingResources(s, cost);
     return { n: missing.length ? 0 : amount, cost, problem: missing.length ? notEnoughText(missing) : null };
   }
@@ -91,8 +82,8 @@
   function upgradeProblem(type: BuildingId, to: BuildingId): string | null {
     const missing = missingResources(s, upgradeCost(type, to));
     if (missing.length) return notEnoughText(missing);
-    const extra = upgradeExtraPlots(type, to);
-    if (plotsFree(base) < extra) return `Needs ${extra} more free plot${extra === 1 ? '' : 's'}`;
+    const extra = upgradeExtraBeds(type, to);
+    if (extra && plannedBeds(base) + extra > capacity) return `The dome is full (${capacity} beds)`;
     return null;
   }
 
@@ -247,9 +238,13 @@
     <button class="turn-on" title="Switch every building on this base on" onclick={onTurnOnAll}>Turn on all</button>
   </header>
 
-  <div class="plots" title={`${used} / ${plotsTotal(base)} plots used${plotsTotal(base) > BALANCE.plotsPerBase ? ` (+${plotsTotal(base) - BALANCE.plotsPerBase} from the Pressure Dome)` : ''}`}>
-    {#each cells as c}<span class={`plot cat-${c.cat}`} title={c.name}></span>{/each}
-    <span class="plots-text">{used}/{plotsTotal(base)} plots</span>
+  <div class="housing" title="Buildings stand around the dome. Only housing is limited, by how many colonists the dome can hold.">
+    {#if capacity > 0}
+      <span class="bar"><span style={`width:${Math.min(100, (plannedBeds(base) / capacity) * 100)}%`}></span></span>
+      <span class="housing-text">Dome: {bedsAt(s, base)}/{capacity} beds{plannedBeds(base) > bedsAt(s, base) ? ` (${plannedBeds(base) - bedsAt(s, base)} printing)` : ''}</span>
+    {:else}
+      <span class="housing-text">No Pressure Dome yet: nobody can live here but you.</span>
+    {/if}
   </div>
 
   <div class="meta">
@@ -302,7 +297,7 @@
         {@const def = BUILDINGS[id as BuildingId]}
         {@const plan = buyPlan(id)}
         <button class="option" class:short={plan.n === 0} onclick={(e) => onBuild(id, e)}>
-          <span class="row"><strong>{def.name}{plan.n > 1 ? ` ×${plan.n}` : ''}</strong><span>{def.plots} plot{def.plots === 1 ? '' : 's'}</span></span>
+          <span class="row"><strong>{def.name}{plan.n > 1 ? ` ×${plan.n}` : ''}</strong><span>{countOnBase(base, id) ? `${countOnBase(base, id)} here` : ''}</span></span>
           <small>{def.description}</small>
           <small class="cost">{costText(plan.cost)}</small>
           {#if plan.problem}<small class="not-enough">{plan.problem}</small>{/if}
@@ -320,9 +315,10 @@
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
   .travel { display: flex; gap: 4px; flex-wrap: wrap; }
   .travel .active { border-color: var(--teal); color: var(--teal); }
-  .plots { display: flex; gap: 3px; align-items: center; margin: 12px 0 8px; }
-  .plot { width: 18px; height: 10px; border: 1px solid var(--line); background: transparent; }
-  .plots-text { margin-left: 8px; font-size: 11px; color: var(--muted); }
+  .housing { display: flex; gap: 8px; align-items: center; margin: 12px 0 8px; }
+  .housing .bar { width: 160px; height: 6px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+  .housing .bar span { display: block; height: 100%; background: var(--cat-housing, #b58cf0); }
+  .housing-text { font-size: 11px; color: var(--muted); }
   .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
   .cmd { color: var(--gold); }
   .buildings { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
@@ -365,7 +361,7 @@
   .option { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; }
   .option small { color: var(--muted); font-size: 11px; }
   .option .cost { color: var(--gold); }
-  /* Category colours, shared by plots and tags. */
+  /* Category colours for tags. */
   .cat-empty { opacity: 0.4; }
   .cat-core { background: #9aa4b1; color: #9aa4b1; }
   .cat-power { background: #f2c14e; color: #f2c14e; }

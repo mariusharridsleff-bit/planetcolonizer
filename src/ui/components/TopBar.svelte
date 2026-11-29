@@ -5,7 +5,7 @@
   import { amountAt, currentBase, isPooled, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
 
   const LIFE: ResourceId[] = ['oxygen', 'water', 'food'];
-  const MATERIALS: ResourceId[] = ['regolith', 'ice', 'spool', 'ironOre', 'iron', 'ironTools'];
+  const MATERIALS: ResourceId[] = ['regolith', 'ice', 'spool', 'silica', 'glass', 'ironOre', 'iron', 'ironTools', 'aluminiumOre', 'aluminium'];
 
   let s = $derived(g.s);
   let t = $derived(g.t);

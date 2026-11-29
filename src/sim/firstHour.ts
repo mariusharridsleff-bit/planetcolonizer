@@ -6,7 +6,7 @@
  *
  * Run it with `npm run sim` (writes docs/SIM_REPORT.md) or through `npm test`.
  */
-import { BUILDINGS, LOG_MESSAGES, REGIONS, SPOOL_MAKER, TECHS, UPGRADES, type BuildingId, type TechId, type UpgradeId } from '../data';
+import { BUILDINGS, LOG_MESSAGES, REGIONS, RESOURCE_IDS, RESOURCES, SPOOL_MAKER, TECHS, UPGRADES, UPGRADE_ONLY, BUILDING_IDS, type BuildingId, type ResourceId, type TechId, type UpgradeId } from '../data';
 import {
   answerLog,
   buildBlocker,
@@ -26,8 +26,10 @@ import {
   repairBuilding,
   setWorkers,
   toggleBuilding,
+  buildingCost,
   amountAt,
   amountTotal,
+  storageCap,
   buyExtruder,
   extruderCost,
   isExtruderUnlocked,
@@ -36,8 +38,6 @@ import {
   tick,
   upgradeBuilding,
   upgradeCost,
-  upgradeExtraPlots,
-  plotsFree,
   type GameState,
   type Telemetry,
 } from '../core';
@@ -47,6 +47,13 @@ export interface SimOptions {
   clicksPerSecond?: number;
   minutes?: number;
   seed?: number;
+  /**
+   * An attentive player answers the stations, repairs faults and uses the On/Off switches.
+   * A careless one only clicks and builds (default: attentive).
+   */
+  attentive?: boolean;
+  /** Label for reports. */
+  name?: string;
 }
 
 export interface Milestone {
@@ -59,7 +66,15 @@ export interface Milestone {
 }
 
 export interface SimResult {
+  name: string;
   milestones: Milestone[];
+  /** Seconds each material sat on a full store at every base (production wasted). */
+  capSeconds: Partial<Record<ResourceId, number>>;
+  /** kg of Regolith that came from clicking. */
+  manualRegolith: number;
+  builtTypes: BuildingId[];
+  /** Station messages that ran out without an answer. */
+  deadLogs: number;
   final: {
     colonists: number;
     peakColonists: number;
@@ -105,9 +120,9 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 ];
 
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
-const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'regolithScraper', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
+const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
-const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
+const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'bauxiteDrill', 'aluminiumRefinery', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'interBaseTransport', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle'];
 /** Who gets idle colonists first. */
@@ -132,6 +147,8 @@ function nextInPlan(state: GameState, baseIndex: number): BuildingId | null {
   }
   const seen = new Map<BuildingId, number>();
   for (const id of planFor(state, baseIndex)) {
+    // Buildings that need another region (e.g. Bauxite Drill) are skipped where they can't stand.
+    if (buildBlocker(state, base, id) === 'region') continue;
     seen.set(id, (seen.get(id) ?? 0) + 1);
     if ((have.get(id) ?? 0) < seen.get(id)!) return id;
   }
@@ -170,14 +187,16 @@ function lifeLow(state: GameState, t: Telemetry | null): boolean {
 }
 
 /** One decision of the scripted player. Returns true if it used its click. */
-function decide(state: GameState, t: Telemetry | null, now: number): boolean {
-  // Answer the stations right away.
-  for (const msg of state.log) {
-    if (msg.deadline !== null && msg.answered === null && !msg.expired) answerLog(state, msg.id, LOG_ANSWER[msg.id] ?? 0, now);
+function decide(state: GameState, t: Telemetry | null, now: number, attentive = true): boolean {
+  if (attentive) {
+    // Answer the stations right away.
+    for (const msg of state.log) {
+      if (msg.deadline !== null && msg.answered === null && !msg.expired) answerLog(state, msg.id, LOG_ANSWER[msg.id] ?? 0, now);
+    }
+    // Repair faults.
+    for (const base of state.bases) for (const b of base.buildings) if (b.broken) repairBuilding(state, b.uid, now);
+    manageGrid(state, t, now);
   }
-  // Repair faults.
-  for (const base of state.bases) for (const b of base.buildings) if (b.broken) repairBuilding(state, b.uid, now);
-  manageGrid(state, t, now);
 
   // Breathe.
   if (lifeLow(state, t) && isClickUnlocked(state, 'electrolyze')) {
@@ -202,7 +221,7 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
       if (b.type !== type) continue;
       const to = BUILDINGS[b.type].upgradesTo;
       if (!to || b.status !== 'active') continue;
-      if (canAfford(state, upgradeCost(b.type, to), base) && plotsFree(base) >= upgradeExtraPlots(b.type, to)) upgradeBuilding(state, b.uid, now);
+      if (canAfford(state, upgradeCost(b.type, to), base)) upgradeBuilding(state, b.uid, now);
     }
   }
 
@@ -226,9 +245,11 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
 
   // Explore: iron first, then ice.
   if (!state.rover.targetRegion) {
-    const wanted = REGIONS.filter((r) => !state.exploredRegions.includes(r.id)).sort(
-      (a, b) => Number(b.tags.includes('ironRich')) - Number(a.tags.includes('ironRich')) || Number(b.tags.includes('iceRich')) - Number(a.tags.includes('iceRich')),
-    );
+    // Iron first, then a region with aluminium (and ice if possible).
+    const score = (r: (typeof REGIONS)[number]) =>
+      (state.exploredRegions.some((id) => REGIONS.find((x) => x.id === id)?.tags.includes('ironRich')) ? 0 : 4 * Number(r.tags.includes('ironRich'))) +
+      2 * Number(r.tags.includes('aluminiumRich')) + Number(r.tags.includes('iceRich'));
+    const wanted = REGIONS.filter((r) => !state.exploredRegions.includes(r.id)).sort((a, b) => score(b) - score(a));
     const target = wanted.find((r) => canLaunchRover(state, r.id));
     if (target && (state.exploredRegions.length < 3)) launchRover(state, target.id, now);
   }
@@ -236,7 +257,7 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
   if (state.bases.length < 3) {
     const free = REGIONS.filter((r) => state.exploredRegions.includes(r.id) && !state.bases.some((b) => b.regionId === r.id));
     const iron = free.find((r) => r.tags.includes('ironRich'));
-    const food = free.find((r) => r.tags.includes('iceRich')) ?? free.find((r) => !r.tags.includes('dusty')) ?? free[0];
+    const food = free.find((r) => r.tags.includes('iceRich') && r.tags.includes('aluminiumRich')) ?? free.find((r) => r.tags.includes('iceRich')) ?? free.find((r) => !r.tags.includes('dusty')) ?? free[0];
     const pick = state.bases.length === 1 ? iron : food;
     if (pick && canFoundBase(state, pick.id)) foundBase(state, pick.id, now);
   }
@@ -254,7 +275,13 @@ function decide(state: GameState, t: Telemetry | null, now: number): boolean {
   }
 
   // Use the click.
-  if (state.spoolJob === null && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < 20) {
+  // Make Spools only while the next planned building still needs more of them (keep Regolith for the rest).
+  const alpha = state.bases[0]!;
+  const next = nextInPlan(state, 0);
+  const need = next ? buildingCost(alpha, next) : {};
+  const spoolsShort = state.resources.spool < (need.spool ?? 0) + 2;
+  const regolithLeft = state.resources.regolith - SPOOL_MAKER.regolith >= Math.min(need.regolith ?? 0, 40) || state.resources.spool < (need.spool ?? 0);
+  if (state.spoolJob === null && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < 20 && (spoolsShort ? regolithLeft || !next : false || state.resources.regolith > 500)) {
     return click(state, 'makeSpool', now);
   }
   if (state.resources.water < 25 && state.resources.ice >= 1) return click(state, 'meltIce', now);
@@ -278,6 +305,9 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
   let brownoutSeconds = 0;
   const powerByBase: SimResult['power'] = {};
   let minOxygen = state.resources.oxygen;
+  let manualRegolith = 0;
+  let peakColonists = 0;
+  const capSeconds: Partial<Record<ResourceId, number>> = {};
 
   const steps = Math.round((minutes * 60) / dt);
   for (let i = 1; i <= steps; i++) {
@@ -285,7 +315,11 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
     clickTimer += dt;
     while (clickTimer >= clickEvery) {
       clickTimer -= clickEvery;
-      decide(state, t, now);
+      const before = amountTotal(state, 'regolith');
+      const clicksBefore = state.stats.clicks;
+      decide(state, t, now, opts.attentive ?? true);
+      // Regolith that came straight from a Mine Regolith click.
+      if (state.stats.clicks > clicksBefore) manualRegolith += Math.max(0, amountTotal(state, 'regolith') - before);
     }
     t = tick(state, dt, start + (state.simSeconds + dt) * 1000);
     if (Object.values(t.power).some((p) => p.brownout)) brownoutSeconds += dt;
@@ -300,6 +334,13 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
       }
     }
     minOxygen = Math.min(minOxygen, state.resources.oxygen);
+    // Time each material sits on a full store (wasted production) once it has been made.
+    for (const id of RESOURCE_IDS) {
+      if (!(state.stats.produced[id] ?? 0)) continue;
+      const full = state.bases.every((base) => amountAt(state, id, base) >= storageCap(state, id, base) - 0.5);
+      if (full) capSeconds[id] = (capSeconds[id] ?? 0) + dt;
+    }
+    if (state.colonists > peakColonists) peakColonists = state.colonists;
     for (let k = 0; k < MILESTONES.length; k++) {
       if (milestones[k]!.at === null && MILESTONES[k]!.test(state)) milestones[k]!.at = state.simSeconds;
     }
@@ -310,9 +351,14 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
   }
 
   return {
+    name: opts.name ?? `${cps} clicks/s`,
     milestones,
     timeline,
     power: powerByBase,
+    capSeconds,
+    manualRegolith,
+    builtTypes: [...new Set(state.bases.flatMap((b) => b.buildings.map((x) => x.type)))],
+    deadLogs: state.log.filter((m) => m.expired).length,
     final: {
       colonists: state.colonists,
       peakColonists: state.stats.peakColonists,
@@ -368,3 +414,66 @@ export function formatReport(r: SimResult, opts: SimOptions = {}): string {
   return lines.join('\n') + '\n';
 }
 
+
+// ---------- Several players, and what they tell us ----------
+
+export const VARIANTS: SimOptions[] = [
+  { name: 'Active (3 clicks/s, attentive)', clicksPerSecond: 3 },
+  { name: 'Casual (1 click/s, attentive)', clicksPerSecond: 1 },
+  { name: 'Mostly idle (0.3 clicks/s)', clicksPerSecond: 0.3 },
+  { name: 'Careless (3 clicks/s, never answers or repairs)', clicksPerSecond: 3, attentive: false },
+  { name: 'Active, other luck (seed 7)', clicksPerSecond: 3, seed: 7 },
+  { name: 'Active, other luck (seed 99)', clicksPerSecond: 3, seed: 99 },
+];
+
+const at = (r: SimResult, id: string) => r.milestones.find((m) => m.id === id)?.at ?? null;
+const min = (s: number | null) => (s === null ? 'never' : `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`);
+
+/** Findings worth looking at, computed from the runs (logic gaps, too easy, what is required). */
+export function findIssues(runs: SimResult[]): string[] {
+  const out: string[] = [];
+  const base = runs[0]!;
+  // Waste: a store that is full for a long time means production is too generous or storage too small.
+  for (const [id, sec] of Object.entries(base.capSeconds) as [ResourceId, number][]) {
+    if (sec > 10 * 60) out.push(`**${RESOURCES[id].name}** står på fullt lager i ${Math.round(sec / 60)} av 60 min hos den aktive spilleren. Produksjonen er for raus eller lageret for lite.`);
+  }
+  // Long waits between milestones break the "next goal in 30 s – 5 min" rule.
+  const times = base.milestones.filter((m) => m.at !== null).map((m) => ({ label: m.label, at: m.at! })).sort((a, b) => a.at - b.at);
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i]!.at - times[i - 1]!.at;
+    if (gap > 6 * 60) out.push(`Lang pause: ${Math.round(gap / 60)} min fra «${times[i - 1]!.label}» til «${times[i]!.label}» (regelen er neste mål innen 5 min).`);
+  }
+  // Buildings nobody needs.
+  const built = new Set(runs.flatMap((r) => r.builtTypes));
+  const never = BUILDING_IDS.filter((id) => id !== 'escapeCapsule' && !UPGRADE_ONLY.has(id) && !built.has(id));
+  if (never.length) out.push(`Aldri bygget av noen spiller: ${never.map((id) => BUILDINGS[id].name).join(', ')}. Enten trengs de ikke, eller de åpnes for sent.`);
+  // Casual and idle players.
+  for (const r of runs.slice(1)) {
+    const dome = at(r, 'dome');
+    const domeBase = at(base, 'dome');
+    if (dome === null) out.push(`**${r.name}** får aldri Pressure Dome i løpet av timen.`);
+    else if (domeBase !== null && dome > domeBase * 1.8) out.push(`**${r.name}** bruker ${min(dome)} på Pressure Dome (aktiv: ${min(domeBase)}). Fase 1 avhenger mye av klikking.`);
+    if (r.final.died > base.final.died + 2) out.push(`**${r.name}** mister ${r.final.died} kolonister (aktiv: ${base.final.died}).`);
+  }
+  // Too easy: everything done long before the hour.
+  const steel = at(base, 'steel');
+  if (steel !== null && steel < 45 * 60) out.push(`For lett for en aktiv spiller: Steel Metallurgy starter allerede etter ${min(steel)} (mål ~60 min).`);
+  if (base.final.died === 0 && base.final.minOxygen > 20) out.push(`Ingen kolonister døde, og oksygenet gikk aldri under ${Math.round(base.final.minOxygen)} kg hos den aktive spilleren. Livsgrunnlaget er ikke noen trussel etter fase 1.`);
+  return out;
+}
+
+export function formatVariants(runs: SimResult[]): string {
+  const ids = ['dome', 'firstColonist', 'beta', 'iron', 'ten', 'twenty', 'steel'];
+  const labels = ids.map((id) => runs[0]!.milestones.find((m) => m.id === id)!.label.replace(/ \(.*\)/, ''));
+  const lines = ['## Flere spillere', '', `| Spiller | ${labels.join(' | ')} | Kolonister | Døde | Ubesvarte | Brownout |`, `|---|${ids.map(() => '---').join('|')}|---|---|---|---|`];
+  for (const r of runs) {
+    lines.push(`| ${r.name} | ${ids.map((id) => min(at(r, id))).join(' | ')} | ${r.final.colonists} | ${r.final.died} | ${r.deadLogs} | ${Math.round(r.final.brownoutSeconds / 60)} min |`);
+  }
+  const base = runs[0]!;
+  lines.push('', `Den aktive spilleren gravde ${Math.round(base.manualRegolith)} kg Regolith for hånd i løpet av timen.`);
+  lines.push('', '## Funn (automatisk)', '');
+  const issues = findIssues(runs);
+  for (const i of issues) lines.push(`- ${i}`);
+  if (!issues.length) lines.push('- Ingen åpenbare problemer funnet.');
+  return lines.join('\n') + '\n';
+}

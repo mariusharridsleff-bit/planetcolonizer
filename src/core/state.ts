@@ -11,7 +11,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export type Phase = 1 | 2;
 
@@ -34,6 +34,8 @@ export interface PlacedBuilding {
   upgradeTo?: BuildingId;
   /** Stopped by an Equipment Fault until repaired. */
   broken?: boolean;
+  /** Seconds left of a stall (Frozen Pipe, Sand Clog). Runs again by itself. */
+  stalled?: number;
   /** Spool Extruder add-on (Regolith Scraper): bought, switched on, and kg of Regolith in it. */
   extruder?: boolean;
   extruderOn?: boolean;
@@ -161,7 +163,8 @@ export function createBase(id: string, name: string, regionId: string): Base {
     regionId,
     buildings: [],
     batteryKj: 0,
-    powerPriority: ['oxygen', 'water', 'food', 'housing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery', 'core'],
+    // The capsule (Spool Maker) is switched off last: without Spools nothing can be built at all.
+    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery'],
     brownout: false,
   };
 }

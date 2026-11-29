@@ -22,8 +22,10 @@ import {
 import {
   buildBlocker,
   canAfford,
-  plotsFree,
-  upgradeExtraPlots,
+  buildingCost,
+  domeCapacity,
+  plannedBeds,
+  upgradeExtraBeds,
   extruderCost,
   isExtruderUnlocked,
   findBuilding,
@@ -142,7 +144,7 @@ export function build(state: GameState, baseId: string, type: BuildingId, now = 
   if (!base || buildBlocker(state, base, type) !== null) return false;
   markActive(state, now);
   const def = BUILDINGS[type];
-  pay(state, def.cost, base);
+  pay(state, buildingCost(base, type), base);
   base.buildings.push(newBuilding(state, type, true, def.printSeconds));
   return true;
 }
@@ -197,7 +199,9 @@ export function upgradeBuilding(state: GameState, uid: number, now = Date.now())
   const target = BUILDINGS[building.type].upgradesTo;
   if (!target || building.status !== 'active' || !isBuildingUnlocked(state, target)) return false;
   const cost = upgradeCost(building.type, target);
-  if (!canAfford(state, cost, found.base) || plotsFree(found.base) < upgradeExtraPlots(building.type, target)) return false;
+  const extraBeds = upgradeExtraBeds(building.type, target);
+  if (!canAfford(state, cost, found.base)) return false;
+  if (extraBeds && plannedBeds(found.base) + extraBeds > domeCapacity(state, found.base)) return false;
   markActive(state, now);
   pay(state, cost, found.base);
   building.status = 'upgrading';

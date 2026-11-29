@@ -5,11 +5,14 @@ import {
   BUILDINGS,
   LOG_MESSAGES,
   RESOURCE_IDS,
+  RESOURCES,
+  SPOOL_MAKER,
+  type AccidentCondition,
   type AccidentDef,
   type LogEffect,
   type LogMessageDef,
 } from '../../data';
-import { stockOf, storageCap } from '../queries';
+import { isDay, stockOf, storageCap } from '../queries';
 import { nextRandom, pickRandom } from '../rng';
 import type { ActiveAccident, Base, GameState, PlacedBuilding } from '../state';
 import { clampMorale } from './life';
@@ -146,8 +149,52 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
       store.ironOre = Math.min(storageCap(state, 'ironOre', home), before + effect.ironOre);
       a.outcome = `It hit the ground near ${home?.name ?? 'your base'} and left ${Math.round(store.ironOre - before)} kg Iron Ore.`;
     }
+  } else if (effect.kind === 'stall') {
+    const targets = state.bases.flatMap((base) =>
+      base.buildings
+        .filter((b) => {
+          const d = BUILDINGS[b.type];
+          const match = effect.categories.includes(d.category) || (effect.types ?? []).includes(b.type);
+          // Only running machines: an accident never hits an empty or switched-off building.
+          return match && b.status === 'active' && b.enabled && b.powered && !b.broken && !(b.stalled && b.stalled > 0);
+        })
+        .map((b) => ({ base, b })),
+    );
+    const target = pickRandom(state, targets);
+    if (target) {
+      target.b.stalled = effect.seconds;
+      a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name} stopped for ${effect.seconds} s.`;
+    } else a.outcome = 'Nothing was running there. No harm done.';
+  } else if (effect.kind === 'leak') {
+    const have = state.resources[effect.resource];
+    const lost = Math.min(have, Math.max(effect.min, have * effect.share));
+    state.resources[effect.resource] -= lost;
+    a.outcome = `Lost ${lost.toFixed(1)} ${effect.resource === 'water' ? 'L' : 'kg'} ${RESOURCES[effect.resource].name}.`;
+  } else if (effect.kind === 'roverDelay') {
+    state.rover.remaining += effect.seconds;
+    a.outcome = `The Rover needs ${effect.seconds} s more.`;
+  } else if (effect.kind === 'spoolJam') {
+    if (state.spoolJob !== null) {
+      state.spoolJob = null;
+      const home = state.bases.find((b) => b.buildings.some((x) => x.type === 'escapeCapsule')) ?? state.bases[0];
+      stockOf(state, home, 'regolith').regolith += SPOOL_MAKER.regolith;
+    }
+    a.outcome = 'Start a new Spool when you are ready.';
   }
   if (def.durationSeconds === 0) a.remaining = ACCIDENT_NOTICE_SECONDS;
+}
+
+function conditionHolds(state: GameState, c: AccidentCondition): boolean {
+  switch (c) {
+    case 'night':
+      return !isDay(state);
+    case 'colonists':
+      return state.colonists > 0;
+    case 'roverOut':
+      return state.rover.targetRegion !== null && state.rover.remaining > 10;
+    case 'spoolJob':
+      return state.spoolJob !== null;
+  }
 }
 
 /** Fixed accidents fire once at their time; random ones are rescheduled after each hit. */
@@ -163,6 +210,11 @@ function scheduleAccidents(state: GameState) {
         continue;
       }
       if (state.simSeconds < at) continue;
+      // Nothing to hit right now (no night, no colonists, no Rover out...): try again in 30 s.
+      if (def.condition && !conditionHolds(state, def.condition)) {
+        state.accidentSchedule[def.id] = state.simSeconds + 30;
+        continue;
+      }
       state.accidentSchedule[def.id] = state.simSeconds + r.minGapSeconds * (1 + nextRandom(state));
       if (!state.firedAccidents.includes(def.id)) state.firedAccidents.push(def.id);
       startAccident(state, def);

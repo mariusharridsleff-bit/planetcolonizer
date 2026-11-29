@@ -9,7 +9,6 @@ import {
   getAlerts,
   maxBuildable,
   missingResources,
-  plotsFree,
   repairBuilding,
   tick,
   upgradeBuilding,
@@ -27,6 +26,7 @@ function withDome(): GameState {
   s.resources.regolith = 1000;
   s.resources.water = 200;
   s.resources.oxygen = 200;
+  s.resources.glass = 100;
   s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
   build(s, base.id, 'pressureDome', NOW);
   advance(s, BUILDINGS.pressureDome.printSeconds + 1, NOW);
@@ -49,48 +49,44 @@ describe('not enough resources', () => {
 });
 
 describe('buy more', () => {
-  it('queues several prints, limited by plots and resources', () => {
+  it('queues several prints, limited by resources (prices grow)', () => {
     const s = createInitialState(NOW);
     s.resources.spool = 20;
     s.resources.regolith = 1000;
+    s.resources.glass = 200;
     const base = currentBase(s);
-    expect(maxBuildable(s, base, 'solarPanel')).toBe(14); // 14 free plots
+    const max = maxBuildable(s, base, 'solarPanel');
+    expect(max).toBeGreaterThan(5);
     expect(buildMany(s, base.id, 'solarPanel', 5, NOW)).toBe(5);
-    expect(s.resources.spool).toBe(15);
-    expect(buildMany(s, base.id, 'solarPanel', Infinity, NOW)).toBe(9);
-    expect(plotsFree(base)).toBe(0);
+    expect(s.resources.spool).toBe(20 - 1 - 2 - 2 - 2 - 2); // 1, 1.15, 1.32, 1.52, 1.75 rounded up
+    expect(buildMany(s, base.id, 'solarPanel', Infinity, NOW)).toBe(max - 5);
   });
 
   it('prints them one at a time', () => {
     const s = createInitialState(NOW);
-    s.resources.spool = 3;
+    s.resources.spool = 10;
     s.resources.regolith = 100;
     const base = currentBase(s);
-    buildMany(s, base.id, 'solarPanel', 3, NOW);
+    expect(buildMany(s, base.id, 'solarPanel', 3, NOW)).toBe(3);
     advance(s, BUILDINGS.solarPanel.printSeconds + 0.5, NOW);
     expect(base.buildings.filter((b) => b.type === 'solarPanel' && b.status === 'active')).toHaveLength(1);
   });
 });
 
-describe('plots', () => {
-  it('Greenhouse takes 2 plots, so upgrading a Hydro Box needs a free plot', () => {
-    expect(BUILDINGS.greenhouse.plots).toBe(2);
-    const s = createInitialState(NOW);
+describe('housing is the only limit on a base', () => {
+  it('the dome holds a fixed number of beds; other buildings have no limit', () => {
+    const s = withDome();
     const base = currentBase(s);
-    s.resources.spool = 50;
-    s.resources.regolith = 2000;
-    s.resources.water = 200;
-    s.resources.iron = 100;
-    s.stats.everBuilt.push('iceExtractor');
-    s.research.done.push('hydroponics2');
-    build(s, base.id, 'hydroBox', NOW);
-    advance(s, 20, NOW);
-    buildMany(s, base.id, 'solarPanel', Infinity, NOW); // fill the base
-    const hydro = base.buildings.find((b) => b.type === 'hydroBox')!;
-    expect(plotsFree(base)).toBe(0);
-    expect(upgradeBuilding(s, hydro.uid, NOW)).toBe(false);
-    base.buildings.pop(); // free one plot
-    expect(upgradeBuilding(s, hydro.uid, NOW)).toBe(true);
+    s.resources.spool = 999;
+    s.resources.regolith = 99999;
+    s.stats.everBuilt.push('pressureDome');
+    const pods = buildMany(s, base.id, 'bunkPod', 100, NOW);
+    expect(pods * BUILDINGS.bunkPod.beds!).toBeLessThanOrEqual(BALANCE.domeCapacityStartBase);
+    expect(pods).toBe(Math.floor(BALANCE.domeCapacityStartBase / BUILDINGS.bunkPod.beds!));
+    s.resources.spool = 99999;
+    s.resources.regolith = 999999;
+    s.resources.glass = 99999;
+    expect(buildMany(s, base.id, 'solarPanel', 40, NOW)).toBe(40);
   });
 });
 
@@ -221,17 +217,17 @@ describe('Spool Extruder on the Regolith Scraper', () => {
   });
 });
 
-import { foundBase, plotsTotal } from '../src/core';
+import { domeCapacity, foundBase } from '../src/core';
 
-describe('Pressure Dome gives more room', () => {
-  it('the start base has 16 plots, and 26 once its dome is finished', () => {
+describe('dome capacity', () => {
+  it('the start base dome holds more colonists than other domes', () => {
     const s = createInitialState(NOW);
-    expect(plotsTotal(currentBase(s))).toBe(16);
+    expect(domeCapacity(s, currentBase(s))).toBe(0);
     const d = withDome();
-    expect(plotsTotal(currentBase(d))).toBe(26);
+    expect(domeCapacity(d, currentBase(d))).toBe(BALANCE.domeCapacityStartBase);
   });
 
-  it('other bases get 4 more with their dome (20)', () => {
+  it('other bases land with a dome of normal size', () => {
     const d = withDome();
     d.exploredRegions.push('chryse');
     d.resources.spool = 20;
@@ -239,7 +235,7 @@ describe('Pressure Dome gives more room', () => {
     d.resources.water = 100;
     d.resources.oxygen = 100;
     expect(foundBase(d, 'chryse', NOW)).toBe(true);
-    expect(plotsTotal(d.bases[1]!)).toBe(20);
+    expect(domeCapacity(d, d.bases[1]!)).toBe(BALANCE.domeCapacity);
   });
 });
 
@@ -309,9 +305,8 @@ describe('stacks, Turn on all and Battery Bank II', () => {
     expect(base.buildings.every((b) => b.enabled)).toBe(true);
   });
 
-  it('Battery Bank II costs 2 × a Battery Bank, takes no extra plots and stores more', () => {
-    expect(upgradeCost('batteryBank', 'batteryBank2')).toEqual({ spool: 8, regolith: 160 });
-    expect(BUILDINGS.batteryBank2.plots).toBe(BUILDINGS.batteryBank.plots);
+  it('Battery Bank II costs 2 × a Battery Bank (plus Aluminium) and stores more', () => {
+    expect(upgradeCost('batteryBank', 'batteryBank2')).toEqual({ spool: 8, regolith: 160, aluminium: 25 });
     expect(BUILDINGS.batteryBank2.batteryKj!).toBeGreaterThan(BUILDINGS.batteryBank.batteryKj!);
   });
 });
@@ -336,8 +331,10 @@ describe('each base keeps its own materials until Inter-Base Transport', () => {
     expect(amountAt(s, 'spool', beta)).toBe(BALANCE.newBaseKit.cargo.spool);
     expect(amountAt(s, 'regolith', beta)).toBe(BALANCE.newBaseKit.cargo.regolith);
     expect(amountAt(s, 'spool', alpha)).toBe(15); // 30 minus the 15 the kit cost
-    // Beta can print 8 Solar Panels from its own Spools, not more.
-    expect(buildMany(s, beta.id, 'solarPanel', 20, NOW)).toBe(Math.min(8, Math.floor(120 / 20)));
+    // Beta prints Solar Panels from its own cargo only; Alpha's store is untouched.
+    const n = buildMany(s, beta.id, 'solarPanel', 20, NOW);
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThan(8);
     expect(amountAt(s, 'spool', alpha)).toBe(15);
   });
 
@@ -373,5 +370,50 @@ describe('each base keeps its own materials until Inter-Base Transport', () => {
     const old = { ...JSON.parse(JSON.stringify(s)), version: 3 };
     delete old.bases[1].stock;
     expect(migrate(old).research.done).toContain('interBaseTransport');
+  });
+});
+
+describe('new mild accidents', () => {
+  function force(s: GameState, id: string) {
+    s.simSeconds = Math.max(s.simSeconds, 30 * 60);
+    s.accidentSchedule[id] = s.simSeconds;
+    tick(s, 0.1, NOW);
+  }
+
+  it('Seal Leak needs colonists and takes some Oxygen', () => {
+    const s = withDome();
+    force(s, 'sealLeak');
+    expect(s.accidents.some((a) => a.id === 'sealLeak')).toBe(false); // nobody lives here yet
+    s.colonists = 2;
+    const before = s.resources.oxygen;
+    force(s, 'sealLeak');
+    expect(s.resources.oxygen).toBeLessThan(before - 2.9);
+  });
+
+  it('Frozen Pipe only hits a running water or oxygen building, at night, and it thaws by itself', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    s.resources.regolith = 500;
+    build(s, base.id, 'iceExtractor', NOW);
+    advance(s, 20, NOW);
+    s.simSeconds = 30 * 60;
+    s.domeAt = s.simSeconds - BALANCE.daylight.firstNightAfterDomeSeconds - 1; // night
+    s.resources.water = 0;
+    force(s, 'frozenPipe');
+    const ice = base.buildings.find((b) => b.type === 'iceExtractor')!;
+    expect(ice.stalled ?? 0).toBeGreaterThan(0);
+    advance(s, 45, NOW);
+    expect(ice.stalled ?? 0).toBe(0);
+  });
+
+  it('Spool Jam gives the Regolith back', () => {
+    const s = withDome();
+    s.resources.regolith = 25;
+    click(s, 'makeSpool', NOW);
+    expect(s.resources.regolith).toBe(0);
+    force(s, 'spoolJam');
+    expect(s.spoolJob).toBeNull();
+    expect(s.resources.regolith).toBe(25);
   });
 });

@@ -9,6 +9,7 @@ export function updateConstruction(state: GameState, dt: number): void {
     let printerBusy = false;
     for (const b of base.buildings) {
       if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);
+      if (b.stalled) b.stalled = b.stalled > dt ? b.stalled - dt : 0;
       if (b.boostCooldown > 0) b.boostCooldown = Math.max(0, b.boostCooldown - dt);
 
       if (b.status === 'printing') {

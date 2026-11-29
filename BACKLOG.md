@@ -3,6 +3,10 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Plass-systemet fjernet: bare kolonistkapasitet i domen begrenser en base (40 på Alpha, 30 ellers). Bygg blir dyrere per ekstra bygg av samme type (Marius 29.11).
+- [x] Nye materialer: Silica → Glass (Sifter, Glass Kiln) og Aluminium Ore → Aluminium (Bauxite Drill i noen regioner, Aluminium Refinery) (Marius 29.11).
+- [x] Fem nye milde ulykker: Frozen Pipe, Seal Leak, Sand Clog, Rover Stuck, Spool Jam (Marius 29.11).
+- [ ] Bygg som står rundt domen, vist i 3D på planeten (ikke laget ennå).
 - [x] Hver base har eget materiallager til «Inter-Base Transport» er forsket. Målet vises rett etter ny base. Oxygen/Water/Food er felles hele tiden (Marius 29.11).
 - [x] Ikoner på hvert punkt i hamburgermenyen (Marius 29.11).
 - [x] Battery Bank II: oppgradering til 2 × pris, ingen ekstra plass, 6 000 kJ (Marius 29.11).
@@ -52,6 +56,13 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [x] Spool Maker ble slått av først ved strømbrudd, så en spiller kunne sitte fast i fase 1 uten Spools. Nå mister kapselen strømmen sist (funnet av simulatoren, 29.11).
+- [ ] Balanse (simulator 29.11): for lett for en aktiv spiller (Steel etter 38 min, mål ~60). Regolith er fullt 44 av 60 min.
+- [ ] Balanse: klikking avgjør fase 1 (idle-spiller bruker 43 min på domen). Vurder Spool Extruder ved første Scraper.
+- [ ] Balanse: å ignorere romstasjonene koster nesten ingenting.
+- [ ] Balanse: strømbrudd i 33–42 av 60 min. Glass Kiln og Aluminium Refinery trekker mye.
+- [ ] Balanse: Storage Depot bygges aldri, og livsgrunnlaget er ingen trussel etter fase 1.
+- [ ] Balanse: to pauser på 7 min mellom mål midt i timen.
 - [x] Klikk på en ikke-grunnlagt region hoppet ut igjen etter ca. 1 s (kameraet fløy feil fordi planeten roterer). Fikset (Marius 29.11).
 - [x] Strømtallene viser nå hele behovet, også under strømbrudd (Marius 29.11).
 - [x] Strømbrudd blinket så mye at det så ut som en glitch. Bygg holdes av til batteriet er 50 % ladet, og varselet pulserer bare tre ganger (Marius 29.11).

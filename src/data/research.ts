@@ -4,7 +4,7 @@ import type { TechDef, TechId } from './types';
 export const TECHS: Record<TechId, TechDef> = {
   roverNavigation: { id: 'roverNavigation', name: 'Rover Navigation', costRp: 50, requires: [], description: 'Unlocks the Rover and region exploration.' },
   overdrive: { id: 'overdrive', name: 'Overdrive', costRp: 60, requires: [], description: 'Click a building for double speed for 10 s.' },
-  smelting: { id: 'smelting', name: 'Smelting', costRp: 100, requires: ['roverNavigation'], description: 'Unlocks Ore Drill and Smelter.' },
+  smelting: { id: 'smelting', name: 'Smelting', costRp: 100, requires: ['roverNavigation'], description: 'Unlocks Ore Drill, Smelter, Bauxite Drill and Aluminium Refinery.' },
   toolMaking: { id: 'toolMaking', name: 'Tool Making', costRp: 150, requires: ['smelting'], description: 'Unlocks Workshop and Iron Tools.' },
   hydroponics2: { id: 'hydroponics2', name: 'Hydroponics II', costRp: 200, requires: [], description: 'Greenhouse (upgrade of Hydro Box).' },
   habitatModules: { id: 'habitatModules', name: 'Habitat Modules', costRp: 250, requires: ['smelting'], description: 'Habitat Module (upgrade of Bunk Pod).' },

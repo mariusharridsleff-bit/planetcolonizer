@@ -1,7 +1,7 @@
 import type { BuildingId } from './types';
 
 /**
- * Add-ons bought for one building, where it stands (no extra plots).
+ * Add-ons bought for one building, where it stands.
  * Spool Extruder (Marius, 29.11): turns a Regolith Scraper's output into Composite Spools.
  */
 export const SPOOL_EXTRUDER = {

@@ -49,7 +49,7 @@ components (the category palette below is the one exception and lives in one pla
 Meaning is fixed: **teal = good/active/flowing, gold = value/cost/goal, red = danger/losing.**
 Don't use teal or gold for decoration.
 
-**Building categories** (plots, tags, later icons on the planet) – defined once in
+**Building categories** (tags, the housing meter, later icons on the planet) – defined once in
 `BaseDashboard.svelte`, move to a shared stylesheet when a second component needs them:
 
 | Category | Colour | Category | Colour |
@@ -111,7 +111,7 @@ Loaded from Google Fonts in `index.html`.
 | **Card** | `--card` fill, 1 px border, 4 px radius, 8×10 px padding, 12 px text. Turned-off building → 55 % opacity. |
 | **Tag** | 9 px uppercase, outlined in `currentColor`, transparent fill, category colour. |
 | **Goal box** | Gold-dim border, gold-bg fill, gold title. Exactly one next goal at a time. |
-| **Plot strip** | 16 small boxes per base, filled with category colour. |
+| **Housing meter** | Thin bar under the base name: `Dome: 12/40 beds`. Housing is the only limit on a base; everything else is built around the dome and limited by materials (prices grow 7–15 % per extra building of a type). |
 | **Empty slot / add** | Dashed teal border ("+ Print a building"). |
 | **Warning** | `⚠` + short text in red; clicking it navigates to the cause. |
 | **Alert chip** | Strip at the top of the planet area (`AlertBar.svelte`). Red = danger (pulses), gold = needs an answer, dim = info. Clicking travels to the base and flashes the building (gold glow). |

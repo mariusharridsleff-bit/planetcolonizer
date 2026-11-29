@@ -8,7 +8,18 @@ export type AccidentEffect =
   /** One running building stops until the player repairs it. */
   | { kind: 'equipmentFault'; repairCost: { spool: number } }
   /** Destroys one Solar Panel, or hits the ground and leaves Iron Ore. The first one always misses. */
-  | { kind: 'microMeteor'; ironOre: number; hitPanelChance: number };
+  | { kind: 'microMeteor'; ironOre: number; hitPanelChance: number }
+  /** One running building of these categories (or types) stalls for a while, no repair needed. */
+  | { kind: 'stall'; categories: string[]; types?: string[]; seconds: number }
+  /** Lose a share of a shared resource (at least `min`). */
+  | { kind: 'leak'; resource: 'oxygen' | 'water' | 'food'; share: number; min: number }
+  /** The Rover's trip takes longer. */
+  | { kind: 'roverDelay'; seconds: number }
+  /** The Spool Maker's current job is lost (the Regolith comes back). */
+  | { kind: 'spoolJam' };
+
+/** An accident only happens when it has something to hit. */
+export type AccidentCondition = 'night' | 'colonists' | 'roverOut' | 'spoolJob';
 
 export interface AccidentDef {
   id: string;
@@ -21,6 +32,8 @@ export interface AccidentDef {
   /** How long the effect lasts. Instant events (0) stay in the log for `ACCIDENT_NOTICE_SECONDS`. */
   durationSeconds: number;
   effect: AccidentEffect;
+  /** Wait (and try again a little later) until this is true. */
+  condition?: AccidentCondition;
   hint: string;
 }
 
@@ -48,5 +61,36 @@ export const ACCIDENTS: AccidentDef[] = [
     id: 'microMeteor', name: 'Micro Meteor', firstAtSeconds: 40 * 60, warningSeconds: 15, durationSeconds: 0,
     effect: { kind: 'microMeteor', ironOre: 40, hitPanelChance: 0.5 },
     hint: 'A micro meteor is incoming. If it hits a Solar Panel, print a new one.',
+  },
+  // ---- More mild setbacks (Marius, 29.11). All random, none before the first dome. ----
+  {
+    id: 'frozenPipe', name: 'Frozen Pipe', firstAtSeconds: null, condition: 'night',
+    random: { fromSeconds: 12 * 60, minGapSeconds: 9 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'stall', categories: ['water', 'oxygen'], seconds: 40 },
+    hint: 'The night froze a pipe. The building thaws by itself in 40 s.',
+  },
+  {
+    id: 'sealLeak', name: 'Seal Leak', firstAtSeconds: null, condition: 'colonists',
+    random: { fromSeconds: 14 * 60, minGapSeconds: 10 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'leak', resource: 'oxygen', share: 0.08, min: 3 },
+    hint: 'A dome seal leaked. Some Oxygen is gone, so keep a reserve.',
+  },
+  {
+    id: 'sandClog', name: 'Sand Clog', firstAtSeconds: null,
+    random: { fromSeconds: 16 * 60, minGapSeconds: 8 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'stall', categories: ['mine'], types: ['sifter'], seconds: 30 },
+    hint: 'Fine dust clogged a machine. It clears itself in 30 s.',
+  },
+  {
+    id: 'roverStuck', name: 'Rover Stuck', firstAtSeconds: null, condition: 'roverOut',
+    random: { fromSeconds: 15 * 60, minGapSeconds: 6 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'roverDelay', seconds: 40 },
+    hint: 'The Rover is stuck in soft sand. The trip takes 40 s longer.',
+  },
+  {
+    id: 'spoolJam', name: 'Spool Jam', firstAtSeconds: null, condition: 'spoolJob',
+    random: { fromSeconds: 12 * 60, minGapSeconds: 7 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'spoolJam' },
+    hint: 'The Spool Maker jammed and lost the Spool it was making. The Regolith is back in storage.',
   },
 ];

@@ -12,7 +12,11 @@ export type ResourceId =
   | 'spool'
   | 'ironOre'
   | 'iron'
-  | 'ironTools';
+  | 'ironTools'
+  | 'silica'
+  | 'glass'
+  | 'aluminiumOre'
+  | 'aluminium';
 
 export type ResourceAmounts = Partial<Record<ResourceId, number>>;
 
@@ -53,9 +57,10 @@ export interface BuildingDef {
   id: BuildingId;
   name: string;
   category: BuildingCategory;
-  /** Plots used on a base (every base has 16). */
-  plots: number;
+  /** Price of the first one on a base. */
   cost: ResourceAmounts;
+  /** Each extra one of this type on the same base costs this much more (1.10 = +10 %). */
+  costGrowth?: number;
   /** Positive = produces power, negative = consumes power (kW). */
   powerKw: number;
   /** Power production only works in daylight (solar). */
@@ -100,7 +105,11 @@ export type BuildingId =
   | 'workshop'
   | 'greenhouse'
   | 'habitatModule'
-  | 'batteryBank2';
+  | 'batteryBank2'
+  | 'sifter'
+  | 'glassKiln'
+  | 'bauxiteDrill'
+  | 'aluminiumRefinery';
 
 export type TechId =
   | 'roverNavigation'
@@ -120,7 +129,7 @@ export interface TechDef {
   description: string;
 }
 
-export type RegionTag = 'ironRich' | 'iceRich' | 'flat' | 'dusty';
+export type RegionTag = 'ironRich' | 'iceRich' | 'aluminiumRich' | 'flat' | 'dusty';
 
 export interface RegionDef {
   id: string;

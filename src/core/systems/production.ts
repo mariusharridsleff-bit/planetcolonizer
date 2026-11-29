@@ -43,7 +43,7 @@ export function runBuildings(
   const commanderHere = state.currentBaseId === base.id;
   let rp = 0;
   for (const b of base.buildings) {
-    if (b.status !== 'active' || !b.powered || !b.enabled || b.broken) continue;
+    if (b.status !== 'active' || !b.powered || !b.enabled || b.broken || (b.stalled ?? 0) > 0) continue;
     const def = BUILDINGS[b.type];
     const eff = efficiencyOf(b, toolFraction, commanderHere) * multiplier;
 

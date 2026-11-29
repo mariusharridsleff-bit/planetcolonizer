@@ -13,6 +13,7 @@
   const TAG_TEXT: Record<RegionTag, string> = {
     ironRich: 'Iron ore deposits',
     iceRich: 'Buried ice',
+    aluminiumRich: 'Bauxite (aluminium ore) deposits',
     flat: 'Flat ground, easy to build',
     dusty: 'Frequent dust storms',
   };
