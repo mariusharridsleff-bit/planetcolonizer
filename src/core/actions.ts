@@ -3,12 +3,12 @@
  * as active (resets AFK) and returns true on success.
  */
 import {
+  ACCIDENTS,
   BALANCE,
   BUILDINGS,
   CLICK_ACTIONS,
   REGIONS,
   SPOOL_MAKER,
-
   UPGRADES,
   RESOURCE_IDS,
   type BuildingId,
@@ -21,6 +21,8 @@ import {
 import {
   buildBlocker,
   canAfford,
+  plotsFree,
+  upgradeExtraPlots,
   findBuilding,
   getBase,
   hasBuilding,
@@ -129,6 +131,27 @@ export function build(state: GameState, baseId: string, type: BuildingId, now = 
   return true;
 }
 
+/** Buy more: queue up to `count` prints (Infinity = Max). Returns how many were queued. */
+export function buildMany(state: GameState, baseId: string, type: BuildingId, count: number, now = Date.now()): number {
+  let n = 0;
+  while (n < count && build(state, baseId, type, now)) n++;
+  return n;
+}
+
+const FAULT = ACCIDENTS.find((a) => a.effect.kind === 'equipmentFault')!.effect;
+export const REPAIR_COST = FAULT.kind === 'equipmentFault' ? FAULT.repairCost : { spool: 1 };
+
+/** Repair a building stopped by an Equipment Fault. */
+export function repairBuilding(state: GameState, uid: number, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  if (!found?.building.broken || !canAfford(state, REPAIR_COST)) return false;
+  markActive(state, now);
+  pay(state, REPAIR_COST);
+  found.building.broken = false;
+  state.stats.faultsRepaired += 1;
+  return true;
+}
+
 export function upgradeBuilding(state: GameState, uid: number, now = Date.now()): boolean {
   const found = findBuilding(state, uid);
   if (!found) return false;
@@ -136,7 +159,7 @@ export function upgradeBuilding(state: GameState, uid: number, now = Date.now())
   const target = BUILDINGS[building.type].upgradesTo;
   if (!target || building.status !== 'active' || !isBuildingUnlocked(state, target)) return false;
   const cost = upgradeCost(building.type, target);
-  if (!canAfford(state, cost)) return false;
+  if (!canAfford(state, cost) || plotsFree(found.base) < upgradeExtraPlots(building.type, target)) return false;
   markActive(state, now);
   pay(state, cost);
   building.status = 'upgrading';
@@ -256,5 +279,4 @@ export function answerLog(state: GameState, msgId: string, choice: number, now =
 /** Debug helper for development builds only. */
 export function cheatResources(state: GameState): void {
   for (const id of RESOURCE_IDS) state.resources[id] = storageCap(state, id);
-
 }

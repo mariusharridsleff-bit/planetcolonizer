@@ -11,7 +11,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type Phase = 1 | 2;
 
@@ -32,6 +32,8 @@ export interface PlacedBuilding {
   boostCooldown: number;
   /** Upgrade target while status === 'upgrading'. */
   upgradeTo?: BuildingId;
+  /** Stopped by an Equipment Fault until repaired. */
+  broken?: boolean;
 }
 
 export interface Base {
@@ -45,6 +47,10 @@ export interface Base {
   powerPriority: string[];
   /** Was this base in brownout last tick (for edge-triggered penalties). */
   brownout: boolean;
+  /** In a brownout episode (survives short flickers at the edge of an empty battery). */
+  brownoutEpisode?: boolean;
+  /** Seconds the grid has been fine since the last brownout tick. */
+  powerOkFor?: number;
 }
 
 export interface ActiveLogMessage {
@@ -62,6 +68,10 @@ export interface ActiveAccident {
   /** Seconds until it hits (warning phase), then seconds left of the effect. */
   warning: number;
   remaining: number;
+  /** Set once the instant part of the effect has been applied. */
+  hit?: boolean;
+  /** What happened, for the station log (e.g. "Solar Panel destroyed at Base Alpha"). */
+  outcome?: string;
 }
 
 export interface GameState {
@@ -107,6 +117,10 @@ export interface GameState {
   firedLog: string[];
   accidents: ActiveAccident[];
   firedAccidents: string[];
+  /** Run seconds when each random accident fires next. */
+  accidentSchedule: Record<string, number>;
+  /** Seed for the game's own random numbers, so runs and the simulator are reproducible. */
+  rng: number;
 
   achievements: AchievementId[];
 
@@ -124,6 +138,8 @@ export interface GameState {
     colonistsDied: number;
     nightsWithoutBrownout: number;
     stormsSurvived: number;
+    meteorsSeen: number;
+    faultsRepaired: number;
     peakColonists: number;
     everBuilt: BuildingId[];
   };
@@ -183,6 +199,8 @@ export function createInitialState(now = Date.now()): GameState {
     firedLog: [],
     accidents: [],
     firedAccidents: [],
+    accidentSchedule: {},
+    rng: (now ^ 0x9e3779b9) >>> 0,
     achievements: [],
     afk: { lastInputAt: now, afkSeconds: 0 },
     stats: {
@@ -192,6 +210,8 @@ export function createInitialState(now = Date.now()): GameState {
       colonistsDied: 0,
       nightsWithoutBrownout: 0,
       stormsSurvived: 0,
+      meteorsSeen: 0,
+      faultsRepaired: 0,
       peakColonists: 0,
       everBuilt: ['escapeCapsule'],
     },

@@ -70,10 +70,58 @@ export function startLoop(): void {
 
 export type Panel = 'none' | 'research' | 'colonists' | 'history' | 'settings' | 'regions';
 export type ZoomLevel = 'orbit' | 'region' | 'base';
+/** Which dashboard floats over the planet. It follows the zoom level unless pinned. */
+export type Dash = 'planet' | 'region' | 'base';
+export type BuyAmount = number | 'max';
 
-export const ui = writable<{ panel: Panel; baseOpen: boolean; zoom: ZoomLevel; menuOpen: boolean }>({
+export interface Highlight {
+  uid?: number;
+  category?: string;
+  /** performance.now() when the highlight fades. */
+  until: number;
+}
+
+export interface UiState {
+  panel: Panel;
+  /** The floating dashboard is open. */
+  baseOpen: boolean;
+  zoom: ZoomLevel;
+  dash: Dash;
+  pinned: boolean;
+  /** Region nearest the middle of the screen (for the region dashboard). */
+  focusRegion: string | null;
+  menuOpen: boolean;
+  highlight: Highlight | null;
+  buyAmount: BuyAmount;
+  /** Briefly flash the station log (alert pointing at a pending message). */
+  logFlash: number;
+}
+
+export const ui = writable<UiState>({
   panel: 'none',
   baseOpen: true,
   zoom: 'orbit',
+  dash: 'base',
+  pinned: false,
+  focusRegion: null,
   menuOpen: false,
+  highlight: null,
+  buyAmount: 1,
+  logFlash: 0,
 });
+
+const ZOOM_DASH: Record<ZoomLevel, Dash> = { orbit: 'planet', region: 'region', base: 'base' };
+
+/** Called by the planet when the camera crosses a zoom level. */
+export function followZoom(zoom: ZoomLevel): void {
+  ui.update((u) => (u.pinned ? { ...u, zoom } : { ...u, zoom, dash: ZOOM_DASH[zoom], baseOpen: true }));
+}
+
+export function showDash(dash: Dash): void {
+  ui.update((u) => ({ ...u, dash, baseOpen: true, panel: 'none' }));
+}
+
+/** Flash buildings on the base dashboard for a few seconds (alerts use this). */
+export function highlight(target: { uid?: number; category?: string }): void {
+  ui.update((u) => ({ ...u, highlight: { ...target, until: performance.now() + 4000 } }));
+}

@@ -38,3 +38,16 @@ export function costText(cost: Partial<Record<ResourceId, number>>): string {
     .map(([id, n]) => (id === 'spool' ? `${n} Spool${n === 1 ? '' : 's'}` : `${amount(id, n)} ${RESOURCES[id].name}`))
     .join(', ');
 }
+
+/** "Not enough Regolith and Spools" – shown in red when you can't afford something. */
+export function notEnoughText(missing: ResourceId[]): string {
+  const names = missing.map((id) => (id === 'spool' ? 'Spools' : RESOURCES[id].name));
+  if (names.length === 0) return '';
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `Not enough ${list}`;
+}
+
+/** "+2 kg Regolith" style gain text for floating numbers. */
+export function gainText(id: ResourceId, n: number): string {
+  return `+${amount(id, n)} ${id === 'spool' ? 'Spool' : RESOURCES[id].name}`;
+}

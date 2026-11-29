@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import {
+  advance,
+  build,
+  buildMany,
+  click,
+  createInitialState,
+  currentBase,
+  getAlerts,
+  maxBuildable,
+  missingResources,
+  plotsFree,
+  repairBuilding,
+  tick,
+  upgradeBuilding,
+  type GameState,
+} from '../src/core';
+import { BALANCE, BUILDINGS } from '../src/data';
+import { notEnoughText } from '../src/ui/format';
+
+const NOW = 1_000_000;
+
+function withDome(): GameState {
+  const s = createInitialState(NOW);
+  const base = currentBase(s);
+  s.resources.spool = 20;
+  s.resources.regolith = 1000;
+  s.resources.water = 200;
+  s.resources.oxygen = 200;
+  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
+  build(s, base.id, 'pressureDome', NOW);
+  advance(s, BUILDINGS.pressureDome.printSeconds + 1, NOW);
+  expect(s.domeAt).not.toBeNull();
+  return s;
+}
+
+describe('not enough resources', () => {
+  it('names what is missing', () => {
+    const s = createInitialState(NOW);
+    expect(missingResources(s, { regolith: 25 })).toEqual(['regolith']);
+    expect(notEnoughText(['regolith', 'spool'])).toBe('Not enough Regolith and Spools');
+  });
+
+  it('Make Spool without Regolith does nothing', () => {
+    const s = createInitialState(NOW);
+    expect(click(s, 'makeSpool', NOW)).toBe(false);
+    expect(s.spoolJob).toBeNull();
+  });
+});
+
+describe('buy more', () => {
+  it('queues several prints, limited by plots and resources', () => {
+    const s = createInitialState(NOW);
+    s.resources.spool = 20;
+    s.resources.regolith = 1000;
+    const base = currentBase(s);
+    expect(maxBuildable(s, base, 'solarPanel')).toBe(14); // 14 free plots
+    expect(buildMany(s, base.id, 'solarPanel', 5, NOW)).toBe(5);
+    expect(s.resources.spool).toBe(15);
+    expect(buildMany(s, base.id, 'solarPanel', Infinity, NOW)).toBe(9);
+    expect(plotsFree(base)).toBe(0);
+  });
+
+  it('prints them one at a time', () => {
+    const s = createInitialState(NOW);
+    s.resources.spool = 3;
+    s.resources.regolith = 100;
+    const base = currentBase(s);
+    buildMany(s, base.id, 'solarPanel', 3, NOW);
+    advance(s, BUILDINGS.solarPanel.printSeconds + 0.5, NOW);
+    expect(base.buildings.filter((b) => b.type === 'solarPanel' && b.status === 'active')).toHaveLength(1);
+  });
+});
+
+describe('plots', () => {
+  it('Greenhouse takes 2 plots, so upgrading a Hydro Box needs a free plot', () => {
+    expect(BUILDINGS.greenhouse.plots).toBe(2);
+    const s = createInitialState(NOW);
+    const base = currentBase(s);
+    s.resources.spool = 50;
+    s.resources.regolith = 2000;
+    s.resources.water = 200;
+    s.resources.iron = 100;
+    s.stats.everBuilt.push('iceExtractor');
+    s.research.done.push('hydroponics2');
+    build(s, base.id, 'hydroBox', NOW);
+    advance(s, 20, NOW);
+    buildMany(s, base.id, 'solarPanel', Infinity, NOW); // fill the base
+    const hydro = base.buildings.find((b) => b.type === 'hydroBox')!;
+    expect(plotsFree(base)).toBe(0);
+    expect(upgradeBuilding(s, hydro.uid, NOW)).toBe(false);
+    base.buildings.pop(); // free one plot
+    expect(upgradeBuilding(s, hydro.uid, NOW)).toBe(true);
+  });
+});
+
+describe('events wait for the first Pressure Dome', () => {
+  it('no accidents or station messages before the dome, even after an hour', () => {
+    const s = createInitialState(NOW);
+    s.resources.oxygen = 1e6;
+    s.resources.water = 1e6;
+    s.resources.food = 1e6;
+    advance(s, 60 * 60, NOW);
+    expect(s.log).toHaveLength(0);
+    expect(s.firedAccidents).toHaveLength(0);
+  });
+
+  it('an overdue accident waits until a minute after the dome', () => {
+    const s = withDome();
+    // Pretend the dome took 10 minutes: Dust Gust (8 min) is overdue.
+    s.simSeconds = 600;
+    s.domeAt = 600;
+    s.firedAccidents = [];
+    advance(s, BALANCE.eventsAfterDomeSeconds - 15, NOW);
+    expect(s.firedAccidents).not.toContain('dustGust');
+    advance(s, 20, NOW);
+    expect(s.firedAccidents).toContain('dustGust');
+  });
+});
+
+describe('Equipment Fault', () => {
+  it('stops a building until it is repaired for 1 Spool', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.stats.everBuilt.push('regolithScraper');
+    s.resources.spool = 10;
+    expect(build(s, base.id, 'regolithScraper', NOW)).toBe(true);
+    advance(s, 20, NOW);
+    s.simSeconds = Math.max(s.simSeconds, 10 * 60);
+    s.accidentSchedule.equipmentFault = s.simSeconds;
+    tick(s, 0.1, NOW);
+    const broken = base.buildings.find((b) => b.broken);
+    expect(broken).toBeDefined();
+    expect(getAlerts(s, null).some((a) => a.id === `broken-${broken!.uid}`)).toBe(true);
+    s.resources.spool = 0;
+    expect(repairBuilding(s, broken!.uid, NOW)).toBe(false);
+    s.resources.spool = 1;
+    expect(repairBuilding(s, broken!.uid, NOW)).toBe(true);
+    expect(broken!.broken).toBe(false);
+    expect(s.resources.spool).toBe(0);
+  });
+});
+
+describe('Micro Meteor', () => {
+  it('the first one always misses and leaves 40 kg Iron Ore', () => {
+    const s = withDome();
+    s.simSeconds = 40 * 60;
+    for (let i = 0; i < 200; i++) tick(s, 0.1, NOW);
+    expect(s.firedAccidents).toContain('microMeteor');
+    expect(s.resources.ironOre).toBe(40);
+    expect(currentBase(s).buildings.some((b) => b.type === 'solarPanel')).toBe(false);
+  });
+});
+
+describe('alerts point the way', () => {
+  it('warns before oxygen runs out and points at the oxygen buildings', () => {
+    const s = createInitialState(NOW);
+    s.resources.oxygen = 1;
+    const t = tick(s, 0.1, NOW);
+    const a = getAlerts(s, t).find((x) => x.id === 'life-oxygen');
+    expect(a?.level).toBe('warn');
+    expect(a?.target.category).toBe('oxygen');
+  });
+});
+
+describe('brownout morale', () => {
+  it('a grid flickering at an empty battery costs morale once, not every tick', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    // Lots of demand, nothing in the battery, at night.
+    s.stats.everBuilt.push('regolithScraper');
+    s.resources.spool = 20;
+    expect(buildMany(s, base.id, 'regolithScraper', 3, NOW)).toBe(3);
+    advance(s, 60, NOW);
+    s.domeAt = s.simSeconds - BALANCE.daylight.firstNightAfterDomeSeconds - 1; // night
+    const before = s.morale;
+    advance(s, 30, NOW);
+    expect(before - s.morale).toBeLessThanOrEqual(-BALANCE.morale.onBrownout + 0.01);
+  });
+});

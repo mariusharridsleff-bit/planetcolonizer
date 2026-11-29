@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ui, type Panel } from '../game.svelte';
+  import { showDash, ui, type Panel } from '../game.svelte';
 
   const items: { id: Panel; label: string }[] = [
     { id: 'none', label: 'Base' },
@@ -10,7 +10,8 @@
   ];
 
   function open(id: Panel) {
-    ui.update((u) => ({ ...u, panel: u.panel === id ? 'none' : id, baseOpen: id === 'none' ? true : u.baseOpen }));
+    if (id === 'none') return showDash('base');
+    ui.update((u) => ({ ...u, panel: u.panel === id ? 'none' : id }));
   }
 </script>
 

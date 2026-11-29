@@ -1,0 +1,328 @@
+/**
+ * Headless balance simulator: a scripted "good, active player" plays the first hour
+ * using only the public engine (src/core), and we record when each milestone happens.
+ * Compare the result with the targets in "Planetcolonizer – Den første timen", chapter 10.
+ *
+ * Run it with `npm run sim` (writes docs/SIM_REPORT.md) or through `npm test`.
+ */
+import { BUILDINGS, LOG_MESSAGES, REGIONS, SPOOL_MAKER, TECHS, UPGRADES, type BuildingId, type TechId, type UpgradeId } from '../data';
+import {
+  answerLog,
+  buildBlocker,
+  buyUpgrade,
+  click,
+  createInitialState,
+  foundBase,
+  idleColonists,
+  isClickUnlocked,
+  isTechAvailable,
+  isUpgradeUnlocked,
+  launchRover,
+  canAfford,
+  canFoundBase,
+  canLaunchRover,
+  build,
+  repairBuilding,
+  setWorkers,
+  toggleBuilding,
+  startResearch,
+  tick,
+  upgradeBuilding,
+  upgradeCost,
+  upgradeExtraPlots,
+  plotsFree,
+  type GameState,
+  type Telemetry,
+} from '../core';
+
+export interface SimOptions {
+  /** Clicks per second while the player has nothing better to do (the plan assumes 3–4). */
+  clicksPerSecond?: number;
+  minutes?: number;
+  seed?: number;
+}
+
+export interface Milestone {
+  id: string;
+  label: string;
+  /** Target minute from the plan, if it gives one. */
+  target?: number;
+  /** Run seconds when it happened, or null if it never did. */
+  at: number | null;
+}
+
+export interface SimResult {
+  milestones: Milestone[];
+  final: {
+    colonists: number;
+    peakColonists: number;
+    died: number;
+    bases: number;
+    achievements: number;
+    researchDone: TechId[];
+    brownoutSeconds: number;
+    minOxygen: number;
+    clicks: number;
+    morale: number;
+    plots: string[];
+  };
+  /** One row per 5 minutes. */
+  timeline: { minute: number; colonists: number; oxygen: number; water: number; food: number; regolith: number; spool: number; iron: number; morale: number }[];
+}
+
+const MILESTONES: { id: string; label: string; target?: number; test: (s: GameState) => boolean }[] = [
+  { id: 'firstBreath', label: 'First Breath (10 kg O₂ made)', target: 2, test: (s) => s.achievements.includes('firstBreath') },
+  { id: 'solar', label: 'First Solar Panel', target: 3, test: (s) => s.stats.everBuilt.includes('solarPanel') },
+  { id: 'scraper', label: 'Regolith Scraper', target: 3, test: (s) => s.stats.everBuilt.includes('regolithScraper') },
+  { id: 'ice', label: 'Ice Extractor', target: 6, test: (s) => s.stats.everBuilt.includes('iceExtractor') },
+  { id: 'o2', label: 'O₂ Generator', target: 6, test: (s) => s.stats.everBuilt.includes('o2Generator') },
+  { id: 'hydro', label: 'Hydro Box', target: 10, test: (s) => s.stats.everBuilt.includes('hydroBox') },
+  { id: 'dome', label: 'Pressure Dome (phase 2)', target: 15, test: (s) => s.domeAt !== null },
+  { id: 'firstColonist', label: 'First colonist (Not Alone)', target: 15, test: (s) => s.stats.colonistsArrived > 0 },
+  { id: 'lab', label: 'Research Lab', target: 17, test: (s) => s.stats.everBuilt.includes('researchLab') },
+  { id: 'rover', label: 'Rover Navigation researched', target: 20, test: (s) => s.research.done.includes('roverNavigation') },
+  { id: 'explored', label: 'Rover finds a second region', target: 24, test: (s) => s.exploredRegions.length >= 2 },
+  { id: 'beta', label: 'Base Beta founded (Two Bases)', target: 30, test: (s) => s.bases.length >= 2 },
+  { id: 'storm', label: 'Solar Storm survived', target: 31, test: (s) => s.stats.stormsSurvived > 0 },
+  { id: 'iron', label: 'First iron (Iron Age)', target: 33, test: (s) => (s.stats.produced.iron ?? 0) > 0 },
+  { id: 'tools', label: 'First Iron Tools', target: 38, test: (s) => (s.stats.produced.ironTools ?? 0) > 0 },
+  { id: 'ten', label: '10 colonists (Ten Strong)', target: 40, test: (s) => s.colonists >= 10 },
+  { id: 'gamma', label: 'Base Gamma founded', target: 45, test: (s) => s.bases.length >= 3 },
+  { id: 'greenhouse', label: 'First Greenhouse', target: 45, test: (s) => s.stats.everBuilt.includes('greenhouse') },
+  { id: 'twenty', label: '20 colonists', target: 60, test: (s) => s.colonists >= 20 },
+  { id: 'steel', label: 'Steel Metallurgy started', target: 60, test: (s) => s.research.active === 'steelMetallurgy' || s.research.done.includes('steelMetallurgy') },
+];
+
+/** Build orders per base role, roughly as in chapter 11 of the plan. */
+const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank'];
+const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank'];
+const FOOD_PLAN: BuildingId[] = ['solarPanel', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank'];
+const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
+const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'autoSpooler'];
+/** Who gets idle colonists first. */
+const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
+/** Preferred answer per log message (index into its choices). */
+const LOG_ANSWER: Record<string, number> = {};
+for (const m of LOG_MESSAGES) if (m.choices) LOG_ANSWER[m.id] = 0;
+
+/** Alpha is the start base, Beta the iron base, Gamma (and later) food and housing. */
+function planFor(_state: GameState, baseIndex: number): BuildingId[] {
+  return baseIndex === 0 ? ALPHA_PLAN : baseIndex === 1 ? IRON_PLAN : FOOD_PLAN;
+}
+
+/** The next item in a base's build order that is not built yet (counting duplicates). */
+function nextInPlan(state: GameState, baseIndex: number): BuildingId | null {
+  const base = state.bases[baseIndex]!;
+  const have = new Map<BuildingId, number>();
+  for (const b of base.buildings) {
+    // Upgraded buildings still count as their plan entry.
+    const t = b.type === 'greenhouse' ? 'hydroBox' : b.type === 'habitatModule' ? 'bunkPod' : b.type;
+    have.set(t, (have.get(t) ?? 0) + 1);
+  }
+  const seen = new Map<BuildingId, number>();
+  for (const id of planFor(state, baseIndex)) {
+    seen.set(id, (seen.get(id) ?? 0) + 1);
+    if ((have.get(id) ?? 0) < seen.get(id)!) return id;
+  }
+  return null;
+}
+
+/**
+ * What an attentive player does with the On/Off switches: research only while the grid
+ * can carry it, and no oxygen production that drinks the last water.
+ */
+function manageGrid(state: GameState, t: Telemetry | null, now: number) {
+  for (const base of state.bases) {
+    const p = t?.power[base.id];
+    for (const b of base.buildings) {
+      if (b.status !== 'active') continue;
+      if (b.type === 'researchLab') {
+        const tight = !!p && (p.brownout || (!t?.day && p.batteryKj < p.batteryCapKj * 0.5 && p.generationKw < p.demandKw));
+        if (tight === b.enabled) toggleBuilding(state, b.uid, now);
+      }
+      // Tools for everyone at work, then save the iron for Greenhouses and Habitat Modules.
+      if (b.type === 'workshop') {
+        const want = state.resources.ironTools < state.colonists + 2;
+        if (want !== b.enabled) toggleBuilding(state, b.uid, now);
+      }
+      if (b.type === 'o2Generator') {
+        const want = state.resources.oxygen < 60 || (state.resources.water > 30 && state.resources.oxygen < 150);
+        if (want !== b.enabled) toggleBuilding(state, b.uid, now);
+      }
+    }
+  }
+}
+
+function lifeLow(state: GameState, t: Telemetry | null): boolean {
+  return state.resources.oxygen < 12 && (t?.rates.oxygen ?? -1) < 0;
+}
+
+/** One decision of the scripted player. Returns true if it used its click. */
+function decide(state: GameState, t: Telemetry | null, now: number): boolean {
+  // Answer the stations right away.
+  for (const msg of state.log) {
+    if (msg.deadline !== null && msg.answered === null && !msg.expired) answerLog(state, msg.id, LOG_ANSWER[msg.id] ?? 0, now);
+  }
+  // Repair faults.
+  for (const base of state.bases) for (const b of base.buildings) if (b.broken) repairBuilding(state, b.uid, now);
+  manageGrid(state, t, now);
+
+  // Breathe.
+  if (lifeLow(state, t) && isClickUnlocked(state, 'electrolyze')) {
+    if (state.resources.water >= 1) return click(state, 'electrolyze', now);
+    if (state.resources.ice >= 1) return click(state, 'meltIce', now);
+    if (isClickUnlocked(state, 'digIce')) return click(state, 'digIce', now);
+  }
+
+  for (const id of UPGRADE_ORDER) {
+    if (!state.upgrades.includes(id) && isUpgradeUnlocked(state, id) && canAfford(state, UPGRADES[id].cost)) buyUpgrade(state, id, now);
+  }
+
+  // Build: the first base's plan has priority until the dome stands.
+  state.bases.forEach((base, i) => {
+    const next = nextInPlan(state, i);
+    if (next && buildBlocker(state, base, next) === null) build(state, base.id, next, now);
+  });
+  // In-place upgrades once researched.
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      const to = BUILDINGS[b.type].upgradesTo;
+      if (!to || b.status !== 'active') continue;
+      if (canAfford(state, upgradeCost(b.type, to)) && plotsFree(base) >= upgradeExtraPlots(b.type, to)) upgradeBuilding(state, b.uid, now);
+    }
+  }
+
+  // Research.
+  if (!state.research.active) {
+    const tech = RESEARCH_ORDER.find((id) => isTechAvailable(state, id));
+    if (tech) startResearch(state, tech, now);
+  }
+
+  // Explore: iron first, then ice.
+  if (!state.rover.targetRegion) {
+    const wanted = REGIONS.filter((r) => !state.exploredRegions.includes(r.id)).sort(
+      (a, b) => Number(b.tags.includes('ironRich')) - Number(a.tags.includes('ironRich')) || Number(b.tags.includes('iceRich')) - Number(a.tags.includes('iceRich')),
+    );
+    const target = wanted.find((r) => canLaunchRover(state, r.id));
+    if (target && (state.exploredRegions.length < 3)) launchRover(state, target.id, now);
+  }
+  // Found bases: an iron base first, then a food base, at most three in the first hour.
+  if (state.bases.length < 3) {
+    const free = REGIONS.filter((r) => state.exploredRegions.includes(r.id) && !state.bases.some((b) => b.regionId === r.id));
+    const iron = free.find((r) => r.tags.includes('ironRich'));
+    const food = free.find((r) => r.tags.includes('iceRich')) ?? free.find((r) => !r.tags.includes('dusty')) ?? free[0];
+    const pick = state.bases.length === 1 ? iron : food;
+    if (pick && canFoundBase(state, pick.id)) foundBase(state, pick.id, now);
+  }
+
+  // Put idle colonists to work.
+  for (const type of JOB_PRIORITY) {
+    for (const base of state.bases) {
+      for (const b of base.buildings) {
+        if (b.type !== type || b.status !== 'active') continue;
+        while (idleColonists(state) > 0 && b.workers < BUILDINGS[b.type].workerSlots) {
+          if (!setWorkers(state, b.uid, b.workers + 1, now)) break;
+        }
+      }
+    }
+  }
+
+  // Use the click.
+  if (state.spoolJob === null && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < 20) {
+    return click(state, 'makeSpool', now);
+  }
+  if (state.resources.water < 25 && state.resources.ice >= 1) return click(state, 'meltIce', now);
+  if (state.resources.water < 25 && isClickUnlocked(state, 'digIce') && state.resources.ice < 10) return click(state, 'digIce', now);
+  return click(state, 'mineRegolith', now);
+}
+
+export function simulateFirstHour(opts: SimOptions = {}): SimResult {
+  const cps = opts.clicksPerSecond ?? 3;
+  const minutes = opts.minutes ?? 60;
+  const start = 1_700_000_000_000;
+  const state = createInitialState(start);
+  state.rng = opts.seed ?? 12345;
+
+  const dt = 0.1;
+  const clickEvery = 1 / cps;
+  let clickTimer = 0;
+  let t: Telemetry | null = null;
+  const milestones: Milestone[] = MILESTONES.map((m) => ({ id: m.id, label: m.label, target: m.target, at: null }));
+  const timeline: SimResult['timeline'] = [];
+  let brownoutSeconds = 0;
+  let minOxygen = state.resources.oxygen;
+
+  const steps = Math.round((minutes * 60) / dt);
+  for (let i = 1; i <= steps; i++) {
+    const now = start + state.simSeconds * 1000;
+    clickTimer += dt;
+    while (clickTimer >= clickEvery) {
+      clickTimer -= clickEvery;
+      decide(state, t, now);
+    }
+    t = tick(state, dt, start + (state.simSeconds + dt) * 1000);
+    if (Object.values(t.power).some((p) => p.brownout)) brownoutSeconds += dt;
+    minOxygen = Math.min(minOxygen, state.resources.oxygen);
+    for (let k = 0; k < MILESTONES.length; k++) {
+      if (milestones[k]!.at === null && MILESTONES[k]!.test(state)) milestones[k]!.at = state.simSeconds;
+    }
+    if (i % Math.round(300 / dt) === 0) {
+      const r = state.resources;
+      timeline.push({ minute: Math.round(state.simSeconds / 60), colonists: state.colonists, oxygen: r.oxygen, water: r.water, food: r.food, regolith: r.regolith, spool: r.spool, iron: r.iron, morale: state.morale });
+    }
+  }
+
+  return {
+    milestones,
+    timeline,
+    final: {
+      colonists: state.colonists,
+      peakColonists: state.stats.peakColonists,
+      died: state.stats.colonistsDied,
+      bases: state.bases.length,
+      achievements: state.achievements.length,
+      researchDone: [...state.research.done],
+      brownoutSeconds,
+      minOxygen,
+      clicks: state.stats.clicks,
+      morale: state.morale,
+      plots: state.bases.map((b) => `${b.name}: ${b.buildings.map((x) => BUILDINGS[x.type].name).join(', ')}`),
+    },
+  };
+}
+
+const n0 = (n: number) => Math.max(0, Math.round(n)).toString();
+
+function mmss(seconds: number | null): string {
+  if (seconds === null) return 'never';
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Markdown report (Norwegian headings, English game names) for docs/SIM_REPORT.md. */
+export function formatReport(r: SimResult, opts: SimOptions = {}): string {
+  const lines: string[] = [];
+  lines.push('# Balanseringssimulator – den første timen', '');
+  lines.push(`Skriptet spiller: aktiv spiller med ${opts.clicksPerSecond ?? 3} klikk/s, svarer straks på loggen, bygger etter planen i kap. 11, forsker i rekkefølgen ${RESEARCH_ORDER.map((id) => TECHS[id].name).join(' → ')}.`);
+  lines.push('Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.', '');
+  lines.push('| Milepæl | Mål | Simulert | Avvik |', '|---|---|---|---|');
+  for (const m of r.milestones) {
+    const diff = m.at !== null && m.target !== undefined ? Math.round(m.at / 60 - m.target) : null;
+    const flag = m.at === null ? '❌' : diff !== null && Math.abs(diff) > 5 ? '⚠️' : '✅';
+    lines.push(`| ${m.label} | ${m.target !== undefined ? `~${m.target} min` : ''} | ${mmss(m.at)} | ${flag} ${diff === null ? '' : `${diff > 0 ? '+' : ''}${diff} min`} |`);
+  }
+  const f = r.final;
+  lines.push('', '## Etter timen', '');
+  lines.push(`- Kolonister: ${f.colonists} (topp ${f.peakColonists}), døde: ${f.died}`);
+  lines.push(`- Baser: ${f.bases}, achievements: ${f.achievements}, trivsel: ${Math.round(f.morale)} %`);
+  lines.push(`- Forskning ferdig: ${f.researchDone.map((id) => TECHS[id].name).join(', ') || 'ingen'}`);
+  lines.push(`- Sekunder med brownout: ${Math.round(f.brownoutSeconds)}, laveste oksygen: ${f.minOxygen.toFixed(1)} kg, klikk: ${f.clicks}`);
+  lines.push('', '## Basene', '');
+  for (const p of f.plots) lines.push(`- ${p}`);
+  lines.push('', '## Hvert 5. minutt', '', '| Min | Kolonister | O₂ kg | Vann L | Mat kg | Regolith kg | Spools | Iron kg | Trivsel |', '|---|---|---|---|---|---|---|---|---|');
+  for (const row of r.timeline) {
+    lines.push(`| ${row.minute} | ${row.colonists} | ${n0(row.oxygen)} | ${n0(row.water)} | ${n0(row.food)} | ${n0(row.regolith)} | ${n0(row.spool)} | ${n0(row.iron)} | ${Math.round(row.morale)} % |`);
+  }
+  return lines.join('\n') + '\n';
+}
+

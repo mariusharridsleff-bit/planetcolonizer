@@ -8,6 +8,40 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Økt 2: fikser, kjøp flere, varsler, dashbord, ulykker og simulator
+
+### Hva som er gjort
+- **«Not enough …» i rødt:** klikk, oppgraderinger, byggmenyen, Repair, Rover og New Base Kit sier nå hva du mangler («Not enough Regolith and Spools»). Knappen rister og gir en lav lyd når du trykker uten å ha råd.
+- **Plasser:** Greenhouse tar 2 plasser. Oppgradering fra Hydro Box krever derfor én ledig plass, og knappen sier ifra. Launch Pad (8 plasser) kommer med bygget i en senere fase.
+- **Kjøp flere:** byggmenyen har ×1, ×5, ×10, ×25, ×100, ×500 og Max. Utskriftene legges i kø, og printeren tar én om gangen. Er det ikke plass, står det «Room for only N on this base».
+- **Ulykker:** Equipment Fault (tilfeldig, stopper ett bygg til du trykker Repair for 1 Spool) og Micro Meteor (første treffer alltid bakken og gir 40 kg Iron Ore, senere kan den ødelegge et Solar Panel) virker nå.
+- **Ingenting før første Pressure Dome:** verken ulykker eller meldinger fra romstasjonene (som Hab-3 som ba om vann) kommer før ett minutt etter at domen er ferdig. Hendelser som skulle kommet tidligere, kommer da.
+- **Varsler som peker vei:** en stripe øverst over planeten viser for eksempel strømbrudd, ødelagte bygg, at oksygenet går tomt om 1:30, ubesvarte meldinger, ingen ledige senger, ledige kolonister og ledig forskningslab. Klikker du, kommer du til riktig base og bygget blinker.
+- **Dashbord etter zoom:** zoomer du ut, vises Planet-oversikten. Ved regionnivå vises regionen midt på skjermen, og ved basenivå base-dashbordet. Fanene Planet, Region og Base kan også velges selv, og Pin holder dashbordet fast mens du flyr rundt.
+- **Klikkfølelse:** tall spretter opp der du klikker («+2 kg Regolith»), knappen pulserer, og korte lyder er laget i nettleseren uten lydfiler. Lyd kan slås av i Settings.
+- **Balanseringssimulator:** `npm run sim` lar en skriptet, aktiv spiller (3 klikk/s) spille den første timen og skriver `docs/SIM_REPORT.md` med milepæler mot målene i planen.
+- **Bug funnet og fikset:** ved tomt batteri blinket strømmen av og på, og hvert blink kostet −5 trivsel. Nå gir ett strømbrudd én straff.
+- **Bug funnet og fikset:** ulykker uten varighet (Micro Meteor) ble fjernet før de traff.
+
+### QA-resultater
+- Typesjekk: 0 feil, 0 advarsler.
+- Tester: 29 av 29 bestått (15 nye: mangler-tekst, kjøp flere, plasser, ulykker etter dome, Equipment Fault og Repair, Micro Meteor, varsler, brownout-trivsel, simulator).
+- Bygg: OK, 187 kB gzip.
+- Nettlesertest: «Not enough Regolith» vises på Make Spool, ×5 viser «Not enough Spools and Regolith», Max viser «Solar Panel ×3», zoom ut gir Planet-dashbordet, zoom inn gir Base. Ingen feil i konsollen.
+
+### Hva simulatoren fant (`docs/SIM_REPORT.md`)
+- Fase 1 går fint: Pressure Dome etter 10:20 (mål ~15), første kolonist 12:00.
+- En flink spiller er for rask i midtspillet: Base Beta etter 18 min (mål ~30), jern etter 22 (mål ~33). Steel Metallurgy starter etter 32 min (mål ~60).
+- 20 kolonister nås ikke. Skriptet ender på 14–16. Begrensningen er senger og mat, ikke dødsfall (0 døde).
+- **Composite Spools er flaskehalsen** fra ca. 10 min: Regolith ligger på fullt lager hele tiden, mens Spool Maker lager 7,5 i minuttet.
+- **Strømmen går tom hver natt** på alle basene (ca. 20 min brownout i løpet av timen), så trivselen synker mot 15–25 %.
+
+### Trenger Marius
+- Si om du vil at jeg justerer balansen ut fra simulatoren: raskere Spool Maker eller en andre, og mindre straff for strømbrudd eller større Battery Bank. Tallene i planen er ikke endret.
+- Med Greenhouse på 2 plasser kan ikke Hydro Box på Alpha oppgraderes, fordi Alpha er full (16/16) i planen. Er det greit at Greenhouse bare står på nye baser?
+
+---
+
 ## 2026-11-29 – Flyttet til laptopen, deploy forberedt
 
 ### Hva som er gjort

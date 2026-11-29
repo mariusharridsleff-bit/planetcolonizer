@@ -4,6 +4,8 @@ import type { BuildingDef, BuildingId } from './types';
  * Source: "Planetcolonizer – Den første timen", chapter 4.
  * Production numbers are per second at 100 % efficiency (one worker, or the Commander).
  * printSeconds are first guesses inside the 10–30 s range from the plan.
+ * Plots per building type (Marius, 29.11): food T2 (Greenhouse) 2, Launch Pad 8 (later phase),
+ * the rest as in the plan. Upgrading Hydro Box -> Greenhouse needs one extra free plot.
  */
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   escapeCapsule: {
@@ -90,7 +92,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: 'Turns 5 kg iron into Iron Tools every 12 s. Factory T1.',
   },
   greenhouse: {
-    id: 'greenhouse', name: 'Greenhouse', category: 'food', plots: 1,
+    id: 'greenhouse', name: 'Greenhouse', category: 'food', plots: 2,
     cost: { spool: 5, iron: 20, water: 40 }, powerKw: -2, inputs: { water: 0.06 }, outputs: { food: 0.06 },
     workerSlots: 2, printSeconds: 20, unlock: { kind: 'research', tech: 'hydroponics2' },
     description: 'Upgrade of Hydro Box. Food T2.',

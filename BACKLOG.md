@@ -3,20 +3,20 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
-- [ ] _(tom)_
+- [ ] SENERE: system for brukerkontoer som lagrer fremgang (innlogging, lagring på serveren, spill på flere PC-er, glemt passord med tilbakestilling på e-post). Ikke nødvendig nå. (Marius 29.11)
 
 ## 🧩 Mangler (planlagt i design, ikke bygget ennå)
 
 ### Fase 1–2 (den første timen)
-- [ ] Equipment Fault og Micro Meteor: ligger i `src/data/accidents.ts`, mangler i motoren (`events.ts`).
-- [ ] Varsler som peker vei («⚠ Power deficit» tar deg til riktig dashbord og bygg).
-- [ ] Kjøp flere: ×1, ×10, ×100 og maks.
-- [ ] Dashbord som åpnes av zoomnivået (bane → terraforming, region → utvinning, base → base). Zoomnivået registreres allerede.
-- [ ] Feste et dashbord så det blir stående mens du flyr rundt.
+- [x] Equipment Fault (med Repair-knapp) og Micro Meteor i motoren (29.11).
+- [x] Varsler som peker vei: klikk på et varsel tar deg til riktig base og blinker bygget (29.11).
+- [x] Kjøp flere: ×1, ×5, ×10, ×25, ×100, ×500 og Max i byggmenyen (29.11).
+- [x] Dashbord som følger zoomnivået: Planet (bane), Region og Base (29.11). Terraforming kommer inn i Planet-dashbordet i fase 5.
+- [x] Feste et dashbord (Pin) så det blir stående mens du flyr rundt (29.11).
 - [ ] Ulykker som pulserende markører på planeten (klikk flyr kameraet dit).
 - [ ] Baseikoner med nøkkeltall på planeten.
-- [ ] Balanseringssimulator som spiller gjennom den første timen automatisk (headless, bruker `src/core`).
-- [ ] Klikkfølelse: animasjon, lyd og små tall som spretter.
+- [x] Balanseringssimulator for den første timen: `npm run sim`, rapport i `docs/SIM_REPORT.md` (29.11).
+- [x] Klikkfølelse: tall som spretter, puls, rist ved nei, lyd (kan slås av i Settings) (29.11). Grafikk/animasjon av selve byggene gjenstår.
 - [ ] Første inntrykk og kapittelscener (tekst og bilde) ved milepæler: første kolonist, første regn, første fugl.
 
 ### Globale dashbord (designdokumentet kap. 12)
@@ -45,7 +45,14 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
-- [ ] Avklar: Greenhouse og Habitat Module bruker 1 plass i byggtabellen, men 2 i tabellen over basene etter én time. Koden bruker 1.
-- [ ] Avklar: byggeplass-tallene i designdokumentet (fabrikk 4, gruve 2 … oppskytningsplass 12) summerer til 25 av 16 plasser. Tolket som plasser per byggtype.
+- [x] Hab-3-meldingen (30 L vann) kom før du hadde kolonister. Nå kommer verken ulykker eller stasjonsmeldinger før ett minutt etter første Pressure Dome (29.11).
+- [x] Ingen ulykker før første Pressure Dome er bygd (29.11).
+- [x] Rød «Not enough <material>» på klikk, oppgraderinger, byggmeny, Repair, Rover og New Base Kit (29.11).
+- [x] Plasser: Greenhouse 2 (29.11). Launch Pad 8 tas inn når bygget lages i en senere fase.
+- [x] Greenhouse tar 2 plasser. Oppgradering fra Hydro Box krever én ledig plass (29.11).
 - [ ] Designdokumentet sier publisering på GitHub Pages; den er nå VPS (planetcolonizer.com). Oppdater dokumentet.
-- [ ] JS-bunten er 677 kB (180 kB gzip), mest Three.js. Greit nå, men vurder å dele den opp senere.
+- [ ] Balanse (fra simulatoren): Composite Spools er flaskehalsen fra ca. 10 min. Regolith ligger fullt lager (1 000 kg) mens Spool Maker lager 7,5 i minuttet. Vurder raskere Spool Maker eller en andre.
+- [ ] Balanse (fra simulatoren): strømmen går tom hver natt på alle basene (ca. 20 min brownout i løpet av timen), så trivselen synker jevnt. Planen sier at dette er meningen i fase 2, men −5 per natt per base trekker trivselen ned mot 0. Vurder mindre straff eller større Battery Bank.
+- [ ] Balanse: med Greenhouse på 2 plasser kan ikke Hydro Box på Alpha oppgraderes (Alpha er full 16/16 etter planen). Greenhouse må stå på Gamma.
+- [x] Brownout blinket av og på ved tomt batteri og trakk −5 trivsel hvert blink. Fikset: én straff per brownout-episode (29.11).
+- [ ] JS-bunten er 698 kB (180 kB gzip), mest Three.js. Greit nå, men vurder å dele den opp senere.

@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { act, g, ui } from '../game.svelte';
+  import { act, g, ui, type BuyAmount } from '../game.svelte';
   import { BALANCE, BUILDINGS, REGIONS, RESOURCES, type BuildingId, type ResourceId } from '../../data';
   import {
-    build, buildBlocker, buildableTypes, canAfford, currentBase, efficiencyOf, idleColonists,
-    isBuildingUnlocked, isTechDone, overdrive, plotsUsed, setWorkers, toggleBuilding, travelTo,
-    upgradeBuilding, upgradeCost,
+    REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
+    isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, plotsFree, plotsUsed, repairBuilding,
+    roomFor, scaleCost, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraPlots,
   } from '../../core';
-  import { costText, num } from '../format';
+  import { costText, notEnoughText, num } from '../format';
+  import { eventPoint, floatText, sfx, shake } from '../feedback';
 
   let s = $derived(g.s);
   let base = $derived(currentBase(s));
@@ -15,8 +16,25 @@
   let types = $derived(buildableTypes(s));
   let power = $derived(g.t?.power[base.id]);
   let showBuild = $state(false);
+  let now = $state(performance.now());
+  let cardsEl: HTMLDivElement | undefined = $state();
 
-  const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', plots: 'No free plots', region: 'Wrong region', cost: 'Not enough resources' } as const;
+  const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', plots: 'No free plots', region: 'Wrong region' } as const;
+  const AMOUNTS: BuyAmount[] = [...BALANCE.buyAmounts, 'max'];
+
+  // Alerts flash the buildings they point at.
+  $effect(() => {
+    const h = $ui.highlight;
+    if (!h) return;
+    now = performance.now();
+    const t = setInterval(() => (now = performance.now()), 250);
+    setTimeout(() => cardsEl?.querySelector('.flash')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+    return () => clearInterval(t);
+  });
+  function flashing(uid: number, category: string): boolean {
+    const h = $ui.highlight;
+    return !!h && h.until > now && (h.uid === uid || h.category === category);
+  }
 
   /** One cell per plot, coloured by the building's category. */
   let cells = $derived.by(() => {
@@ -35,6 +53,59 @@
       .map(([id, n]) => `${num(n * eff, 2)}${RESOURCES[id].unit ? ' ' + RESOURCES[id].unit : ''} ${RESOURCES[id].name}`)
       .join(', ');
   }
+
+  /** What one press of a build option does with the chosen ×amount. */
+  function buyPlan(id: BuildingId) {
+    const def = BUILDINGS[id];
+    const blocker = buildBlocker(s, base, id);
+    if (blocker && blocker !== 'cost') return { n: 0, cost: def.cost, problem: BLOCKER_TEXT[blocker] };
+    const amount = $ui.buyAmount;
+    if (amount === 'max') {
+      const n = maxBuildable(s, base, id);
+      if (n > 0) return { n, cost: scaleCost(def.cost, n), problem: null };
+      return { n: 0, cost: def.cost, problem: notEnoughText(missingResources(s, def.cost)) };
+    }
+    const room = roomFor(s, base, id);
+    const cost = scaleCost(def.cost, amount);
+    if (room < amount) return { n: 0, cost, problem: `Room for only ${room} on this base` };
+    const missing = missingResources(s, cost);
+    return { n: missing.length ? 0 : amount, cost, problem: missing.length ? notEnoughText(missing) : null };
+  }
+
+  function fail(e: MouseEvent) {
+    shake(e.currentTarget as Element);
+    sfx.fail();
+  }
+
+  function onBuild(id: BuildingId, e: MouseEvent) {
+    const plan = buyPlan(id);
+    if (plan.n === 0) return fail(e);
+    const n = act((st) => buildMany(st, base.id, id, plan.n));
+    if (n === 0) return fail(e);
+    const p = eventPoint(e);
+    floatText(p.x, p.y, `Printing ${n > 1 ? n + '× ' : ''}${BUILDINGS[id].name}`);
+    sfx.build();
+  }
+
+  function upgradeProblem(type: BuildingId, to: BuildingId): string | null {
+    const missing = missingResources(s, upgradeCost(type, to));
+    if (missing.length) return notEnoughText(missing);
+    const extra = upgradeExtraPlots(type, to);
+    if (plotsFree(base) < extra) return `Needs ${extra} more free plot${extra === 1 ? '' : 's'}`;
+    return null;
+  }
+
+  function onUpgrade(uid: number, problem: string | null, e: MouseEvent) {
+    if (problem || !act((st) => upgradeBuilding(st, uid))) return fail(e);
+    sfx.build();
+  }
+
+  function onRepair(uid: number, e: MouseEvent) {
+    if (!act((st) => repairBuilding(st, uid))) return fail(e);
+    const p = eventPoint(e);
+    floatText(p.x, p.y, 'Repaired');
+    sfx.build();
+  }
 </script>
 
 <section class="dash">
@@ -51,7 +122,6 @@
         {/each}
       </div>
     {/if}
-    <button class="close" aria-label="Close" onclick={() => ui.update((u) => ({ ...u, baseOpen: false }))}>×</button>
   </header>
 
   <div class="plots" title={`${used} / ${BALANCE.plotsPerBase} plots used`}>
@@ -60,18 +130,19 @@
   </div>
 
   <div class="meta">
-    <span>Power {num(power?.generationKw ?? 0)} kW in / {num(power?.demandKw ?? 0)} kW out</span>
+    <span class:warn={power?.brownout}>Power {num(power?.generationKw ?? 0)} kW in / {num(power?.demandKw ?? 0)} kW out{power?.brownout ? ' · BROWNOUT' : ''}</span>
     {#if power?.batteryCapKj}<span>Battery {num(power.batteryKj)} / {num(power.batteryCapKj)} kJ</span>{/if}
     <span>Idle colonists: {idleColonists(s)}</span>
     {#if s.currentBaseId === base.id}<span class="cmd">★ Commander here (+1 worker everywhere)</span>{/if}
   </div>
 
-  <div class="buildings">
+  <div class="buildings" bind:this={cardsEl}>
     {#each base.buildings as b (b.uid)}
       {@const def = BUILDINGS[b.type]}
       {@const eff = efficiencyOf(b, 1, s.currentBaseId === base.id)}
       {@const up = def.upgradesTo}
-      <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)}>
+      <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)} class:broken={b.broken}
+        class:flash={flashing(b.uid, def.category)}>
         <div class="row">
           <strong>{def.name}</strong>
           <span class={`tag cat-${def.category}`}>{def.category}</span>
@@ -83,9 +154,15 @@
           {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
           {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
           {#if def.powerKw}<div class="io">{def.powerKw > 0 ? '+' : ''}{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>{/if}
-          {#if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}
+          {#if b.broken}<div class="status warn">⚠ Broken by an Equipment Fault</div>
+          {:else if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}
         {/if}
         <div class="controls">
+          {#if b.broken}
+            {@const missing = missingResources(s, REPAIR_COST)}
+            <button class="repair" onclick={(e) => onRepair(b.uid, e)}>Repair ({costText(REPAIR_COST)})</button>
+            {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
+          {/if}
           {#if def.workerSlots > 0}
             <span class="workers">
               <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers - 1))}>−</button>
@@ -103,8 +180,10 @@
             </button>
           {/if}
           {#if up && isBuildingUnlocked(s, up) && b.status === 'active'}
-            <button disabled={!canAfford(s, upgradeCost(b.type, up))} title={costText(upgradeCost(b.type, up))}
-              onclick={() => act((st) => upgradeBuilding(st, b.uid))}>Upgrade → {BUILDINGS[up].name}</button>
+            {@const problem = upgradeProblem(b.type, up)}
+            <button class:short={!!problem} onclick={(e) => onUpgrade(b.uid, problem, e)}>Upgrade → {BUILDINGS[up].name}</button>
+            <small class="cost">{costText(upgradeCost(b.type, up))}</small>
+            {#if problem}<span class="not-enough">{problem}</span>{/if}
           {/if}
         </div>
       </article>
@@ -114,15 +193,24 @@
   </div>
 
   {#if showBuild}
+    <div class="buyrow">
+      <span class="eyebrow">Buy</span>
+      {#each AMOUNTS as a}
+        <button class:active={$ui.buyAmount === a} onclick={() => ui.update((u) => ({ ...u, buyAmount: a }))}>
+          {a === 'max' ? 'Max' : `×${a}`}
+        </button>
+      {/each}
+      <span class="hint">Prints are queued. The printer makes one at a time.</span>
+    </div>
     <div class="buildmenu">
       {#each types as id}
         {@const def = BUILDINGS[id as BuildingId]}
-        {@const blocker = buildBlocker(s, base, id)}
-        <button class="option" disabled={blocker !== null} onclick={() => act((st) => build(st, base.id, id))}>
-          <span class="row"><strong>{def.name}</strong><span>{def.plots} plot{def.plots === 1 ? '' : 's'}</span></span>
+        {@const plan = buyPlan(id)}
+        <button class="option" class:short={plan.n === 0} onclick={(e) => onBuild(id, e)}>
+          <span class="row"><strong>{def.name}{plan.n > 1 ? ` ×${plan.n}` : ''}</strong><span>{def.plots} plot{def.plots === 1 ? '' : 's'}</span></span>
           <small>{def.description}</small>
-          <small class="cost">{costText(def.cost)}</small>
-          {#if blocker && blocker !== 'cost'}<small class="warn">{BLOCKER_TEXT[blocker]}</small>{/if}
+          <small class="cost">{costText(plan.cost)}</small>
+          {#if plan.problem}<small class="not-enough">{plan.problem}</small>{/if}
         </button>
       {/each}
     </div>
@@ -137,7 +225,6 @@
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
   .travel { display: flex; gap: 4px; flex-wrap: wrap; }
   .travel .active { border-color: var(--teal); color: var(--teal); }
-  .close { margin-left: auto; font-size: 18px; line-height: 1; }
   .plots { display: flex; gap: 3px; align-items: center; margin: 12px 0 8px; }
   .plot { width: 18px; height: 10px; border: 1px solid var(--line); background: transparent; }
   .plots-text { margin-left: 8px; font-size: 11px; color: var(--muted); }
@@ -157,6 +244,18 @@
   button { background: var(--btn); color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px; font: inherit; font-size: 12px; cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--teal); }
   button:disabled { opacity: 0.45; cursor: default; }
+  button.short { opacity: 0.7; }
+  button.short:hover { border-color: var(--red); }
+  .not-enough { color: var(--red); font-size: 11px; }
+  .card.broken { border-color: var(--red); }
+  .card.flash { animation: flash 1s ease-in-out 4; }
+  @keyframes flash { 50% { border-color: var(--gold); box-shadow: 0 0 14px rgba(242, 193, 78, 0.45); } }
+  .repair { border-color: var(--red); color: var(--red); }
+  .controls .cost { color: var(--gold); font-size: 11px; }
+  .buyrow { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .buyrow .eyebrow { margin-right: 4px; }
+  .buyrow .active { border-color: var(--teal); color: var(--teal); }
+  .buyrow .hint { margin-left: 8px; font-size: 11px; color: var(--muted); }
   .add { border-style: dashed; color: var(--teal); align-items: center; justify-content: center; min-height: 60px; font-size: 13px; }
   .buildmenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 10px; }
   .option { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; }

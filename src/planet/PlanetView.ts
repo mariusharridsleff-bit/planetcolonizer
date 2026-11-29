@@ -25,6 +25,15 @@ const RADIUS = 1;
 const ZOOM_MIN = 1.25;
 const ZOOM_MAX = 6;
 
+/** Inverse of latLonToVector: the latitude/longitude a direction points at. */
+export function vectorToLatLon(v: THREE.Vector3): { lat: number; lon: number } {
+  const n = v.clone().normalize();
+  const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(n.y, -1, 1)));
+  let lon = THREE.MathUtils.radToDeg(Math.atan2(n.z, -n.x)) - 180;
+  if (lon < -180) lon += 360;
+  return { lat, lon };
+}
+
 export function latLonToVector(lat: number, lon: number, r = RADIUS): THREE.Vector3 {
   const phi = THREE.MathUtils.degToRad(90 - lat);
   const theta = THREE.MathUtils.degToRad(lon + 180);
@@ -147,6 +156,11 @@ export class PlanetView {
       entry.label.remove();
       this.markerMeshes.delete(key);
     }
+  }
+
+  /** The point on the (slowly rotating) planet in the middle of the screen. */
+  getFocus(): { lat: number; lon: number } {
+    return vectorToLatLon(this.planet.worldToLocal(this.camera.position.clone()));
   }
 
   /** Smoothly fly the camera to look at a point on the surface. */

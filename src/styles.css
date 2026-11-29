@@ -27,3 +27,14 @@ body { overflow: hidden; }
 button:focus-visible { outline: 1px solid var(--teal); outline-offset: 1px; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+/* Click feel (src/ui/feedback.ts) */
+.float-num { position: fixed; z-index: 100; pointer-events: none; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; transform: translate(-50%, -50%); animation: float-up 0.9s ease-out forwards; text-shadow: 0 0 8px rgba(0, 0, 0, 0.8); }
+.float-gain { color: var(--teal); }
+.float-bad { color: var(--red); }
+@keyframes float-up { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -42px; } }
+.shake { animation: shake 0.3s ease-in-out; }
+@keyframes shake { 0%, 100% { translate: 0 0; } 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+.pulse { animation: pulse 0.18s ease-out; }
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgba(62, 230, 214, 0.55); } to { box-shadow: 0 0 0 6px rgba(62, 230, 214, 0); } }
+.not-enough { color: var(--red); font-size: 11px; }

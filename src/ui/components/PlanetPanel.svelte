@@ -1,30 +1,59 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { PlanetView, type PlanetMarker } from '../../planet/PlanetView';
-  import { act, g, ui } from '../game.svelte';
+  import { act, followZoom, g, showDash, ui } from '../game.svelte';
   import { REGIONS } from '../../data';
   import { travelTo } from '../../core';
   import { num } from '../format';
 
   let container: HTMLDivElement;
   let view: PlanetView | null = null;
+  /** Dashboards only start following the zoom once the player moves the camera themselves. */
+  let userMoved = false;
+  let focusTimer: ReturnType<typeof setInterval> | null = null;
+
+  function nearestRegion(lat: number, lon: number): string {
+    const rad = Math.PI / 180;
+    let best = REGIONS[0]!.id;
+    let bestCos = -2;
+    for (const r of REGIONS) {
+      const c = Math.sin(lat * rad) * Math.sin(r.lat * rad) + Math.cos(lat * rad) * Math.cos(r.lat * rad) * Math.cos((lon - r.lon) * rad);
+      if (c > bestCos) [bestCos, best] = [c, r.id];
+    }
+    return best;
+  }
 
   onMount(() => {
     view = new PlanetView(container, {
       onSelect: (m) => {
+        userMoved = true;
         if (m.kind === 'base') {
           act((s) => travelTo(s, m.id));
-          ui.update((u) => ({ ...u, baseOpen: true, panel: 'none' }));
+          showDash('base');
         } else {
-          ui.update((u) => ({ ...u, panel: 'regions' }));
+          ui.update((u) => ({ ...u, focusRegion: m.id }));
+          showDash('region');
         }
       },
-      onZoom: (zoom) => ui.update((u) => ({ ...u, zoom })),
+      onZoom: (zoom) => (userMoved ? followZoom(zoom) : ui.update((u) => ({ ...u, zoom }))),
     });
+    const markMoved = () => (userMoved = true);
+    container.addEventListener('wheel', markMoved, { passive: true });
+    container.addEventListener('pointerdown', markMoved);
+    // Keep track of which region is in the middle of the screen (for the region dashboard).
+    focusTimer = setInterval(() => {
+      if (!view) return;
+      const f = view.getFocus();
+      const id = nearestRegion(f.lat, f.lon);
+      if (id !== $ui.focusRegion && $ui.zoom !== 'base') ui.update((u) => ({ ...u, focusRegion: id }));
+    }, 400);
     const alpha = REGIONS.find((r) => r.id === g.s.bases[0]?.regionId);
     if (alpha) view.flyTo(alpha.lat, alpha.lon, 3.2);
   });
-  onDestroy(() => view?.dispose());
+  onDestroy(() => {
+    view?.dispose();
+    if (focusTimer) clearInterval(focusTimer);
+  });
 
   // Base markers show icons and numbers; you can read a base without travelling there.
   $effect(() => {

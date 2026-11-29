@@ -86,6 +86,53 @@ export function canAfford(state: GameState, cost: ResourceAmounts): boolean {
   return (Object.keys(cost) as ResourceId[]).every((id) => state.resources[id] >= (cost[id] ?? 0));
 }
 
+/** The resources you are short of for this cost (empty when you can afford it). */
+export function missingResources(state: GameState, cost: ResourceAmounts): ResourceId[] {
+  return (Object.keys(cost) as ResourceId[]).filter((id) => state.resources[id] < (cost[id] ?? 0));
+}
+
+export function scaleCost(cost: ResourceAmounts, times: number): ResourceAmounts {
+  const out: ResourceAmounts = {};
+  for (const id of Object.keys(cost) as ResourceId[]) out[id] = (cost[id] ?? 0) * times;
+  return out;
+}
+
+/** How many of this building fit on the base by plots and the unique rule (ignores cost). */
+export function roomFor(state: GameState, base: Base, type: BuildingId): number {
+  const def = BUILDINGS[type];
+  if (def.unique) return base.buildings.some((b) => b.type === type) ? 0 : def.plots <= plotsFree(base) ? 1 : 0;
+  if (def.plots === 0) return Number.POSITIVE_INFINITY;
+  return Math.floor(plotsFree(base) / def.plots);
+}
+
+/** How many you can afford right now (ignores plots). */
+export function affordableCount(state: GameState, cost: ResourceAmounts): number {
+  let n = Number.POSITIVE_INFINITY;
+  for (const id of Object.keys(cost) as ResourceId[]) {
+    const c = cost[id] ?? 0;
+    if (c > 0) n = Math.min(n, Math.floor(state.resources[id] / c));
+  }
+  return n;
+}
+
+/** The most of this building you could print right now (the "Max" choice). */
+export function maxBuildable(state: GameState, base: Base, type: BuildingId): number {
+  const blocker = buildBlocker(state, base, type);
+  if (blocker !== null && blocker !== 'cost') return 0;
+  const n = Math.min(roomFor(state, base, type), affordableCount(state, BUILDINGS[type].cost));
+  return Number.isFinite(n) ? n : 1;
+}
+
+/** Resources missing for a click action (e.g. Melt Ice without Ice), or empty if it can run. */
+export function clickShortage(state: GameState, inputs: ResourceAmounts): ResourceId[] {
+  return missingResources(state, inputs);
+}
+
+/** Free plots needed for an in-place upgrade (Greenhouse is bigger than Hydro Box). */
+export function upgradeExtraPlots(from: BuildingId, to: BuildingId): number {
+  return Math.max(0, BUILDINGS[to].plots - BUILDINGS[from].plots);
+}
+
 export function isTechDone(state: GameState, tech: TechId): boolean {
   return state.research.done.includes(tech);
 }

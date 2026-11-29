@@ -5,10 +5,10 @@
 
 export type AccidentEffect =
   | { kind: 'solarMultiplier'; value: number }
-  /** TODO: engine support. One building stops until repaired (1 Spool). */
+  /** One running building stops until the player repairs it. */
   | { kind: 'equipmentFault'; repairCost: { spool: number } }
-  /** TODO: engine support. Destroys one Solar Panel, or leaves 40 kg Iron Ore. */
-  | { kind: 'microMeteor'; ironOre: number };
+  /** Destroys one Solar Panel, or hits the ground and leaves Iron Ore. The first one always misses. */
+  | { kind: 'microMeteor'; ironOre: number; hitPanelChance: number };
 
 export interface AccidentDef {
   id: string;
@@ -18,10 +18,14 @@ export interface AccidentDef {
   /** Random events: earliest run time and minimum gap. */
   random?: { fromSeconds: number; minGapSeconds: number };
   warningSeconds: number;
+  /** How long the effect lasts. Instant events (0) stay in the log for `ACCIDENT_NOTICE_SECONDS`. */
   durationSeconds: number;
   effect: AccidentEffect;
   hint: string;
 }
+
+/** How long an instant accident (fault, meteor) stays visible in the station log. */
+export const ACCIDENT_NOTICE_SECONDS = 20;
 
 export const ACCIDENTS: AccidentDef[] = [
   {
@@ -42,7 +46,7 @@ export const ACCIDENTS: AccidentDef[] = [
   },
   {
     id: 'microMeteor', name: 'Micro Meteor', firstAtSeconds: 40 * 60, warningSeconds: 15, durationSeconds: 0,
-    effect: { kind: 'microMeteor', ironOre: 40 },
-    hint: 'A micro meteor is incoming.',
+    effect: { kind: 'microMeteor', ironOre: 40, hitPanelChance: 0.5 },
+    hint: 'A micro meteor is incoming. If it hits a Solar Panel, print a new one.',
   },
 ];

@@ -7,3 +7,5 @@ export { afkMultiplierFor, isAfk } from './systems/afk';
 export { efficiencyOf } from './systems/production';
 export type { PowerReport } from './systems/power';
 export type { Rates } from './systems/production';
+export * from './alerts';
+export { nextRandom } from './rng';

@@ -112,6 +112,10 @@ Loaded from Google Fonts in `index.html`.
 | **Plot strip** | 16 small boxes per base, filled with category colour. |
 | **Empty slot / add** | Dashed teal border ("+ Print a building"). |
 | **Warning** | `⚠` + short text in red; clicking it navigates to the cause. |
+| **Alert chip** | Strip at the top of the planet area (`AlertBar.svelte`). Red = danger (pulses), gold = needs an answer, dim = info. Clicking travels to the base and flashes the building (gold glow). |
+| **Not enough** | Red 11 px line under the cost: `Not enough Regolith and Spools`. Buttons stay clickable; a failed press shakes and plays a low buzz. |
+| **Dashboard tabs** | PLANET / REGION / BASE tabs above the floating dashboard, follow the zoom unless **Pin** is on. |
+| **Click feedback** | `+2 kg Regolith` floats up from the pointer in teal, button pulses teal. Sounds are synthesized in `src/ui/feedback.ts` and can be turned off in Settings. |
 | **Planet markers** | Small label with base name and key numbers; accidents pulse. |
 
 New components reuse these before inventing a look.

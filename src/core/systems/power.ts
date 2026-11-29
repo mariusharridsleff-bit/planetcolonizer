@@ -12,7 +12,7 @@ export interface PowerReport {
 }
 
 function isRunning(b: PlacedBuilding): boolean {
-  return b.status === 'active' && b.enabled;
+  return b.status === 'active' && b.enabled && !b.broken;
 }
 
 /**

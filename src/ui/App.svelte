@@ -4,7 +4,8 @@
   import PlanetPanel from './components/PlanetPanel.svelte';
   import ActionPanel from './components/ActionPanel.svelte';
   import LogPanel from './components/LogPanel.svelte';
-  import BaseDashboard from './components/BaseDashboard.svelte';
+  import DashboardFrame from './components/DashboardFrame.svelte';
+  import AlertBar from './components/AlertBar.svelte';
   import ResearchPanel from './panels/ResearchPanel.svelte';
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
@@ -18,12 +19,13 @@
     <SideMenu />
     <div class="center">
       <PlanetPanel />
+      <AlertBar />
       <div class="overlay">
         {#if $ui.panel === 'research'}<ResearchPanel />
         {:else if $ui.panel === 'regions'}<RegionsPanel />
         {:else if $ui.panel === 'history'}<HistoryPanel />
         {:else if $ui.panel === 'settings'}<SettingsPanel />
-        {:else if $ui.baseOpen}<BaseDashboard />
+        {:else if $ui.baseOpen}<DashboardFrame />
         {/if}
       </div>
     </div>

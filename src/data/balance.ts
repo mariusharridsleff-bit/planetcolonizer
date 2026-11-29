@@ -33,6 +33,8 @@ export const BALANCE = {
     freeBedsPerMinute: 0.5,
     onColonistDeath: -10,
     onBrownout: -5,
+    /** A brownout episode ends after the grid has been fine this long; morale is hit once per episode. */
+    brownoutClearSeconds: 10,
     onIgnoredMessage: -10,
   },
 
@@ -68,6 +70,12 @@ export const BALANCE = {
 
   logChoiceDeadlineSeconds: 120,
 
+  /**
+   * Nothing happens to you before the first Pressure Dome (Marius, 29.11): accidents and
+   * station messages wait until at least this long after the dome is done.
+   */
+  eventsAfterDomeSeconds: 60,
+
   research: { rpPerResearcher: 0.5 },
 
   rover: { tripSeconds: 90, cost: { spool: 6, regolith: 50 } },
@@ -77,6 +85,14 @@ export const BALANCE = {
   overdrive: { multiplier: 2, durationSeconds: 10, cooldownSeconds: 30 },
 
   achievementBonusEach: 0.01,
+
+  /** "Buy more" choices in the build menu (Marius, 29.11). Max is added by the UI. */
+  buyAmounts: [1, 5, 10, 25, 100, 500],
+
+  alerts: {
+    /** Warn when a life resource runs out within this many seconds. */
+    lifeWarningSeconds: 120,
+  },
 
   autosaveSeconds: 15,
 } as const;

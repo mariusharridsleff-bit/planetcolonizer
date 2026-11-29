@@ -9,12 +9,14 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "sim": "vitest run tests/sim.test.ts --mode sim"
   },
   "license": "UNLICENSED",
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^24.19.4",
     "@types/three": "^0.187.0",
     "svelte": "^5.59.2",
     "svelte-check": "^4.7.8",

@@ -14,6 +14,7 @@ npm run dev       # http://localhost:5173
 npm test          # engine tests (Vitest)
 npm run check     # type check (svelte-check)
 npm run build     # production build in dist/
+npm run sim       # balance simulator for the first hour -> docs/SIM_REPORT.md
 ```
 
 Every push to `main` runs check, tests and build in GitHub Actions (`.github/workflows/qa.yml`).

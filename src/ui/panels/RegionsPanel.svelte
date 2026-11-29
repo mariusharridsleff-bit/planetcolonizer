@@ -2,8 +2,8 @@
   import Modal from './Modal.svelte';
   import { act, g } from '../game.svelte';
   import { BALANCE, REGIONS } from '../../data';
-  import { canFoundBase, canLaunchRover, foundBase, isTechDone, launchRover } from '../../core';
-  import { costText } from '../format';
+  import { canFoundBase, canLaunchRover, foundBase, isTechDone, launchRover, missingResources } from '../../core';
+  import { costText, notEnoughText } from '../format';
 
   let s = $derived(g.s);
   let roverReady = $derived(isTechDone(s, 'roverNavigation'));
@@ -30,11 +30,15 @@
             {#if base}
               <span class="ok">{base.name}</span>
             {:else if explored}
+              {@const missing = missingResources(s, BALANCE.newBaseKit.cost)}
               <button disabled={!canFoundBase(s, r.id)} onclick={() => act((st) => foundBase(st, r.id))}>Found base</button>
+              {#if missing.length}<br /><small class="not-enough">{notEnoughText(missing)}</small>{/if}
             {:else}
+              {@const missing = missingResources(s, BALANCE.rover.cost)}
               <button disabled={!roverReady || !canLaunchRover(s, r.id)} onclick={() => act((st) => launchRover(st, r.id))}>
                 {roverReady ? 'Send Rover' : 'Needs Rover Navigation'}
               </button>
+              {#if roverReady && !s.rover.targetRegion && missing.length}<br /><small class="not-enough">{notEnoughText(missing)}</small>{/if}
             {/if}
           </td>
         </tr>
@@ -50,6 +54,7 @@
   td { padding: 6px 4px; border-bottom: 1px dashed var(--line); vertical-align: top; }
   .act { text-align: right; }
   .ok { color: var(--teal); }
+  .not-enough { color: var(--red); }
   button { background: var(--btn); color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--teal); }
   button:disabled { opacity: 0.45; cursor: default; }

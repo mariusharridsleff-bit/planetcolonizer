@@ -43,10 +43,17 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   let rp = 0;
 
   for (const base of state.bases) {
-    const wasBrownout = base.brownout;
     const report = updatePower(state, base, dt, solarMultiplier);
     power[base.id] = report;
-    if (report.brownout && !wasBrownout) state.morale = clampMorale(state.morale + BALANCE.morale.onBrownout);
+    // One morale hit per brownout episode, not one per flicker at the edge of an empty battery.
+    if (report.brownout) {
+      if (!base.brownoutEpisode) state.morale = clampMorale(state.morale + BALANCE.morale.onBrownout);
+      base.brownoutEpisode = true;
+      base.powerOkFor = 0;
+    } else if (base.brownoutEpisode) {
+      base.powerOkFor = (base.powerOkFor ?? 0) + dt;
+      if (base.powerOkFor >= BALANCE.morale.brownoutClearSeconds) base.brownoutEpisode = false;
+    }
     if (report.brownout && !day) state.daylight.nightClean = false;
     if (base.buildings.some((b) => b.type === 'escapeCapsule')) {
       updateSpoolMaker(state, dt, report.spoolMakerPowered, caps.spool);

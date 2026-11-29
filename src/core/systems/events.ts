@@ -1,6 +1,17 @@
-import { ACCIDENTS, BALANCE, LOG_MESSAGES, RESOURCE_IDS, type LogEffect, type LogMessageDef } from '../../data';
+import {
+  ACCIDENT_NOTICE_SECONDS,
+  ACCIDENTS,
+  BALANCE,
+  BUILDINGS,
+  LOG_MESSAGES,
+  RESOURCE_IDS,
+  type AccidentDef,
+  type LogEffect,
+  type LogMessageDef,
+} from '../../data';
 import { storageCap } from '../queries';
-import type { GameState } from '../state';
+import { nextRandom, pickRandom } from '../rng';
+import type { ActiveAccident, Base, GameState, PlacedBuilding } from '../state';
 import { clampMorale } from './life';
 
 export type GameEvent = 'domeBuilt';
@@ -49,9 +60,20 @@ export function applyLogEffects(state: GameState, effects: LogEffect[]): void {
   }
 }
 
+/**
+ * Events wait for the first Pressure Dome: before it you are alone and nobody asks anything
+ * of you. Returns the earliest run time an event planned for `seconds` may happen, or null.
+ */
+export function eventTime(state: GameState, seconds: number): number | null {
+  if (state.domeAt === null) return null;
+  return Math.max(seconds, state.domeAt + BALANCE.eventsAfterDomeSeconds);
+}
+
 export function updateLog(state: GameState, dt: number): void {
   for (const def of LOG_MESSAGES) {
-    if (def.trigger.kind === 'runTime' && !state.firedLog.includes(def.id) && state.simSeconds >= def.trigger.seconds) {
+    if (def.trigger.kind !== 'runTime' || state.firedLog.includes(def.id)) continue;
+    const at = eventTime(state, def.trigger.seconds);
+    if (at !== null && state.simSeconds >= at) {
       pushLog(state, def);
     }
   }
@@ -72,16 +94,85 @@ export function updateLog(state: GameState, dt: number): void {
 
 // ---------- Accidents ----------
 
-/** Returns the solar multiplier from active accidents (1 = normal). */
-export function updateAccidents(state: GameState, dt: number): number {
-  for (const def of ACCIDENTS) {
-    if (def.firstAtSeconds === null || state.firedAccidents.includes(def.id)) continue;
-    if (def.effect.kind !== 'solarMultiplier') continue; // TODO: equipmentFault and microMeteor
-    if (state.simSeconds >= def.firstAtSeconds - def.warningSeconds) {
-      state.firedAccidents.push(def.id);
-      state.accidents.push({ id: def.id, warning: def.warningSeconds, remaining: def.durationSeconds });
+/** Buildings an Equipment Fault can hit: running machines (not the capsule, not projects). */
+function faultCandidates(state: GameState): { base: Base; b: PlacedBuilding }[] {
+  const out: { base: Base; b: PlacedBuilding }[] = [];
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      const def = BUILDINGS[b.type];
+      if (b.status !== 'active' || b.broken || def.category === 'core' || def.category === 'project') continue;
+      if (def.powerKw < 0 || def.outputs || def.rpPerWorker) out.push({ base, b });
     }
   }
+  return out;
+}
+
+function startAccident(state: GameState, def: AccidentDef) {
+  state.accidents.push({ id: def.id, warning: def.warningSeconds, remaining: def.durationSeconds });
+}
+
+/** The instant part of an accident, applied once when the warning runs out. */
+function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
+  a.hit = true;
+  const effect = def.effect;
+  if (effect.kind === 'equipmentFault') {
+    const target = pickRandom(state, faultCandidates(state));
+    if (target) {
+      target.b.broken = true;
+      a.outcome = `${BUILDINGS[target.b.type].name} stopped at ${target.base.name}. Repair it (${effect.repairCost.spool} Spool).`;
+    } else {
+      a.outcome = 'A fault in the capsule wiring. Nothing important broke.';
+    }
+  } else if (effect.kind === 'microMeteor') {
+    // The first meteor of a run always misses (the first of each accident type is mild).
+    const first = state.stats.meteorsSeen === 0;
+    state.stats.meteorsSeen += 1;
+    const panels = state.bases.flatMap((base) =>
+      base.buildings.filter((b) => b.type === 'solarPanel' && b.status === 'active').map((b) => ({ base, b })),
+    );
+    const hitsPanel = !first && panels.length > 0 && nextRandom(state) < effect.hitPanelChance;
+    const target = hitsPanel ? pickRandom(state, panels) : undefined;
+    if (target) {
+      target.base.buildings = target.base.buildings.filter((b) => b.uid !== target.b.uid);
+      a.outcome = `It hit a Solar Panel at ${target.base.name}. Print a new one.`;
+    } else {
+      const before = state.resources.ironOre;
+      state.resources.ironOre = Math.min(storageCap(state, 'ironOre'), before + effect.ironOre);
+      a.outcome = `It hit the ground and left ${Math.round(state.resources.ironOre - before)} kg Iron Ore.`;
+    }
+  }
+  if (def.durationSeconds === 0) a.remaining = ACCIDENT_NOTICE_SECONDS;
+}
+
+/** Fixed accidents fire once at their time; random ones are rescheduled after each hit. */
+function scheduleAccidents(state: GameState) {
+  for (const def of ACCIDENTS) {
+    if (def.random) {
+      const r = def.random;
+      const from = eventTime(state, r.fromSeconds);
+      if (from === null || state.simSeconds < from) continue;
+      const at = state.accidentSchedule[def.id];
+      if (at === undefined) {
+        state.accidentSchedule[def.id] = from + nextRandom(state) * r.minGapSeconds;
+        continue;
+      }
+      if (state.simSeconds < at) continue;
+      state.accidentSchedule[def.id] = state.simSeconds + r.minGapSeconds * (1 + nextRandom(state));
+      if (!state.firedAccidents.includes(def.id)) state.firedAccidents.push(def.id);
+      startAccident(state, def);
+    } else if (def.firstAtSeconds !== null && !state.firedAccidents.includes(def.id)) {
+      const at = eventTime(state, def.firstAtSeconds - def.warningSeconds);
+      if (at !== null && state.simSeconds >= at) {
+        state.firedAccidents.push(def.id);
+        startAccident(state, def);
+      }
+    }
+  }
+}
+
+/** Returns the solar multiplier from active accidents (1 = normal). */
+export function updateAccidents(state: GameState, dt: number): number {
+  scheduleAccidents(state);
 
   let solar = 1;
   for (const a of state.accidents) {
@@ -89,12 +180,13 @@ export function updateAccidents(state: GameState, dt: number): number {
     if (!def) continue;
     if (a.warning > 0) {
       a.warning = Math.max(0, a.warning - dt);
-      continue;
+      if (a.warning > 0) continue;
     }
+    if (!a.hit) applyHit(state, a, def);
     if (def.effect.kind === 'solarMultiplier') solar = Math.min(solar, def.effect.value);
     a.remaining -= dt;
     if (a.remaining <= 0 && a.id === 'solarStorm') state.stats.stormsSurvived += 1;
   }
-  state.accidents = state.accidents.filter((a) => a.remaining > 0);
+  state.accidents = state.accidents.filter((a) => a.warning > 0 || a.remaining > 0);
   return solar;
 }
