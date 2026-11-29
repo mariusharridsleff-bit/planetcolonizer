@@ -1,0 +1,131 @@
+/**
+ * Content types. All game content (resources, buildings, research, events…) lives in
+ * plain data files in this folder, so balancing never requires touching engine code.
+ */
+
+export type ResourceId =
+  | 'oxygen'
+  | 'water'
+  | 'food'
+  | 'regolith'
+  | 'ice'
+  | 'spool'
+  | 'ironOre'
+  | 'iron'
+  | 'ironTools';
+
+export type ResourceAmounts = Partial<Record<ResourceId, number>>;
+
+export interface ResourceDef {
+  id: ResourceId;
+  name: string;
+  unit: 'kg' | 'L' | '';
+  /** Grouping for the UI. */
+  kind: 'life' | 'raw' | 'refined' | 'filament' | 'tool';
+  /** Base storage cap contributed by every base (Storage Depot adds more). */
+  baseCap: number;
+  /** Amount at the very start of a run. */
+  start: number;
+}
+
+/** Category decides brownout priority and which dashboards a building appears in. */
+export type BuildingCategory =
+  | 'core'
+  | 'power'
+  | 'mine'
+  | 'water'
+  | 'oxygen'
+  | 'food'
+  | 'housing'
+  | 'research'
+  | 'storage'
+  | 'factory'
+  | 'battery'
+  | 'project';
+
+export type UnlockCondition =
+  | { kind: 'start' }
+  | { kind: 'research'; tech: TechId }
+  | { kind: 'built'; building: BuildingId }
+  | { kind: 'never' };
+
+export interface BuildingDef {
+  id: BuildingId;
+  name: string;
+  category: BuildingCategory;
+  /** Plots used on a base (every base has 16). */
+  plots: number;
+  cost: ResourceAmounts;
+  /** Positive = produces power, negative = consumes power (kW). */
+  powerKw: number;
+  /** Power production only works in daylight (solar). */
+  solar?: boolean;
+  /** Per second at 100 % efficiency. */
+  inputs?: ResourceAmounts;
+  outputs?: ResourceAmounts;
+  beds?: number;
+  workerSlots: number;
+  /** RP per second per worker (Research Lab). */
+  rpPerWorker?: number;
+  /** kJ capacity (Battery Bank). */
+  batteryKj?: number;
+  /** Added to every storage cap on this base (Storage Depot). */
+  storageBonus?: number;
+  /** Seconds the 3D printer needs to print it. */
+  printSeconds: number;
+  unlock: UnlockCondition;
+  /** In-place upgrade target (e.g. Hydro Box -> Greenhouse). */
+  upgradesTo?: BuildingId;
+  /** Only buildable in regions with this tag (e.g. Ore Drill in iron-rich regions). */
+  requiresRegionTag?: RegionTag;
+  /** At most one per base. */
+  unique?: boolean;
+  description: string;
+}
+
+export type BuildingId =
+  | 'escapeCapsule'
+  | 'solarPanel'
+  | 'regolithScraper'
+  | 'iceExtractor'
+  | 'o2Generator'
+  | 'hydroBox'
+  | 'pressureDome'
+  | 'bunkPod'
+  | 'batteryBank'
+  | 'researchLab'
+  | 'storageDepot'
+  | 'oreDrill'
+  | 'smelter'
+  | 'workshop'
+  | 'greenhouse'
+  | 'habitatModule';
+
+export type TechId =
+  | 'roverNavigation'
+  | 'overdrive'
+  | 'smelting'
+  | 'toolMaking'
+  | 'hydroponics2'
+  | 'habitatModules'
+  | 'steelMetallurgy';
+
+export interface TechDef {
+  id: TechId;
+  name: string;
+  costRp: number;
+  requires: TechId[];
+  description: string;
+}
+
+export type RegionTag = 'ironRich' | 'iceRich' | 'flat' | 'dusty';
+
+export interface RegionDef {
+  id: string;
+  name: string;
+  /** Degrees, used to place the region on the 3D planet. */
+  lat: number;
+  lon: number;
+  tags: RegionTag[];
+  description: string;
+}

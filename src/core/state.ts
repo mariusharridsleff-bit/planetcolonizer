@@ -1,0 +1,203 @@
+import {
+  BALANCE,
+  RESOURCE_IDS,
+  RESOURCES,
+  START_REGION,
+  type AchievementId,
+  type BuildingId,
+  type ResourceId,
+  type TechId,
+  type UpgradeId,
+} from '../data';
+
+/** Bump when the save format changes, and add a step in save.ts `migrate`. */
+export const SAVE_VERSION = 1;
+
+export type Phase = 1 | 2;
+
+export interface PlacedBuilding {
+  uid: number;
+  type: BuildingId;
+  /** printing -> active; upgrading pauses it; off = switched off by the player or a brownout. */
+  status: 'printing' | 'active' | 'upgrading';
+  /** Seconds left of printing/upgrading. */
+  timer: number;
+  /** Player switch. */
+  enabled: boolean;
+  /** Set each tick by the power system. */
+  powered: boolean;
+  workers: number;
+  /** Overdrive boost seconds left, and cooldown. */
+  boost: number;
+  boostCooldown: number;
+  /** Upgrade target while status === 'upgrading'. */
+  upgradeTo?: BuildingId;
+}
+
+export interface Base {
+  id: string;
+  name: string;
+  regionId: string;
+  buildings: PlacedBuilding[];
+  /** Energy stored in this base's Battery Banks (kJ). */
+  batteryKj: number;
+  /** Brownout shutdown order (first = switched off LAST). */
+  powerPriority: string[];
+  /** Was this base in brownout last tick (for edge-triggered penalties). */
+  brownout: boolean;
+}
+
+export interface ActiveLogMessage {
+  id: string;
+  /** Run seconds when it arrived. */
+  arrivedAt: number;
+  /** Seconds left to answer, or null if no choice is needed. */
+  deadline: number | null;
+  answered: number | null;
+  expired: boolean;
+}
+
+export interface ActiveAccident {
+  id: string;
+  /** Seconds until it hits (warning phase), then seconds left of the effect. */
+  warning: number;
+  remaining: number;
+}
+
+export interface GameState {
+  version: number;
+  /** Wall-clock ms when this run started. The record clock is wall-clock based. */
+  runStartedAt: number;
+  /** Seconds the simulation has actually run (tab open). */
+  simSeconds: number;
+  phase: Phase;
+  rebirths: number;
+
+  resources: Record<ResourceId, number>;
+  colonists: number;
+  morale: number;
+
+  bases: Base[];
+  /** The base the Commander is standing on (gets the Commander bonus). */
+  currentBaseId: string;
+  exploredRegions: string[];
+  nextUid: number;
+
+  upgrades: UpgradeId[];
+  /** Spool Maker job in the Escape Capsule: seconds left, or null if idle. */
+  spoolJob: number | null;
+
+  research: {
+    done: TechId[];
+    active: TechId | null;
+    progressRp: number;
+  };
+
+  rover: { targetRegion: string | null; remaining: number };
+
+  /** simSeconds when the first Pressure Dome was finished (drives the day/night clock), or null. */
+  domeAt: number | null;
+  daylight: { wasDay: boolean; nightClean: boolean };
+
+  dropPods: { timer: number; penaltyPods: number; nextPodSize: number | null };
+  deathTimers: Record<'oxygen' | 'water' | 'food', number>;
+  toolWear: number;
+
+  log: ActiveLogMessage[];
+  firedLog: string[];
+  accidents: ActiveAccident[];
+  firedAccidents: string[];
+
+  achievements: AchievementId[];
+
+  afk: {
+    /** Wall-clock ms of the last player input. */
+    lastInputAt: number;
+    /** Seconds spent in the current AFK period. */
+    afkSeconds: number;
+  };
+
+  stats: {
+    clicks: number;
+    produced: Partial<Record<ResourceId, number>>;
+    colonistsArrived: number;
+    colonistsDied: number;
+    nightsWithoutBrownout: number;
+    stormsSurvived: number;
+    peakColonists: number;
+    everBuilt: BuildingId[];
+  };
+}
+
+export function createBase(id: string, name: string, regionId: string): Base {
+  return {
+    id,
+    name,
+    regionId,
+    buildings: [],
+    batteryKj: 0,
+    powerPriority: ['oxygen', 'water', 'food', 'housing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery', 'core'],
+    brownout: false,
+  };
+}
+
+export function newBuilding(state: GameState, type: BuildingId, printing: boolean, timer = 0): PlacedBuilding {
+  return {
+    uid: state.nextUid++,
+    type,
+    status: printing ? 'printing' : 'active',
+    timer,
+    enabled: true,
+    powered: true,
+    workers: 0,
+    boost: 0,
+    boostCooldown: 0,
+  };
+}
+
+export function createInitialState(now = Date.now()): GameState {
+  const resources = Object.fromEntries(RESOURCE_IDS.map((id) => [id, RESOURCES[id].start])) as Record<ResourceId, number>;
+  const state: GameState = {
+    version: SAVE_VERSION,
+    runStartedAt: now,
+    simSeconds: 0,
+    phase: 1,
+    rebirths: 0,
+    resources,
+    colonists: 0,
+    morale: BALANCE.morale.start,
+    bases: [],
+    currentBaseId: 'alpha',
+    exploredRegions: [START_REGION],
+    nextUid: 1,
+    upgrades: [],
+    spoolJob: null,
+    research: { done: [], active: null, progressRp: 0 },
+    rover: { targetRegion: null, remaining: 0 },
+    domeAt: null,
+    daylight: { wasDay: true, nightClean: true },
+    dropPods: { timer: BALANCE.dropPods.intervalSeconds, penaltyPods: 0, nextPodSize: null },
+    deathTimers: { oxygen: 0, water: 0, food: 0 },
+    toolWear: 0,
+    log: [],
+    firedLog: [],
+    accidents: [],
+    firedAccidents: [],
+    achievements: [],
+    afk: { lastInputAt: now, afkSeconds: 0 },
+    stats: {
+      clicks: 0,
+      produced: {},
+      colonistsArrived: 0,
+      colonistsDied: 0,
+      nightsWithoutBrownout: 0,
+      stormsSurvived: 0,
+      peakColonists: 0,
+      everBuilt: ['escapeCapsule'],
+    },
+  };
+  const alpha = createBase('alpha', 'Base Alpha', START_REGION);
+  alpha.buildings.push(newBuilding(state, 'escapeCapsule', false));
+  state.bases.push(alpha);
+  return state;
+}

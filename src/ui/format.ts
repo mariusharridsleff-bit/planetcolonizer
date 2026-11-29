@@ -1,0 +1,40 @@
+import { RESOURCES, type ResourceId } from '../data';
+
+/** Short numbers: 1 234, 12.3k, 4.56M … (real units are added by `amount`). */
+export function num(n: number, digits = 1): string {
+  const a = Math.abs(n);
+  if (a >= 1e12) return (n / 1e12).toFixed(2) + 'T';
+  if (a >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (a >= 1e4) return (n / 1e3).toFixed(1) + 'k';
+  if (a >= 100) return Math.round(n).toLocaleString('en-US');
+  return n.toFixed(a < 10 ? Math.max(digits, 1) : digits).replace(/\.0+$/, '');
+}
+
+export function amount(id: ResourceId, n: number): string {
+  const unit = RESOURCES[id].unit;
+  return unit ? `${num(n)} ${unit}` : num(n);
+}
+
+export function rate(n: number): string {
+  if (Math.abs(n) < 0.0005) return '±0/s';
+  const sign = n > 0 ? '+' : '−';
+  const a = Math.abs(n);
+  return `${sign}${a < 0.1 ? a.toFixed(3) : a < 10 ? a.toFixed(2) : num(a)}/s`;
+}
+
+export function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(sec).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export function costText(cost: Partial<Record<ResourceId, number>>): string {
+  return (Object.entries(cost) as [ResourceId, number][])
+    .map(([id, n]) => (id === 'spool' ? `${n} Spool${n === 1 ? '' : 's'}` : `${amount(id, n)} ${RESOURCES[id].name}`))
+    .join(', ');
+}

@@ -1,0 +1,260 @@
+/**
+ * Everything the player can do. Each action validates, mutates state, marks the player
+ * as active (resets AFK) and returns true on success.
+ */
+import {
+  BALANCE,
+  BUILDINGS,
+  CLICK_ACTIONS,
+  REGIONS,
+  SPOOL_MAKER,
+
+  UPGRADES,
+  RESOURCE_IDS,
+  type BuildingId,
+  type ClickActionId,
+  type ResourceAmounts,
+  type ResourceId,
+  type TechId,
+  type UpgradeId,
+} from '../data';
+import {
+  buildBlocker,
+  canAfford,
+  findBuilding,
+  getBase,
+  hasBuilding,
+  idleColonists,
+  isBuildingUnlocked,
+  isTechAvailable,
+  isTechDone,
+  storageCap,
+  upgradeCost,
+} from './queries';
+import { createBase, newBuilding, type GameState } from './state';
+import { markActive } from './systems/afk';
+import { addProduced } from './systems/production';
+import { applyLogEffects, logDef } from './systems/events';
+
+const BASE_NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu'];
+
+function pay(state: GameState, cost: ResourceAmounts) {
+  for (const id of Object.keys(cost) as ResourceId[]) state.resources[id] -= cost[id] ?? 0;
+}
+
+// ---------- Clicks ----------
+
+export function isClickUnlocked(state: GameState, id: ClickActionId): boolean {
+  switch (id) {
+    case 'mineRegolith':
+    case 'makeSpool':
+      return true;
+    case 'digIce':
+      return (state.stats.produced.regolith ?? 0) >= 20;
+    case 'meltIce':
+      return (state.stats.produced.ice ?? 0) > 0;
+    case 'electrolyze':
+      return state.resources.oxygen < 25 || (state.stats.produced.oxygen ?? 0) > 0;
+  }
+}
+
+function clickYield(state: GameState, id: ClickActionId): number {
+  const def = CLICK_ACTIONS[id];
+  if (def.scaling === 'scoop') return state.upgrades.includes('twinScoop') ? 4 : state.upgrades.includes('reinforcedScoop') ? 2 : 1;
+  if (def.scaling === 'batch') return state.upgrades.includes('batchMelter') ? 3 : 1;
+  return 1;
+}
+
+export function click(state: GameState, id: ClickActionId, now = Date.now()): boolean {
+  if (!isClickUnlocked(state, id)) return false;
+  markActive(state, now);
+  state.stats.clicks += 1;
+
+  if (id === 'makeSpool') {
+    if (state.spoolJob !== null || state.resources.regolith < SPOOL_MAKER.regolith) return false;
+    state.resources.regolith -= SPOOL_MAKER.regolith;
+    state.spoolJob = SPOOL_MAKER.seconds;
+    return true;
+  }
+
+  const def = CLICK_ACTIONS[id];
+  let n = clickYield(state, id);
+  // Batch actions are limited by what you have.
+  for (const [rid, per] of Object.entries(def.inputs) as [ResourceId, number][]) {
+    n = Math.min(n, Math.floor(state.resources[rid] / per));
+  }
+  if (n <= 0) return false;
+  for (const [rid, per] of Object.entries(def.inputs) as [ResourceId, number][]) state.resources[rid] -= per * n;
+  for (const [rid, per] of Object.entries(def.outputs) as [ResourceId, number][]) {
+    const before = state.resources[rid];
+    state.resources[rid] = Math.min(storageCap(state, rid), before + per * n);
+    addProduced(state, rid, state.resources[rid] - before);
+  }
+  return true;
+}
+
+// ---------- Upgrades ----------
+
+export function isUpgradeUnlocked(state: GameState, id: UpgradeId): boolean {
+  switch (id) {
+    case 'reinforcedScoop':
+      return state.stats.everBuilt.includes('solarPanel');
+    case 'batchMelter':
+      return (state.stats.produced.water ?? 0) >= 10;
+    case 'twinScoop':
+      return state.stats.everBuilt.includes('regolithScraper');
+    case 'autoSpooler':
+      return (state.stats.produced.spool ?? 0) >= 10;
+  }
+}
+
+export function buyUpgrade(state: GameState, id: UpgradeId, now = Date.now()): boolean {
+  const def = UPGRADES[id];
+  if (state.upgrades.includes(id) || !isUpgradeUnlocked(state, id) || !canAfford(state, def.cost)) return false;
+  markActive(state, now);
+  pay(state, def.cost);
+  state.upgrades.push(id);
+  return true;
+}
+
+// ---------- Buildings ----------
+
+export function build(state: GameState, baseId: string, type: BuildingId, now = Date.now()): boolean {
+  const base = getBase(state, baseId);
+  if (!base || buildBlocker(state, base, type) !== null) return false;
+  markActive(state, now);
+  const def = BUILDINGS[type];
+  pay(state, def.cost);
+  base.buildings.push(newBuilding(state, type, true, def.printSeconds));
+  return true;
+}
+
+export function upgradeBuilding(state: GameState, uid: number, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  if (!found) return false;
+  const { building } = found;
+  const target = BUILDINGS[building.type].upgradesTo;
+  if (!target || building.status !== 'active' || !isBuildingUnlocked(state, target)) return false;
+  const cost = upgradeCost(building.type, target);
+  if (!canAfford(state, cost)) return false;
+  markActive(state, now);
+  pay(state, cost);
+  building.status = 'upgrading';
+  building.upgradeTo = target;
+  building.timer = BALANCE.upgradeDowntimeSeconds;
+  return true;
+}
+
+export function toggleBuilding(state: GameState, uid: number, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  if (!found || found.building.type === 'escapeCapsule') return false;
+  markActive(state, now);
+  found.building.enabled = !found.building.enabled;
+  return true;
+}
+
+export function setWorkers(state: GameState, uid: number, workers: number, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  if (!found) return false;
+  const { building } = found;
+  const slots = BUILDINGS[building.type].workerSlots;
+  const max = Math.min(slots, building.workers + idleColonists(state));
+  const next = Math.max(0, Math.min(max, Math.round(workers)));
+  if (next === building.workers) return false;
+  markActive(state, now);
+  building.workers = next;
+  return true;
+}
+
+/** Overdrive: click a building for double speed for 10 s (30 s cooldown). */
+export function overdrive(state: GameState, uid: number, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  if (!found || !isTechDone(state, 'overdrive')) return false;
+  const b = found.building;
+  if (b.status !== 'active' || b.boostCooldown > 0 || BUILDINGS[b.type].workerSlots === 0) return false;
+  markActive(state, now);
+  b.boost = BALANCE.overdrive.durationSeconds;
+  b.boostCooldown = BALANCE.overdrive.cooldownSeconds;
+  return true;
+}
+
+// ---------- Bases, travel, rover ----------
+
+export function travelTo(state: GameState, baseId: string, now = Date.now()): boolean {
+  if (!getBase(state, baseId)) return false;
+  markActive(state, now);
+  state.currentBaseId = baseId;
+  return true;
+}
+
+export function canLaunchRover(state: GameState, regionId: string): boolean {
+  return (
+    isTechDone(state, 'roverNavigation') &&
+    state.rover.targetRegion === null &&
+    !state.exploredRegions.includes(regionId) &&
+    REGIONS.some((r) => r.id === regionId) &&
+    canAfford(state, BALANCE.rover.cost)
+  );
+}
+
+export function launchRover(state: GameState, regionId: string, now = Date.now()): boolean {
+  if (!canLaunchRover(state, regionId)) return false;
+  markActive(state, now);
+  pay(state, BALANCE.rover.cost);
+  state.rover = { targetRegion: regionId, remaining: BALANCE.rover.tripSeconds };
+  return true;
+}
+
+export function canFoundBase(state: GameState, regionId: string): boolean {
+  return (
+    hasBuilding(state.bases[0]!, 'pressureDome') &&
+    state.exploredRegions.includes(regionId) &&
+    !state.bases.some((b) => b.regionId === regionId) &&
+    canAfford(state, BALANCE.newBaseKit.cost)
+  );
+}
+
+/** A New Base Kit always costs the same and lands with a Pressure Dome. */
+export function foundBase(state: GameState, regionId: string, now = Date.now()): boolean {
+  if (!canFoundBase(state, regionId)) return false;
+  markActive(state, now);
+  pay(state, BALANCE.newBaseKit.cost);
+  const n = state.bases.length;
+  const name = BASE_NAMES[n] ?? `${n + 1}`;
+  const base = createBase(name.toLowerCase(), `Base ${name}`, regionId);
+  base.buildings.push(newBuilding(state, 'pressureDome', false));
+  state.bases.push(base);
+  return true;
+}
+
+// ---------- Research ----------
+
+export function startResearch(state: GameState, tech: TechId, now = Date.now()): boolean {
+  const hasLab = state.bases.some((b) => hasBuilding(b, 'researchLab'));
+  if (!hasLab || state.research.active || !isTechAvailable(state, tech)) return false;
+  markActive(state, now);
+  state.research.active = tech;
+  state.research.progressRp = 0;
+  return true;
+}
+
+// ---------- Log ----------
+
+export function answerLog(state: GameState, msgId: string, choice: number, now = Date.now()): boolean {
+  const msg = state.log.find((m) => m.id === msgId);
+  const def = logDef(msgId);
+  if (!msg || !def?.choices || msg.answered !== null || msg.expired) return false;
+  const c = def.choices[choice];
+  if (!c) return false;
+  markActive(state, now);
+  msg.answered = choice;
+  msg.deadline = null;
+  applyLogEffects(state, c.effects);
+  return true;
+}
+
+/** Debug helper for development builds only. */
+export function cheatResources(state: GameState): void {
+  for (const id of RESOURCE_IDS) state.resources[id] = storageCap(state, id);
+
+}

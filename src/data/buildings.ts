@@ -1,0 +1,110 @@
+import type { BuildingDef, BuildingId } from './types';
+
+/**
+ * Source: "Planetcolonizer – Den første timen", chapter 4.
+ * Production numbers are per second at 100 % efficiency (one worker, or the Commander).
+ * printSeconds are first guesses inside the 10–30 s range from the plan.
+ */
+export const BUILDINGS: Record<BuildingId, BuildingDef> = {
+  escapeCapsule: {
+    id: 'escapeCapsule', name: 'Escape Capsule', category: 'core', plots: 2, cost: {},
+    powerKw: 3, workerSlots: 0, printSeconds: 0, unlock: { kind: 'never' }, unique: true,
+    description: 'Your landing capsule. Holds a 3D printer, a Spool Maker and a small power plant.',
+  },
+
+  // ---- Phase 1: Survival ----
+  solarPanel: {
+    id: 'solarPanel', name: 'Solar Panel', category: 'power', plots: 1,
+    cost: { spool: 1, regolith: 20 }, powerKw: 3, solar: true, workerSlots: 0, printSeconds: 10,
+    unlock: { kind: 'start' }, description: '+3 kW in daylight.',
+  },
+  regolithScraper: {
+    id: 'regolithScraper', name: 'Regolith Scraper', category: 'mine', plots: 2,
+    cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 1 }, workerSlots: 2,
+    printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    description: 'Scrapes regolith from the surface. Mine T1.',
+  },
+  iceExtractor: {
+    id: 'iceExtractor', name: 'Ice Extractor', category: 'water', plots: 2,
+    cost: { spool: 3, regolith: 60 }, powerKw: -2, outputs: { water: 0.3 }, workerSlots: 2,
+    printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    description: 'Digs and melts ice into drinking water. Water T1.',
+  },
+  o2Generator: {
+    id: 'o2Generator', name: 'O₂ Generator', category: 'oxygen', plots: 1,
+    cost: { spool: 2, regolith: 40 }, powerKw: -2, inputs: { water: 0.2 }, outputs: { oxygen: 0.18 },
+    workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    description: 'Splits water into oxygen. Oxygen T1.',
+  },
+  hydroBox: {
+    id: 'hydroBox', name: 'Hydro Box', category: 'food', plots: 1,
+    cost: { spool: 2, regolith: 30, water: 20 }, powerKw: -1, inputs: { water: 0.03 },
+    outputs: { food: 0.02 }, workerSlots: 2, printSeconds: 15, upgradesTo: 'greenhouse',
+    unlock: { kind: 'built', building: 'iceExtractor' }, description: 'Grows food from water. Food T1.',
+  },
+  pressureDome: {
+    id: 'pressureDome', name: 'Pressure Dome', category: 'project', plots: 0,
+    cost: { spool: 20, regolith: 300, water: 50, oxygen: 30 }, powerKw: -1, workerSlots: 0,
+    printSeconds: 30, unique: true, unlock: { kind: 'built', building: 'o2Generator' },
+    description: 'Lets colonists live here and unlocks housing. Completes phase 1.',
+  },
+
+  // ---- Phase 2: Outpost ----
+  bunkPod: {
+    id: 'bunkPod', name: 'Bunk Pod', category: 'housing', plots: 1,
+    cost: { spool: 2, regolith: 50 }, powerKw: -0.5, beds: 4, workerSlots: 0, printSeconds: 10,
+    upgradesTo: 'habitatModule', unlock: { kind: 'built', building: 'pressureDome' },
+    description: '4 beds. Housing T1.',
+  },
+  batteryBank: {
+    id: 'batteryBank', name: 'Battery Bank', category: 'battery', plots: 2,
+    cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 1200, workerSlots: 0, printSeconds: 15,
+    unlock: { kind: 'built', building: 'pressureDome' }, description: 'Stores 1 200 kJ (10 kW for 2 minutes).',
+  },
+  researchLab: {
+    id: 'researchLab', name: 'Research Lab', category: 'research', plots: 2,
+    cost: { spool: 5, regolith: 100 }, powerKw: -3, rpPerWorker: 0.5, workerSlots: 4, printSeconds: 20,
+    unlock: { kind: 'built', building: 'pressureDome' }, description: '0.5 RP/s per researcher, up to 4.',
+  },
+  storageDepot: {
+    id: 'storageDepot', name: 'Storage Depot', category: 'storage', plots: 1,
+    cost: { spool: 2, regolith: 80 }, powerKw: 0, storageBonus: 500, workerSlots: 0, printSeconds: 10,
+    unlock: { kind: 'built', building: 'pressureDome' }, description: '+500 to every storage cap.',
+  },
+  oreDrill: {
+    id: 'oreDrill', name: 'Ore Drill', category: 'mine', plots: 2,
+    cost: { spool: 4, regolith: 60 }, powerKw: -2, outputs: { ironOre: 0.5 }, workerSlots: 2,
+    printSeconds: 20, requiresRegionTag: 'ironRich', unlock: { kind: 'research', tech: 'smelting' },
+    description: 'Drills iron ore. Iron-rich regions only. Mine T1.',
+  },
+  smelter: {
+    id: 'smelter', name: 'Smelter', category: 'factory', plots: 4,
+    cost: { spool: 8, regolith: 150 }, powerKw: -3, inputs: { ironOre: 0.5 }, outputs: { iron: 0.25 },
+    workerSlots: 2, printSeconds: 25, unlock: { kind: 'research', tech: 'smelting' },
+    description: 'Smelts iron ore into iron. Factory T1.',
+  },
+  workshop: {
+    id: 'workshop', name: 'Workshop', category: 'factory', plots: 4,
+    cost: { spool: 8, iron: 30 }, powerKw: -2, inputs: { iron: 5 / 12 }, outputs: { ironTools: 1 / 12 },
+    workerSlots: 2, printSeconds: 25, unlock: { kind: 'research', tech: 'toolMaking' },
+    description: 'Turns 5 kg iron into Iron Tools every 12 s. Factory T1.',
+  },
+  greenhouse: {
+    id: 'greenhouse', name: 'Greenhouse', category: 'food', plots: 1,
+    cost: { spool: 5, iron: 20, water: 40 }, powerKw: -2, inputs: { water: 0.06 }, outputs: { food: 0.06 },
+    workerSlots: 2, printSeconds: 20, unlock: { kind: 'research', tech: 'hydroponics2' },
+    description: 'Upgrade of Hydro Box. Food T2.',
+  },
+  habitatModule: {
+    id: 'habitatModule', name: 'Habitat Module', category: 'housing', plots: 1,
+    cost: { spool: 6, iron: 40, regolith: 100 }, powerKw: -2, beds: 25, workerSlots: 0, printSeconds: 20,
+    unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 25 beds. Housing T2.',
+  },
+};
+
+export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
+
+/** Buildings that are reached by upgrading another building, not by building from scratch. */
+export const UPGRADE_ONLY: ReadonlySet<BuildingId> = new Set(
+  BUILDING_IDS.flatMap((id) => (BUILDINGS[id].upgradesTo ? [BUILDINGS[id].upgradesTo!] : [])),
+);

@@ -1,0 +1,82 @@
+/**
+ * Global balance constants. Source: "Planetcolonizer – Den første timen" and the design doc.
+ * Every number here is a first draft and meant to be tuned.
+ */
+export const BALANCE = {
+  plotsPerBase: 16,
+  tickSeconds: 0.1,
+
+  /** Per colonist per second (the Commander also breathes). */
+  consumptionPerColonist: { oxygen: 0.02, water: 0.01, food: 0.005 },
+  /** One colonist dies every N seconds while this resource is at 0. */
+  deathIntervalSeconds: { oxygen: 20, water: 60, food: 120 },
+
+  workers: {
+    /** Efficiency of a building with nobody working there. */
+    baseEfficiency: 0.5,
+    perWorkerWithTools: 0.5,
+    perWorkerWithoutTools: 0.25,
+    /** The Commander counts as one tooled worker in every building on the base they stand on. */
+    commanderBonus: 0.5,
+    toolLifetimeSeconds: 600,
+  },
+
+  morale: {
+    start: 70,
+    /** Piecewise-linear morale -> production multiplier. */
+    curve: [
+      [0, 0.8],
+      [50, 1.0],
+      [100, 1.1],
+    ] as [number, number][],
+    foodSurplusPerMinute: 1,
+    freeBedsPerMinute: 0.5,
+    onColonistDeath: -10,
+    onBrownout: -5,
+    onIgnoredMessage: -10,
+  },
+
+  dropPods: {
+    intervalSeconds: 90,
+    colonistsPerPod: 2,
+    minFreeBeds: 2,
+    /** A pod only comes if life support lasts at least this long (or is rising). */
+    minReserveSeconds: 300,
+    /** After an ignored message, this many pods only carry one colonist. */
+    penaltyPods: 2,
+  },
+
+  daylight: {
+    /** Phase 1 is one long day. From phase 2: */
+    solSeconds: 360,
+    daySeconds: 240,
+    /** The first night starts this long after the Pressure Dome is done. */
+    firstNightAfterDomeSeconds: 240,
+  },
+
+  afk: {
+    idleSecondsBeforeAfk: 10 * 60,
+    /** [AFK seconds, multiplier] – linear between points, see core/systems/afk.ts. */
+    curve: [
+      [0, 0.5],
+      [60 * 60, 0.5],
+      [90 * 60, 0.2],
+      [5 * 60 * 60, 0.2],
+    ] as [number, number][],
+    multiplierAfterEnd: 0,
+  },
+
+  logChoiceDeadlineSeconds: 120,
+
+  research: { rpPerResearcher: 0.5 },
+
+  rover: { tripSeconds: 90, cost: { spool: 6, regolith: 50 } },
+  newBaseKit: { cost: { spool: 15, regolith: 200, water: 30, oxygen: 20 } },
+
+  upgradeDowntimeSeconds: 20,
+  overdrive: { multiplier: 2, durationSeconds: 10, cooldownSeconds: 30 },
+
+  achievementBonusEach: 0.01,
+
+  autosaveSeconds: 15,
+} as const;

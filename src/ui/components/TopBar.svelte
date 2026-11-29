@@ -1,0 +1,82 @@
+<script lang="ts">
+  import { g } from '../game.svelte';
+  import { RESOURCES, type ResourceId } from '../../data';
+  import { amount, rate, clock, num } from '../format';
+  import { storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
+
+  const LIFE: ResourceId[] = ['oxygen', 'water', 'food'];
+  const MATERIALS: ResourceId[] = ['regolith', 'ice', 'spool', 'ironOre', 'iron', 'ironTools'];
+
+  let s = $derived(g.s);
+  let t = $derived(g.t);
+  let power = $derived(t?.power[s.currentBaseId]);
+  let shown = $derived(MATERIALS.filter((id) => id === 'regolith' || id === 'spool' || (s.stats.produced[id] ?? 0) > 0 || s.resources[id] > 0));
+  let flip = $derived(secondsToDaylightChange(s));
+  let afk = $derived(isAfk(s, g.now));
+</script>
+
+<header class="topbar">
+  <div class="brand">PLANETCOLONIZER</div>
+
+  <div class="group">
+    {#each LIFE as id}
+      {@const r = t?.rates[id] ?? 0}
+      <div class="res" class:warn={s.resources[id] < storageCap(s, id) * 0.1} title={RESOURCES[id].name}>
+        <span class="label">{RESOURCES[id].name}</span>
+        <span class="value">{amount(id, s.resources[id])}</span>
+        <span class="rate" class:neg={r < 0}>{rate(r)}</span>
+      </div>
+    {/each}
+  </div>
+
+  <div class="group">
+    {#each shown as id}
+      {@const r = t?.rates[id] ?? 0}
+      <div class="res" title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})`}>
+        <span class="label">{RESOURCES[id].name}</span>
+        <span class="value">{amount(id, s.resources[id])}</span>
+        <span class="rate" class:neg={r < 0}>{rate(r)}</span>
+      </div>
+    {/each}
+  </div>
+
+  <div class="group">
+    <div class="res" class:warn={power?.brownout}>
+      <span class="label">Power</span>
+      <span class="value">{num(power?.generationKw ?? 0)} / {num(power?.demandKw ?? 0)} kW</span>
+      <span class="rate">{power?.batteryCapKj ? `${num(power.batteryKj)} / ${num(power.batteryCapKj)} kJ` : power?.brownout ? 'BROWNOUT' : 'grid'}</span>
+    </div>
+    <div class="res">
+      <span class="label">Colonists</span>
+      <span class="value">{s.colonists} / {totalBeds(s)}</span>
+      <span class="rate">Morale {Math.round(s.morale)} %</span>
+    </div>
+  </div>
+
+  <div class="group right">
+    <div class="res">
+      <span class="label">{t?.day ?? true ? '☀ Day' : '☾ Night'}</span>
+      <span class="value">{flip === null ? 'Long day' : clock(flip)}</span>
+      <span class="rate">Phase {s.phase}</span>
+    </div>
+    <div class="res record" title="Record clock (wall-clock time of this run)">
+      <span class="label">Run time</span>
+      <span class="value mono">{clock(recordSeconds(s, g.now))}</span>
+      <span class="rate" class:neg={afk}>{afk ? `AFK ×${(t?.afkMultiplier ?? 0).toFixed(2)}` : 'Active'}</span>
+    </div>
+  </div>
+</header>
+
+<style>
+  .topbar { display: flex; gap: 20px; align-items: stretch; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { font-family: var(--font-display); letter-spacing: 0.2em; color: var(--gold); align-self: center; font-size: 13px; }
+  .group { display: flex; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
+  .group.right { margin-left: auto; }
+  .res { display: flex; flex-direction: column; min-width: 78px; }
+  .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .value { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .rate { font-size: 11px; color: var(--teal); font-variant-numeric: tabular-nums; }
+  .rate.neg { color: var(--red); }
+  .warn .value { color: var(--red); }
+  .mono { font-family: var(--font-mono); }
+</style>

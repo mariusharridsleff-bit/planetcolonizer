@@ -1,0 +1,57 @@
+import { createInitialState, SAVE_VERSION, type GameState } from './state';
+
+export const SAVE_KEY = 'planetcolonizer.save';
+
+/** Upgrades older saves step by step. Add a case for every SAVE_VERSION bump. */
+export function migrate(raw: unknown): GameState {
+  const data = raw as Partial<GameState> & { version?: number };
+  if (typeof data !== 'object' || data === null || typeof data.version !== 'number') {
+    throw new Error('Not a Planetcolonizer save');
+  }
+  if (data.version > SAVE_VERSION) throw new Error('Save is from a newer version of the game');
+  // Fill any fields that were added after the save was written.
+  const fresh = createInitialState(data.runStartedAt ?? Date.now());
+  return deepMerge(fresh, data) as GameState;
+}
+
+function deepMerge(base: unknown, over: unknown): unknown {
+  if (Array.isArray(over)) return over;
+  if (over && typeof over === 'object' && base && typeof base === 'object' && !Array.isArray(base)) {
+    const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+    for (const [k, v] of Object.entries(over)) out[k] = deepMerge((base as Record<string, unknown>)[k], v);
+    return out;
+  }
+  return over === undefined ? base : over;
+}
+
+export function serialize(state: GameState): string {
+  return JSON.stringify(state);
+}
+
+export function deserialize(text: string): GameState {
+  return migrate(JSON.parse(text));
+}
+
+/** Export string for the Settings menu (base64 so it is easy to copy). */
+export function exportSave(state: GameState): string {
+  return btoa(unescape(encodeURIComponent(serialize(state))));
+}
+
+export function importSave(text: string): GameState {
+  return deserialize(decodeURIComponent(escape(atob(text.trim()))));
+}
+
+export function saveToStorage(state: GameState, storage: Storage = localStorage): void {
+  storage.setItem(SAVE_KEY, serialize(state));
+}
+
+export function loadFromStorage(storage: Storage = localStorage): GameState | null {
+  const text = storage.getItem(SAVE_KEY);
+  if (!text) return null;
+  try {
+    return deserialize(text);
+  } catch (err) {
+    console.warn('[save] could not load save, starting fresh', err);
+    return null;
+  }
+}

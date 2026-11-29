@@ -1,0 +1,29 @@
+/* Planetcolonizer – dark control room, thin glowing lines, gold and teal against red Mars dust. */
+:root {
+  --bg: #05080d;
+  --panel: #0a1018;
+  --panel-glass: rgba(10, 16, 24, 0.86);
+  --card: #0e1621;
+  --btn: #111b27;
+  --line: #1f2d3d;
+  --text: #dfe7ef;
+  --text-dim: #a9b6c4;
+  --muted: #6c7c8d;
+  --teal: #3ee6d6;
+  --gold: #f2c14e;
+  --gold-dim: #6d5a2a;
+  --gold-bg: rgba(242, 193, 78, 0.06);
+  --red: #ff6b4a;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Orbitron', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 40%, #0b1320 0%, var(--bg) 70%); color: var(--text); font-family: var(--font-ui); font-size: 13px; }
+body { overflow: hidden; }
+#app { height: 100%; }
+button:focus-visible { outline: 1px solid var(--teal); outline-offset: 1px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }

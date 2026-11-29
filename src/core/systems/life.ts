@@ -1,0 +1,96 @@
+import { BALANCE } from '../../data';
+import { totalBeds } from '../queries';
+import type { GameState } from '../state';
+import type { Rates } from './production';
+
+const LIFE = ['oxygen', 'water', 'food'] as const;
+
+/** Colonists (and the Commander) breathe, drink and eat. Missing life support kills colonists, never you. */
+export function updateLife(state: GameState, dt: number, rates: Rates): void {
+  const people = state.colonists + 1;
+  for (const id of LIFE) {
+    const use = BALANCE.consumptionPerColonist[id] * people * dt;
+    const before = state.resources[id];
+    state.resources[id] = Math.max(0, before - use);
+    rates[id] = (rates[id] ?? 0) - use / dt;
+
+    if (state.resources[id] <= 0 && state.colonists > 0) {
+      state.deathTimers[id] += dt;
+      if (state.deathTimers[id] >= BALANCE.deathIntervalSeconds[id]) {
+        state.deathTimers[id] = 0;
+        killColonist(state);
+      }
+    } else {
+      state.deathTimers[id] = 0;
+    }
+  }
+}
+
+export function killColonist(state: GameState): void {
+  if (state.colonists <= 0) return;
+  state.colonists -= 1;
+  state.stats.colonistsDied += 1;
+  state.morale = clampMorale(state.morale + BALANCE.morale.onColonistDeath);
+  releaseExcessWorkers(state);
+}
+
+/** If there are more assigned workers than colonists, unassign from the most recently built buildings. */
+export function releaseExcessWorkers(state: GameState): void {
+  let assigned = state.bases.reduce((s, base) => s + base.buildings.reduce((t, b) => t + b.workers, 0), 0);
+  for (let i = state.bases.length - 1; i >= 0 && assigned > state.colonists; i--) {
+    const base = state.bases[i]!;
+    for (let j = base.buildings.length - 1; j >= 0 && assigned > state.colonists; j--) {
+      const b = base.buildings[j]!;
+      const take = Math.min(b.workers, assigned - state.colonists);
+      b.workers -= take;
+      assigned -= take;
+    }
+  }
+}
+
+export function clampMorale(m: number): number {
+  return Math.max(0, Math.min(100, m));
+}
+
+/** Slow morale drift: food surplus and free beds raise it. */
+export function updateMorale(state: GameState, dt: number, rates: Rates): void {
+  let delta = 0;
+  if ((rates.food ?? 0) > 0) delta += (BALANCE.morale.foodSurplusPerMinute / 60) * dt;
+  if (state.domeAt !== null && totalBeds(state) > state.colonists) delta += (BALANCE.morale.freeBedsPerMinute / 60) * dt;
+  state.morale = clampMorale(state.morale + delta);
+}
+
+/** Drop pods from the space stations. */
+export function updateDropPods(state: GameState, dt: number, rates: Rates): number {
+  if (state.domeAt === null) return 0;
+  const pods = state.dropPods;
+  pods.timer -= dt;
+  if (pods.timer > 0) return 0;
+  pods.timer += BALANCE.dropPods.intervalSeconds;
+
+  const freeBeds = totalBeds(state) - state.colonists;
+  if (freeBeds < BALANCE.dropPods.minFreeBeds) return 0;
+
+  const people = state.colonists + 1;
+  const lifeOk = LIFE.every((id) => {
+    if ((rates[id] ?? 0) >= 0) return true;
+    const perSec = BALANCE.consumptionPerColonist[id] * people;
+    return state.resources[id] / perSec >= BALANCE.dropPods.minReserveSeconds;
+  });
+  if (!lifeOk) return 0;
+
+  let size: number = BALANCE.dropPods.colonistsPerPod;
+  if (pods.nextPodSize !== null && freeBeds >= pods.nextPodSize) {
+    size = pods.nextPodSize;
+    pods.nextPodSize = null;
+  } else if (pods.penaltyPods > 0) {
+    size = 1;
+    pods.penaltyPods -= 1;
+  }
+  size = Math.min(size, freeBeds);
+  state.colonists += size;
+  state.stats.colonistsArrived += size;
+  state.stats.peakColonists = Math.max(state.stats.peakColonists, state.colonists);
+  return size;
+}
+

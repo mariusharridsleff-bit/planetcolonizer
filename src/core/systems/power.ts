@@ -1,0 +1,72 @@
+import { BUILDINGS, SPOOL_MAKER } from '../../data';
+import { batteryCapacity, hasBuilding } from '../queries';
+import type { Base, GameState, PlacedBuilding } from '../state';
+
+export interface PowerReport {
+  generationKw: number;
+  demandKw: number;
+  batteryKj: number;
+  batteryCapKj: number;
+  brownout: boolean;
+  spoolMakerPowered: boolean;
+}
+
+function isRunning(b: PlacedBuilding): boolean {
+  return b.status === 'active' && b.enabled;
+}
+
+/**
+ * Each base has its own grid. Generation covers demand, surplus charges the Battery Banks,
+ * deficits drain them, and when they are empty buildings are switched off in reverse
+ * priority order (brownout). Sets `powered` on every building.
+ */
+export function updatePower(state: GameState, base: Base, dt: number, solarMultiplier: number): PowerReport {
+  let generation = 0;
+  const consumers: { b: PlacedBuilding | 'spoolMaker'; kw: number; priority: number }[] = [];
+  const prio = (category: string) => {
+    const i = base.powerPriority.indexOf(category);
+    return i === -1 ? base.powerPriority.length : i;
+  };
+
+  for (const b of base.buildings) {
+    const def = BUILDINGS[b.type];
+    b.powered = false;
+    if (!isRunning(b)) continue;
+    if (def.powerKw > 0) {
+      generation += def.powerKw * (def.solar ? solarMultiplier : 1);
+      b.powered = true;
+    } else if (def.powerKw < 0) {
+      consumers.push({ b, kw: -def.powerKw, priority: prio(def.category) });
+    } else {
+      b.powered = true;
+    }
+  }
+
+  const spoolMakerHere = hasBuilding(base, 'escapeCapsule') && state.spoolJob !== null;
+  if (spoolMakerHere) consumers.push({ b: 'spoolMaker', kw: SPOOL_MAKER.powerKw, priority: prio('core') });
+
+  let demand = consumers.reduce((s, c) => s + c.kw, 0);
+  const cap = batteryCapacity(base);
+  base.batteryKj = Math.min(base.batteryKj, cap);
+
+  // Lowest priority (highest index) is switched off first.
+  consumers.sort((a, b) => a.priority - b.priority);
+  let brownout = false;
+  const available = generation + base.batteryKj / dt;
+  while (demand > available + 1e-9 && consumers.length > 0) {
+    const dropped = consumers.pop()!;
+    demand -= dropped.kw;
+    brownout = true;
+  }
+  let spoolMakerPowered = false;
+  for (const c of consumers) {
+    if (c.b === 'spoolMaker') spoolMakerPowered = true;
+    else c.b.powered = true;
+  }
+
+  const net = generation - demand;
+  base.batteryKj = Math.max(0, Math.min(cap, base.batteryKj + net * dt));
+  base.brownout = brownout;
+
+  return { generationKw: generation, demandKw: demand, batteryKj: base.batteryKj, batteryCapKj: cap, brownout, spoolMakerPowered };
+}
