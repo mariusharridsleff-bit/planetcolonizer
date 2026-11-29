@@ -51,6 +51,8 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [x] Klikk på en ikke-grunnlagt region hoppet ut igjen etter ca. 1 s (kameraet fløy feil fordi planeten roterer). Fikset (Marius 29.11).
+- [x] Strømtallene viser nå hele behovet, også under strømbrudd (Marius 29.11).
 - [x] Strømbrudd blinket så mye at det så ut som en glitch. Bygg holdes av til batteriet er 50 % ladet, og varselet pulserer bare tre ganger (Marius 29.11).
 - [x] Raten for Oxygen/Water/Food vekslet mellom grønt og rødt ved fullt lager. Nå glattet, og fullt lager viser grønn «±0/s» (Marius 29.11).
 - [x] Earth Relay-meldingen «failed harvest in the southern belt» kunne leses som asteroidebeltet. Skrevet om til kornavlinger i Sør-Europa (29.11).

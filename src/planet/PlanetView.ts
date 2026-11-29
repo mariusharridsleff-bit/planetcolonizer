@@ -165,7 +165,14 @@ export class PlanetView {
 
   /** Smoothly fly the camera to look at a point on the surface. */
   flyTo(lat: number, lon: number, distance = 1.7): void {
-    this.flyTarget = latLonToVector(lat, lon, distance);
+    // The planet turns slowly, so the point has to be found where it is now, not at lat/lon in world space.
+    this.planet.updateMatrixWorld();
+    this.flyTarget = this.planet.localToWorld(latLonToVector(lat, lon, 1)).normalize().multiplyScalar(distance);
+  }
+
+  /** True while the camera is still flying to a point picked by flyTo. */
+  isFlying(): boolean {
+    return this.flyTarget !== null;
   }
 
   dispose(): void {

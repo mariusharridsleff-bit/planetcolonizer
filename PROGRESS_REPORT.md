@@ -8,6 +8,14 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Klikk på region hoppet ut igjen
+
+- **Årsak:** planeten roterer sakte, men kameraet fløy til regionens posisjon slik den var ved start. Etter en stund havnet kameraet ved siden av regionen du klikket, og etter ca. 1 sekund byttet dashbordet til regionen som faktisk lå midt på skjermen.
+- **Fiks:** kameraet flyr nå til der regionen er akkurat nå. En region du klikker på, blir stående i Region-dashbordet til du selv drar eller zoomer, og dashbordet bytter ikke mens kameraet flyr.
+- QA: typesjekk, 38/38 tester og bygg grønne. Nettlesertest: klikket region står fast i 4 s. Deployet.
+
+---
+
 ## 2026-11-29 – Strømtallene viser hele behovet
 
 - Marius spurte om strømbrøken ble forkortet. Det gjør den ikke, ingen brøk forkortes. Men under strømbrudd viste andre tall bare strømmen som faktisk ble levert, etter at bygg var slått av, så tallene så ut til å krympe. Nå viser topplinjen «produsert / behov» (kW), og base-dashbordet «x kW in / y kW needed», alltid med hele behovet. Også overskuddet på planeten og i Planet-oversikten bruker hele behovet.

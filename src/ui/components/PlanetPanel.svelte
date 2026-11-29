@@ -11,6 +11,8 @@
   /** Dashboards only start following the zoom once the player moves the camera themselves. */
   let userMoved = false;
   let focusTimer: ReturnType<typeof setInterval> | null = null;
+  /** A region the player clicked stays chosen until they move the camera themselves. */
+  let lockedRegion: string | null = null;
 
   function nearestRegion(lat: number, lon: number): string {
     const rad = Math.PI / 180;
@@ -27,6 +29,7 @@
     view = new PlanetView(container, {
       onSelect: (m) => {
         userMoved = true;
+        lockedRegion = m.kind === 'region' ? m.id : null;
         if (m.kind === 'base') {
           act((s) => travelTo(s, m.id));
           showDash('base');
@@ -35,14 +38,26 @@
           showDash('region');
         }
       },
-      onZoom: (zoom) => (userMoved ? followZoom(zoom) : ui.update((u) => ({ ...u, zoom }))),
+      // While the camera flies to a clicked marker, the dashboard stays on what was clicked.
+      onZoom: (zoom) => (userMoved && !view?.isFlying() && !lockedRegion ? followZoom(zoom) : ui.update((u) => ({ ...u, zoom }))),
     });
-    const markMoved = () => (userMoved = true);
+    const markMoved = () => {
+      userMoved = true;
+      lockedRegion = null;
+    };
     container.addEventListener('wheel', markMoved, { passive: true });
-    container.addEventListener('pointerdown', markMoved);
+    // A drag (not a click) releases the lock; clicks on markers set it again on pointer-up.
+    let downAt = { x: 0, y: 0 };
+    container.addEventListener('pointerdown', (e) => {
+      userMoved = true;
+      downAt = { x: e.clientX, y: e.clientY };
+    });
+    container.addEventListener('pointermove', (e) => {
+      if (e.buttons && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) lockedRegion = null;
+    });
     // Keep track of which region is in the middle of the screen (for the region dashboard).
     focusTimer = setInterval(() => {
-      if (!view) return;
+      if (!view || lockedRegion || view.isFlying()) return;
       const f = view.getFocus();
       const id = nearestRegion(f.lat, f.lon);
       if (id !== $ui.focusRegion && $ui.zoom !== 'base') ui.update((u) => ({ ...u, focusRegion: id }));
