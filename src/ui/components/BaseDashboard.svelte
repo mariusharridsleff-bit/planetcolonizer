@@ -251,6 +251,8 @@
       <span class="housing-text">{domeTier(base).name}: {bedsAt(s, base)}/{capacity} beds{plannedBeds(base) > bedsAt(s, base) ? ` (${plannedBeds(base) - bedsAt(s, base)} printing)` : ''}</span>
       {#if base.domeExpanding}
         <span class="status">Expanding… {Math.ceil(base.domeExpanding)} s</span>
+      {:else if nextDomeTier(base) && isTechDone(s, 'domeEngineering') && !isTechDone(s, 'largeFormatPrinter')}
+        <small class="cost">Expanding to a {nextDomeTier(base)!.name} needs the Large-Format Printer (research).</small>
       {:else if nextDomeTier(base) && isTechDone(s, 'domeEngineering')}
         {@const next = nextDomeTier(base)!}
         {@const missing = missingResources(s, next.cost)}

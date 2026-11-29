@@ -101,6 +101,10 @@ export interface GameState {
   resources: Record<ResourceId, number>;
   colonists: number;
   morale: number;
+  /** Morale up on the space stations (0-100). Unhappy people do not move down. */
+  stationMorale: number;
+  /** Seconds until "Send supplies" can be used again. */
+  suppliesCooldown: number;
 
   bases: Base[];
   /** The base the Commander is standing on (gets the Commander bonus). */
@@ -198,6 +202,8 @@ export function createInitialState(now = Date.now()): GameState {
     resources,
     colonists: 0,
     morale: BALANCE.morale.start,
+    stationMorale: BALANCE.stations.startMorale,
+    suppliesCooldown: 0,
     bases: [],
     currentBaseId: 'alpha',
     exploredRegions: [START_REGION],

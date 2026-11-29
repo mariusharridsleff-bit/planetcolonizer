@@ -86,6 +86,18 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
     alerts.push({ id: `log-${msg.id}`, level: 'warn', text: `The stations need an answer (${mmss(msg.deadline)})`, target: { panel: 'log' } });
   }
 
+  // Unhappy stations send nobody down.
+  if (state.domeAt !== null && state.stationMorale < BALANCE.stations.noPodsBelow + 5) {
+    alerts.push({
+      id: 'stations',
+      level: state.stationMorale < BALANCE.stations.noPodsBelow ? 'danger' : 'warn',
+      text: state.stationMorale < BALANCE.stations.noPodsBelow
+        ? 'The stations are too unhappy to send anyone. Send supplies'
+        : `Station morale is low (${Math.round(state.stationMorale)} %). Send supplies`,
+      target: { panel: 'log' },
+    });
+  }
+
   // Drop pods cannot land without beds.
   if (state.domeAt !== null && totalBeds(state) - state.colonists < BALANCE.dropPods.minFreeBeds) {
     alerts.push({ id: 'beds', level: 'info', text: 'No free beds: drop pods cannot land. Print a Bunk Pod', target: { baseId: current, category: 'housing' } });

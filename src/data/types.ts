@@ -110,7 +110,8 @@ export type BuildingId =
   | 'glassKiln'
   | 'bauxiteDrill'
   | 'aluminiumRefinery'
-  | 'geothermalTap';
+  | 'geothermalTap'
+  | 'printBay';
 
 export type TechId =
   | 'roverNavigation'
@@ -122,7 +123,9 @@ export type TechId =
   | 'steelMetallurgy'
   | 'interBaseTransport'
   | 'geothermal'
-  | 'domeEngineering';
+  | 'domeEngineering'
+  | 'printerMk2'
+  | 'largeFormatPrinter';
 
 export interface TechDef {
   id: TechId;

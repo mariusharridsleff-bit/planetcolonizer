@@ -14,6 +14,9 @@ export const TECHS: Record<TechId, TechDef> = {
   geothermal: { id: 'geothermal', name: 'Geothermal Drilling', costRp: 120, requires: ['roverNavigation'], description: 'Geothermal Tap: a heat exchanger deep in the ground. Power day and night.' },
   // Marius, 29.11: 30-40 colonists per dome is only the start.
   domeEngineering: { id: 'domeEngineering', name: 'Dome Engineering', costRp: 300, requires: ['habitatModules'], description: 'Expand a Pressure Dome into a Grand Dome that houses 200 colonists.' },
+  // Printer technology (Marius, 29.11).
+  printerMk2: { id: 'printerMk2', name: 'Printer Mk II', costRp: 100, requires: [], description: 'Prints 50 % faster and two buildings at a time. Unlocks the Print Bay.' },
+  largeFormatPrinter: { id: 'largeFormatPrinter', name: 'Large-Format Printer', costRp: 250, requires: ['printerMk2'], description: 'Prints the big structures: the Grand Dome now, SMRs and SuperDomes later.' },
   steelMetallurgy: { id: 'steelMetallurgy', name: 'Steel Metallurgy', costRp: 500, requires: ['toolMaking'], description: 'Steel, and the start of phase 3.' },
 };
 

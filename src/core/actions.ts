@@ -162,7 +162,7 @@ export function expandDome(state: GameState, baseId: string, now = Date.now()): 
   const base = getBase(state, baseId);
   if (!base || !hasBuilding(base, 'pressureDome') || base.domeExpanding) return false;
   const next = nextDomeTier(base);
-  if (!next || !isTechDone(state, 'domeEngineering') || !canAfford(state, next.cost, base)) return false;
+  if (!next || !isTechDone(state, 'domeEngineering') || !isTechDone(state, 'largeFormatPrinter') || !canAfford(state, next.cost, base)) return false;
   markActive(state, now);
   pay(state, next.cost, base);
   base.domeExpanding = next.seconds;
@@ -345,6 +345,19 @@ export function startResearch(state: GameState, tech: TechId, now = Date.now()):
   markActive(state, now);
   state.research.active = tech;
   state.research.progressRp = 0;
+  return true;
+}
+
+// ---------- Space stations ----------
+
+/** Phase 2: send food and water up to the stations. Raises station morale. */
+export function sendSupplies(state: GameState, now = Date.now()): boolean {
+  const s = BALANCE.stations.supplies;
+  if (state.domeAt === null || state.suppliesCooldown > 0 || !canAfford(state, s.cost)) return false;
+  markActive(state, now);
+  pay(state, s.cost);
+  state.stationMorale = Math.min(100, state.stationMorale + s.morale);
+  state.suppliesCooldown = s.cooldownSeconds;
   return true;
 }
 

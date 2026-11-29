@@ -8,6 +8,39 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Stasjonsmoral, større startlast og printer-teknologi
+
+### Hva som er laget (godkjent av Marius)
+- **Moral på romstasjonene** (0–100 %, starter på 60 %). Den vises i et nytt felt, «Space stations», i høyre kolonne fra fase 2.
+  - Under 30 % kommer det **ingen Drop Pods**. Ved 75 % eller mer har hver Drop Pod én kolonist ekstra.
+  - Jo gladere stasjonene er, jo oftere kommer Drop Pods: hvert 90. sekund ved 60 %, hvert 54. sekund ved 100 %.
+  - Moralen synker 0,5 % per minutt av seg selv, fordi jorda har det verre og verre. Hvis du ignorerer en melding, synker den 15 %.
+  - Du hever den ved å svare godt i loggen («Send» vann +15 %, «Accept» familien +10 %) og med **Send supplies** (15 kg Food og 20 L Water gir +6 %, maks én gang per minutt).
+  - Et varsel dukker opp når stasjonsmoralen er under 35 %.
+- **Større startlast:** kapselen lander med 90 kg Oxygen, 60 L Water og 50 kg Food (før 30/20/15).
+- **Printer-teknologi:**
+  - **Printer Mk II** (100 RP): printer 50 % raskere og to bygg om gangen.
+  - **Print Bay** (åpnes med Mk II): et bygg som gir basen en printer til. Det koster 10 Spools, 150 kg Regolith og 30 kg Glass, og blir 50 % dyrere for hver ny.
+  - **Large-Format Printer** (250 RP, krever Mk II): trengs for de store byggene. Grand Dome krever den nå, og senere SMR og SuperDome.
+
+### Simuleringer
+| Spiller | Pressure Dome | Base Beta | Kolonister etter 60 min |
+|---|---|---|---|
+| Aktiv | 32:31 | 42:11 | 11 |
+| Avslappet | 43:29 | 56:01 | 8 |
+| Nesten idle / idle | aldri | aldri | 0 |
+| Uoppmerksom | 37:23 | 44:29 | 13 |
+
+- Fase 1 er fortsatt 30–45 min, og idle kommer ikke gjennom.
+- **Funn:** den uoppmerksomme spilleren har ikke færre kolonister etter én time. Stasjonsmoralen starter på 60 % og synker sakte, så den kommer først under 30 % etter timen. Straffen virker, men for sent. Forslag: start på 50 % eller la den synke 1 % per minutt.
+- Med 90 kg oksygen fra start går ikke oksygenet under 88 kg hos den aktive spilleren. Livsgrunnlaget er ingen trussel i fase 1, som ønsket.
+- Print Bay bygges ikke av skriptet ennå, fordi Printer Mk II forskes etter domen og skriptets byggeplan ikke har den med.
+
+### QA-resultater
+- Typesjekk: 0 feil. Tester: 53 av 53 (4 nye for stasjonsmoral, Send supplies, startlast og printere). Bygg OK.
+
+---
+
 ## 2026-11-29 – Geothermal, utbyggbare batterier og Grand Dome
 
 ### Hva som er laget (fase 1–2)

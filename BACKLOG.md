@@ -3,6 +3,10 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Moral på romstasjonene styrer Drop Pods, med Send supplies fra fase 2 (Marius 29.11).
+- [x] Større startlast: 90 kg O₂, 60 L vann, 50 kg mat (Marius 29.11).
+- [x] Printer-teknologi: Printer Mk II, Print Bay, Large-Format Printer (Marius 29.11).
+- [ ] Balanse: stasjonsmoralen faller for sakte til at det merkes å ignorere stasjonene i første time (start på 50 % eller −1 % per min?).
 - [x] Geothermal Tap (+4 kW dag og natt), utbyggbare batterier og Grand Dome (200 kolonister) (Marius 29.11).
 - [ ] Energi senere: SMR i fase 3, fusjonsreaktor(er) i fase 5, flere batteritrinn (Marius 29.11).
 - [ ] Domer mot 1 milliard: SuperDome (titusenvis, fase 4, egne rør for vann, mat og strøm) og Arcology/Megacity (millioner, fase 6) (Marius 29.11).

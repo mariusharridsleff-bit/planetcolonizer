@@ -18,7 +18,7 @@ describe('start of a run', () => {
     const s = createInitialState(NOW);
     expect(currentBase(s).buildings.map((b) => b.type)).toEqual(['escapeCapsule']);
     expect(s.resources.glass).toBe(20);
-    expect(s.resources.oxygen).toBe(30);
+    expect(s.resources.oxygen).toBe(90);
     expect(s.resources.spool).toBe(3);
   });
 
@@ -32,7 +32,7 @@ describe('start of a run', () => {
   it('oxygen drains at 0.02 kg/s for the Commander alone', () => {
     const s = createInitialState(NOW);
     advance(s, 100, NOW);
-    expect(s.resources.oxygen).toBeCloseTo(28, 5);
+    expect(s.resources.oxygen).toBeCloseTo(88, 5);
   });
 });
 

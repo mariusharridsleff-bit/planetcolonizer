@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g } from '../game.svelte';
-  import { CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, buyUpgrade, click, clickShortage, isClickUnlocked, isUpgradeUnlocked, missingResources } from '../../core';
+  import { BALANCE, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
+  import { amountAt, buyUpgrade, click, podInterval, sendSupplies, clickShortage, isClickUnlocked, isUpgradeUnlocked, missingResources } from '../../core';
   import { costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -48,6 +48,18 @@
     sfx.click(id === 'digIce' ? 1.25 : id === 'meltIce' || id === 'electrolyze' ? 0.8 : 1);
   }
 
+  function onSupplies(e: MouseEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (s.suppliesCooldown > 0) return showFail('supplies', `Next shuttle in ${Math.ceil(s.suppliesCooldown)} s`, el);
+    const missing = missingResources(s, BALANCE.stations.supplies.cost);
+    if (missing.length) return showFail('supplies', notEnoughText(missing), el);
+    if (act((st) => sendSupplies(st))) {
+      const p = eventPoint(e);
+      floatText(p.x, p.y, `+${BALANCE.stations.supplies.morale} % station morale`);
+      sfx.build();
+    }
+  }
+
   function onUpgrade(id: UpgradeId, e: MouseEvent) {
     const el = e.currentTarget as HTMLElement;
     const missing = missingResources(s, UPGRADES[id].cost);
@@ -84,6 +96,25 @@
     </div>
   </section>
 
+  {#if s.domeAt !== null}
+    {@const st = s.stationMorale}
+    <section class="stations">
+      <div class="eyebrow">Space stations</div>
+      <div class="row"><span>Station morale</span><strong class:low={st < BALANCE.stations.noPodsBelow + 5} class:high={st >= BALANCE.stations.bonusColonistAt}>{Math.round(st)} %</strong></div>
+      <span class="meter"><span style={`width:${st}%`} class:low={st < BALANCE.stations.noPodsBelow + 5}></span></span>
+      <small>
+        {#if st < BALANCE.stations.noPodsBelow}Too unhappy: nobody moves down to Mars.
+        {:else}Drop pod every {Math.round(podInterval(s))} s{st >= BALANCE.stations.bonusColonistAt ? ', +1 colonist each' : ''}. Next in {Math.max(0, Math.ceil(s.dropPods.timer))} s.{/if}
+      </small>
+      <button class="supplies" onclick={(e) => onSupplies(e)}>
+        <strong>Send supplies</strong>
+        <small class="cost">{costText(BALANCE.stations.supplies.cost)} → +{BALANCE.stations.supplies.morale} % station morale</small>
+        {#if failText.supplies}<small class="not-enough">{failText.supplies}</small>
+        {:else if s.suppliesCooldown > 0}<small>Next shuttle in {Math.ceil(s.suppliesCooldown)} s</small>{/if}
+      </button>
+    </section>
+  {/if}
+
   {#if upgrades.length}
     <section>
       <div class="eyebrow">Upgrades</div>
@@ -119,4 +150,11 @@
   .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
   .bar span { display: block; height: 100%; background: var(--teal); }
   .not-enough { color: var(--red); }
+  .stations .row { display: flex; justify-content: space-between; font-size: 12px; }
+  .stations .low { color: var(--red); }
+  .stations .high { color: var(--teal); }
+  .meter { display: block; height: 4px; background: var(--line); border-radius: 2px; margin: 4px 0; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--teal); }
+  .meter span.low { background: var(--red); }
+  .supplies { margin-top: 6px; }
 </style>

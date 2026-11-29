@@ -14,7 +14,9 @@ export type LogEffect =
   | { kind: 'resources'; amounts: ResourceAmounts }
   | { kind: 'morale'; delta: number }
   /** Next drop pod carries this many colonists (needs that many free beds). */
-  | { kind: 'nextPodSize'; colonists: number };
+  | { kind: 'nextPodSize'; colonists: number }
+  /** Morale up on the space stations (they decide whether people move down). */
+  | { kind: 'stationMorale'; delta: number };
 
 export interface LogChoice {
   label: string;
@@ -43,8 +45,8 @@ export const LOG_MESSAGES: LogMessageDef[] = [
     id: 'waterRequest', from: 'Station Hab-3', trigger: { kind: 'runTime', seconds: 20 * 60 },
     text: 'Hab-3 lost a water recycler. Can you send 30 L of water?',
     choices: [
-      { label: 'Send', hint: '−30 L Water, +10 % morale', effects: [{ kind: 'resources', amounts: { water: -30 } }, { kind: 'morale', delta: 10 }] },
-      { label: 'Keep', hint: '−5 % morale', effects: [{ kind: 'morale', delta: -5 }] },
+      { label: 'Send', hint: '−30 L Water, +10 % morale, +15 % station morale', effects: [{ kind: 'resources', amounts: { water: -30 } }, { kind: 'morale', delta: 10 }, { kind: 'stationMorale', delta: 15 }] },
+      { label: 'Keep', hint: '−5 % morale, −5 % station morale', effects: [{ kind: 'morale', delta: -5 }, { kind: 'stationMorale', delta: -5 }] },
     ],
     worst: 1,
   },
@@ -65,8 +67,8 @@ export const LOG_MESSAGES: LogMessageDef[] = [
     id: 'familyOfFive', from: 'Station Hab-3', trigger: { kind: 'runTime', seconds: 42 * 60 },
     text: 'A family of five wants to come early. Do you have room?',
     choices: [
-      { label: 'Accept', hint: 'Next drop pod brings 5 colonists (needs 5 free beds)', effects: [{ kind: 'nextPodSize', colonists: 5 }] },
-      { label: 'Decline', hint: '−5 % morale', effects: [{ kind: 'morale', delta: -5 }] },
+      { label: 'Accept', hint: 'Next drop pod brings 5 colonists (needs 5 free beds), +10 % station morale', effects: [{ kind: 'nextPodSize', colonists: 5 }, { kind: 'stationMorale', delta: 10 }] },
+      { label: 'Decline', hint: '−5 % morale, −10 % station morale', effects: [{ kind: 'morale', delta: -5 }, { kind: 'stationMorale', delta: -10 }] },
     ],
     worst: 1,
   },

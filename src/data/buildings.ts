@@ -111,6 +111,14 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '+4 kW day and night from a heat exchanger in the ground.',
   },
 
+  // ---- Printer technology (Marius, 29.11) ----
+  printBay: {
+    id: 'printBay', name: 'Print Bay', category: 'factory',
+    costGrowth: 1.5, cost: { spool: 10, regolith: 150, glass: 30 }, powerKw: -2, workerSlots: 0, printSeconds: 30,
+    unlock: { kind: 'research', tech: 'printerMk2' },
+    description: 'One more 3D printer on this base: one more building printed at the same time.',
+  },
+
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',

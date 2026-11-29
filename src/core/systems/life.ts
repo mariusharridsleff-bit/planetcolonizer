@@ -60,13 +60,23 @@ export function updateMorale(state: GameState, dt: number, rates: Rates): void {
   state.morale = clampMorale(state.morale + delta);
 }
 
+/** Seconds between drop pods: 90 s at 60 % station morale, faster when they are happier. */
+export function podInterval(state: GameState): number {
+  return BALANCE.dropPods.intervalSeconds * Math.max(0.5, 1.6 - state.stationMorale / 100);
+}
+
 /** Drop pods from the space stations. */
 export function updateDropPods(state: GameState, dt: number, rates: Rates): number {
   if (state.domeAt === null) return 0;
   const pods = state.dropPods;
+  // Earth gets worse, and the stations get gloomier unless you help them.
+  state.stationMorale = clampMorale(state.stationMorale - (BALANCE.stations.decayPerMinute / 60) * dt);
+  if (state.suppliesCooldown > 0) state.suppliesCooldown = Math.max(0, state.suppliesCooldown - dt);
   pods.timer -= dt;
   if (pods.timer > 0) return 0;
-  pods.timer += BALANCE.dropPods.intervalSeconds;
+  pods.timer += podInterval(state);
+  // Unhappy people stay up there.
+  if (state.stationMorale < BALANCE.stations.noPodsBelow) return 0;
 
   const freeBeds = totalBeds(state) - state.colonists;
   if (freeBeds < BALANCE.dropPods.minFreeBeds) return 0;
@@ -87,6 +97,7 @@ export function updateDropPods(state: GameState, dt: number, rates: Rates): numb
     size = 1;
     pods.penaltyPods -= 1;
   }
+  if (state.stationMorale >= BALANCE.stations.bonusColonistAt) size += 1;
   size = Math.min(size, freeBeds);
   state.colonists += size;
   state.stats.colonistsArrived += size;

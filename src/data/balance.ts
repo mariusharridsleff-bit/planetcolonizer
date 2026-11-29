@@ -62,7 +62,25 @@ export const BALANCE = {
     onIgnoredMessage: -20,
   },
 
+  /**
+   * Morale on the space stations (Marius, 29.11): unhappy people do not move down to Mars.
+   * It drifts down as Earth gets worse; helping the stations raises it.
+   */
+  stations: {
+    startMorale: 60,
+    /** Per minute after the first dome. */
+    decayPerMinute: 0.5,
+    /** Below this, no drop pods come at all. */
+    noPodsBelow: 30,
+    /** At or above this, every drop pod carries one extra colonist. */
+    bonusColonistAt: 75,
+    onIgnoredMessage: -15,
+    /** "Send supplies" from phase 2: what it costs, what it gives, and how often. */
+    supplies: { cost: { food: 15, water: 20 }, morale: 6, cooldownSeconds: 60 },
+  },
+
   dropPods: {
+    /** At 60 % station morale. Happier stations send pods more often (×(1.6 − morale)). */
     intervalSeconds: 90,
     colonistsPerPod: 2,
     minFreeBeds: 2,
@@ -117,6 +135,8 @@ export const BALANCE = {
   },
 
   upgradeDowntimeSeconds: 20,
+  /** Printer Mk II: print speed multiplier and extra print slots. */
+  printerMk2: { speed: 1.5, extraSlots: 1 },
   overdrive: { multiplier: 2, durationSeconds: 10, cooldownSeconds: 30 },
 
   achievementBonusEach: 0.01,

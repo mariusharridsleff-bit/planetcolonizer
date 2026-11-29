@@ -1,4 +1,4 @@
-import { BUILDINGS, TECHS } from '../../data';
+import { BALANCE, BUILDINGS, TECHS } from '../../data';
 import { stockOf } from '../queries';
 import type { Base, GameState } from '../state';
 import { emitEvent } from './events';
@@ -13,16 +13,19 @@ export function updateConstruction(state: GameState, dt: number): void {
         delete base.domeExpanding;
       }
     }
-    let printerBusy = false;
+    // One print job at a time, more with Printer Mk II and every Print Bay on the base.
+    const mk2 = state.research.done.includes('printerMk2');
+    let slots = printSlots(state, base);
+    const speed = mk2 ? BALANCE.printerMk2.speed : 1;
     for (const b of base.buildings) {
       if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);
       if (b.stalled) b.stalled = b.stalled > dt ? b.stalled - dt : 0;
       if (b.boostCooldown > 0) b.boostCooldown = Math.max(0, b.boostCooldown - dt);
 
       if (b.status === 'printing') {
-        if (printerBusy) continue;
-        printerBusy = true;
-        b.timer -= dt;
+        if (slots <= 0) continue;
+        slots--;
+        b.timer -= dt * speed;
         if (b.timer <= 0) finishBuilding(state, b.type);
         if (b.timer <= 0) b.status = 'active';
       } else if (b.status === 'upgrading') {
@@ -91,4 +94,11 @@ export function poolStocks(state: GameState): void {
     for (const [id, n] of Object.entries(base.stock) as [keyof GameState['resources'], number][]) state.resources[id] += n;
     delete base.stock;
   }
+}
+
+/** How many buildings a base can print at the same time. */
+export function printSlots(state: GameState, base: Base): number {
+  const mk2 = state.research.done.includes('printerMk2') ? BALANCE.printerMk2.extraSlots : 0;
+  const bays = base.buildings.filter((b) => b.type === 'printBay' && b.status === 'active' && b.enabled && b.powered).length;
+  return 1 + mk2 + bays;
 }

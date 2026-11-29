@@ -63,6 +63,9 @@ export function applyLogEffects(state: GameState, effects: LogEffect[]): void {
       case 'nextPodSize':
         state.dropPods.nextPodSize = e.colonists;
         break;
+      case 'stationMorale':
+        state.stationMorale = clampMorale(state.stationMorale + e.delta);
+        break;
     }
   }
 }
@@ -96,6 +99,7 @@ export function updateLog(state: GameState, dt: number): void {
       state.morale = clampMorale(state.morale + BALANCE.morale.onIgnoredMessage);
       state.dropPods.penaltyPods += BALANCE.dropPods.penaltyPods;
       state.dropPods.timer += BALANCE.dropPods.ignoredDelaySeconds;
+      state.stationMorale = clampMorale(state.stationMorale + BALANCE.stations.onIgnoredMessage);
     }
   }
 }

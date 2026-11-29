@@ -2,9 +2,10 @@ import type { ResourceDef, ResourceId } from './types';
 
 /** Source: "Planetcolonizer – Den første timen", chapter 2. */
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
-  oxygen: { id: 'oxygen', name: 'Oxygen', unit: 'kg', kind: 'life', baseCap: 200, start: 30 },
-  water: { id: 'water', name: 'Water', unit: 'L', kind: 'life', baseCap: 200, start: 20 },
-  food: { id: 'food', name: 'Food', unit: 'kg', kind: 'life', baseCap: 100, start: 15 },
+  // Bigger starting load (Marius, 29.11): phase 1 is about building, not breathing.
+  oxygen: { id: 'oxygen', name: 'Oxygen', unit: 'kg', kind: 'life', baseCap: 200, start: 90 },
+  water: { id: 'water', name: 'Water', unit: 'L', kind: 'life', baseCap: 200, start: 60 },
+  food: { id: 'food', name: 'Food', unit: 'kg', kind: 'life', baseCap: 100, start: 50 },
   regolith: { id: 'regolith', name: 'Regolith', unit: 'kg', kind: 'raw', baseCap: 400, start: 0 },
   ice: { id: 'ice', name: 'Ice', unit: 'kg', kind: 'raw', baseCap: 200, start: 0 },
   spool: { id: 'spool', name: 'Composite Spool', unit: '', kind: 'filament', baseCap: 40, start: 3 },

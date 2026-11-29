@@ -26,6 +26,7 @@ import {
   repairBuilding,
   setWorkers,
   toggleBuilding,
+  sendSupplies,
   buildingCost,
   amountAt,
   amountTotal,
@@ -131,7 +132,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod', 'geothermalTap', 'geothermalTap'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'bauxiteDrill', 'aluminiumRefinery', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
-const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
+const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'printerMk2', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle'];
 /** Who gets idle colonists first. */
 const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
@@ -205,6 +206,9 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
     for (const base of state.bases) for (const b of base.buildings) if (b.broken) repairBuilding(state, b.uid, now);
     manageGrid(state, t, now);
   }
+
+  // Keep the stations happy so colonists keep coming.
+  if (attentive && state.stationMorale < 65 && state.resources.food > 40 && state.resources.water > 60) sendSupplies(state, now);
 
   // Breathe.
   if (lifeLow(state, t) && isClickUnlocked(state, 'electrolyze')) {

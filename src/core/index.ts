@@ -9,3 +9,5 @@ export type { PowerReport } from './systems/power';
 export type { Rates } from './systems/production';
 export * from './alerts';
 export { nextRandom } from './rng';
+export { printSlots } from './systems/progress';
+export { podInterval } from './systems/life';
