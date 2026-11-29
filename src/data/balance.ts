@@ -4,6 +4,8 @@
  */
 export const BALANCE = {
   plotsPerBase: 16,
+  /** A finished Pressure Dome gives its base this many extra plots (Marius, 29.11). */
+  domeBonusPlots: 4,
   tickSeconds: 0.1,
 
   /** Per colonist per second (the Commander also breathes). */

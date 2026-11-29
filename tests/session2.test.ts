@@ -220,3 +220,14 @@ describe('Spool Extruder on the Regolith Scraper', () => {
     expect(s.resources.regolith).toBeGreaterThan(regolith + 9);
   });
 });
+
+import { plotsTotal } from '../src/core';
+
+describe('Pressure Dome gives more room', () => {
+  it('a base has 16 plots, and 4 more once its dome is finished', () => {
+    const s = createInitialState(NOW);
+    expect(plotsTotal(currentBase(s))).toBe(16);
+    const d = withDome();
+    expect(plotsTotal(currentBase(d))).toBe(16 + BALANCE.domeBonusPlots);
+  });
+});

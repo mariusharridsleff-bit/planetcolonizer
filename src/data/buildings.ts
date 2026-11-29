@@ -48,7 +48,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     id: 'pressureDome', name: 'Pressure Dome', category: 'project', plots: 0,
     cost: { spool: 20, regolith: 300, water: 50, oxygen: 30 }, powerKw: -1, workerSlots: 0,
     printSeconds: 30, unique: true, unlock: { kind: 'built', building: 'o2Generator' },
-    description: 'Lets colonists live here and unlocks housing. Completes phase 1.',
+    description: 'Lets colonists live here, unlocks housing and gives the base 4 more plots. Completes phase 1.',
   },
 
   // ---- Phase 2: Outpost ----

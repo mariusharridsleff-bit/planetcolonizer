@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g, showDash } from '../game.svelte';
-  import { BALANCE, REGIONS, RESOURCES, type ResourceId } from '../../data';
-  import { plotsUsed, totalBeds, travelTo } from '../../core';
+  import { REGIONS, RESOURCES, type ResourceId } from '../../data';
+  import { plotsTotal, plotsUsed, totalBeds, travelTo } from '../../core';
   import { num, rate } from '../format';
 
   /** Orbit view: the whole colony at a glance. Terraforming meters move in here in phase 5. */
@@ -33,7 +33,7 @@
         <tr>
           <td><strong>{b.name}</strong>{b.id === s.currentBaseId ? ' ★' : ''}</td>
           <td>{REGIONS.find((r) => r.id === b.regionId)?.name}</td>
-          <td>{plotsUsed(b)}/{BALANCE.plotsPerBase}</td>
+          <td>{plotsUsed(b)}/{plotsTotal(b)}</td>
           <td class:neg={p?.brownout}>{num((p?.generationKw ?? 0) - (p?.demandKw ?? 0))} kW{p?.brownout ? ' ⚠' : ''}</td>
           <td><button onclick={() => { act((st) => travelTo(st, b.id)); showDash('base'); }}>Go</button></td>
         </tr>

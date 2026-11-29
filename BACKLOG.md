@@ -53,8 +53,8 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Plasser: Greenhouse 2 (29.11). Launch Pad 8 tas inn når bygget lages i en senere fase.
 - [x] Greenhouse tar 2 plasser. Oppgradering fra Hydro Box krever én ledig plass (29.11).
 - [ ] Designdokumentet sier publisering på GitHub Pages; den er nå VPS (planetcolonizer.com). Oppdater dokumentet.
-- [ ] Balanse (fra simulatoren): Composite Spools er flaskehalsen fra ca. 10 min. Regolith ligger fullt lager (1 000 kg) mens Spool Maker lager 7,5 i minuttet. Vurder raskere Spool Maker eller en andre. Spool Extruder hjelper fra ca. 30 min (andre Scraper står først på Gamma i planen), men ikke i fase 1.
+- [ ] Balanse (fra simulatoren): Composite Spools er flaskehalsen fra ca. 10 min. Regolith ligger fullt lager (1 000 kg) mens Spool Maker lager 7,5 i minuttet. Vurder raskere Spool Maker eller en andre. Med to Scrapers på Alpha kommer Spool Extruder etter ca. 5 min, og mangelen er borte. Nå går en flink spiller 15–30 min foran planen i fase 2.
 - [ ] Balanse (fra simulatoren): strømmen går tom hver natt på alle basene (ca. 20 min brownout i løpet av timen), så trivselen synker jevnt. Planen sier at dette er meningen i fase 2, men −5 per natt per base trekker trivselen ned mot 0. Vurder mindre straff eller større Battery Bank.
-- [ ] Balanse: med Greenhouse på 2 plasser kan ikke Hydro Box på Alpha oppgraderes (Alpha er full 16/16 etter planen). Greenhouse må stå på Gamma.
+- [x] Pressure Dome gir 4 ekstra plasser (16 → 20), så Alpha har plass til Greenhouse og en andre Scraper (Marius 29.11).
 - [x] Brownout blinket av og på ved tomt batteri og trakk −5 trivsel hvert blink. Fikset: én straff per brownout-episode (29.11).
 - [ ] JS-bunten er 698 kB (180 kB gzip), mest Three.js. Greit nå, men vurder å dele den opp senere.

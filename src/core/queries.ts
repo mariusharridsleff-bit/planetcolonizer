@@ -35,8 +35,14 @@ export function plotsUsed(base: Base): number {
   return base.buildings.reduce((sum, b) => sum + BUILDINGS[b.upgradeTo ?? b.type].plots, 0);
 }
 
+/** 16 plots, plus more once the base has a finished Pressure Dome. */
+export function plotsTotal(base: Base): number {
+  const dome = base.buildings.some((b) => b.type === 'pressureDome' && b.status === 'active');
+  return BALANCE.plotsPerBase + (dome ? BALANCE.domeBonusPlots : 0);
+}
+
 export function plotsFree(base: Base): number {
-  return BALANCE.plotsPerBase - plotsUsed(base);
+  return plotsTotal(base) - plotsUsed(base);
 }
 
 export function hasBuilding(base: Base, type: BuildingId, activeOnly = true): boolean {

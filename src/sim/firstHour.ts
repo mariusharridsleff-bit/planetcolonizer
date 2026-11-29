@@ -1,6 +1,7 @@
 /**
  * Headless balance simulator: a scripted "good, active player" plays the first hour
  * using only the public engine (src/core), and we record when each milestone happens.
+ * Alpha gets a second Regolith Scraper early (room for it, and it unlocks the Spool Extruder).
  * Compare the result with the targets in "Planetcolonizer – Den første timen", chapter 10.
  *
  * Run it with `npm run sim` (writes docs/SIM_REPORT.md) or through `npm test`.
@@ -99,7 +100,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 ];
 
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
-const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank'];
+const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'regolithScraper', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];

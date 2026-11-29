@@ -5,7 +5,7 @@
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, plotsFree, plotsUsed, repairBuilding,
     roomFor, scaleCost, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraPlots,
-    buyExtruder, extruderCost, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, plotsTotal, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
@@ -44,7 +44,7 @@
       const def = BUILDINGS[b.upgradeTo ?? b.type];
       for (let i = 0; i < def.plots; i++) out.push({ cat: def.category, name: def.name });
     }
-    while (out.length < BALANCE.plotsPerBase) out.push({ cat: 'empty', name: 'Free plot' });
+    while (out.length < plotsTotal(base)) out.push({ cat: 'empty', name: 'Free plot' });
     return out;
   });
 
@@ -132,9 +132,9 @@
     {/if}
   </header>
 
-  <div class="plots" title={`${used} / ${BALANCE.plotsPerBase} plots used`}>
+  <div class="plots" title={`${used} / ${plotsTotal(base)} plots used${plotsTotal(base) > BALANCE.plotsPerBase ? ` (+${BALANCE.domeBonusPlots} from the Pressure Dome)` : ''}`}>
     {#each cells as c}<span class={`plot cat-${c.cat}`} title={c.name}></span>{/each}
-    <span class="plots-text">{used}/{BALANCE.plotsPerBase} plots</span>
+    <span class="plots-text">{used}/{plotsTotal(base)} plots</span>
   </div>
 
   <div class="meta">

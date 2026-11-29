@@ -8,6 +8,15 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Pressure Dome gir flere plasser
+
+- **Pressure Dome gir basen 4 ekstra plasser** (16 → 20). Gjelder alle baser, også nye baser som lander med dome. Base-dashbordet viser «x/20 plots».
+- **To Scrapers på Alpha:** koden har alltid tillatt det. Det var simulatorskriptet som fulgte planen (kap. 11) med én Scraper. Skriptet bygger nå en andre Scraper tidlig.
+- **Simulator:** første Spool Extruder kommer nå etter 4:37, så spool-mangelen i fase 1 er borte. Til gjengjeld går en flink spiller mye raskere enn planen: Base Beta etter 15 min (mål ~30), 10 kolonister etter 20 min (mål ~40), og Steel Metallurgy starter etter 26 min (mål ~60). 20 kolonister nås fortsatt ikke.
+- QA: typesjekk, 32/32 tester (1 ny for dome-plassene) og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Earth Relay-melding skrevet om
 
 - Meldingen «Earth reports another failed harvest in the southern belt» handlet om avlingssvikt (korn) på jorda, ikke om asteroidebeltet. «Belt» var et dårlig ordvalg. Den heter nå: «The wheat fields of southern Europe failed again this year. Food prices on Earth doubled overnight.»
