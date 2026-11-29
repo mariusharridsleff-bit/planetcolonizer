@@ -8,6 +8,14 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Earth Relay-melding skrevet om
+
+- Meldingen «Earth reports another failed harvest in the southern belt» handlet om avlingssvikt (korn) på jorda, ikke om asteroidebeltet. «Belt» var et dårlig ordvalg. Den heter nå: «The wheat fields of southern Europe failed again this year. Food prices on Earth doubled overnight.»
+- Ingenting i spillet nevner asteroidebeltet ennå. Det skal først dukke opp når Launch Pad er bygd (lagt inn i BACKLOG).
+- QA: typesjekk, 31/31 tester og bygg grønne. Deployet.
+
+---
+
 ## 2026-11-29 – Spool Extruder
 
 ### Hva som er gjort

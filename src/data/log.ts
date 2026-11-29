@@ -50,7 +50,7 @@ export const LOG_MESSAGES: LogMessageDef[] = [
   },
   {
     id: 'failedHarvest', from: 'Earth Relay', trigger: { kind: 'runTime', seconds: 28 * 60 },
-    text: 'Earth reports another failed harvest in the southern belt.', tone: 'dark',
+    text: 'The wheat fields of southern Europe failed again this year. Food prices on Earth doubled overnight.', tone: 'dark',
   },
   {
     id: 'cargoPod', from: 'Station Hab-2', trigger: { kind: 'runTime', seconds: 35 * 60 },

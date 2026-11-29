@@ -39,13 +39,14 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] Energisystemet videre (reaktorer, fusjon), fullt teknologitre som zoombart nettverk.
 - [ ] Terraforming-målere som påvirker hverandre, og planeten som endrer farge, is, skyer og bylys.
 - [ ] Ulykker og hendelser utover fase 1 (gruveras, solstormer i større skala).
-- [ ] Asteroidebeltet: gruveskip, ruter, last.
+- [ ] Asteroidebeltet: gruveskip, ruter, last. Ingenting om beltet (tekst, meldinger, teknologi) skal vises før Launch Pad er bygd (Marius 29.11).
 - [ ] Rebirth: favorittfarge, meteor i motsatt farge, regnbuemeteor ved 10. rebirth, ruiner fra gamle kolonier, boosts å ta med.
 - [ ] History-menyen: rekordtider med mellomtider per fase, tidligere runder, boost-samling, statistikk, loggarkiv, meteorgalleri.
 - [ ] Enklere 2D-visning av planeten for svake maskiner.
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [x] Earth Relay-meldingen «failed harvest in the southern belt» kunne leses som asteroidebeltet. Skrevet om til kornavlinger i Sør-Europa (29.11).
 - [x] Hab-3-meldingen (30 L vann) kom før du hadde kolonister. Nå kommer verken ulykker eller stasjonsmeldinger før ett minutt etter første Pressure Dome (29.11).
 - [x] Ingen ulykker før første Pressure Dome er bygd (29.11).
 - [x] Rød «Not enough <material>» på klikk, oppgraderinger, byggmeny, Repair, Rover og New Base Kit (29.11).
