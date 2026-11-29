@@ -14,5 +14,7 @@ export const SPOOL_EXTRUDER = {
   costMultiplier: 1.5,
   /** kg of the building's Regolith per Spool (same as the Spool Maker). */
   regolithPerSpool: 25,
-  description: 'This Scraper turns its Regolith into Composite Spools (25 kg each). Switch it off to get Regolith again.',
+  /** With the Fine Nozzle upgrade. */
+  regolithPerSpoolFineNozzle: 15,
+  description: 'This Scraper turns its Regolith into Composite Spools (25 kg each, 15 with the Fine Nozzle). Switch it off to get Regolith again.',
 } as const;

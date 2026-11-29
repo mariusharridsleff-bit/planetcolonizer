@@ -1,4 +1,5 @@
-import { BALANCE, BUILDINGS, SPOOL_EXTRUDER, type ResourceId } from '../../data';
+import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
+import { extruderKgPerSpool } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -60,10 +61,11 @@ export function runBuildings(
     // A Spool Extruder takes the Scraper's Regolith and makes Spools (until Spools are full).
     if (b.extruder && b.extruderOn && state.resources.spool < caps.spool) {
       const kg = (def.outputs.regolith ?? 0) * eff * dt;
+      const perSpool = extruderKgPerSpool(state);
       b.extruderKg = (b.extruderKg ?? 0) + kg;
-      rates.spool = (rates.spool ?? 0) + kg / SPOOL_EXTRUDER.regolithPerSpool / dt;
-      while (b.extruderKg >= SPOOL_EXTRUDER.regolithPerSpool && state.resources.spool < caps.spool) {
-        b.extruderKg -= SPOOL_EXTRUDER.regolithPerSpool;
+      rates.spool = (rates.spool ?? 0) + kg / perSpool / dt;
+      while (b.extruderKg >= perSpool && state.resources.spool < caps.spool) {
+        b.extruderKg -= perSpool;
         state.resources.spool += 1;
         addProduced(state, 'spool', 1);
       }

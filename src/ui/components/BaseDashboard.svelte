@@ -5,7 +5,7 @@
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, plotsFree, plotsUsed, repairBuilding,
     roomFor, scaleCost, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraPlots,
-    buyExtruder, extruderCost, plotsTotal, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, extruderKgPerSpool, plotsTotal, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
@@ -158,7 +158,7 @@
         {#if b.status !== 'active'}
           <div class="status">{b.status === 'printing' ? 'Printing' : 'Upgrading'}… {Math.ceil(b.timer)} s</div>
         {:else}
-          {#if b.extruder && b.extruderOn}<div class="io">{num((def.outputs?.regolith ?? 0) * eff, 2)} kg Regolith/s → Spools (1 per {SPOOL_EXTRUDER.regolithPerSpool} kg)</div>
+          {#if b.extruder && b.extruderOn}<div class="io">{num((def.outputs?.regolith ?? 0) * eff, 2)} kg Regolith/s → Spools (1 per {extruderKgPerSpool(s)} kg)</div>
           {:else if def.outputs}<div class="io">{def.inputs ? io(def.inputs, eff) + ' → ' : ''}{io(def.outputs, eff)} /s</div>{/if}
           {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
           {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
@@ -193,7 +193,7 @@
               <button class:on={b.extruderOn} title={SPOOL_EXTRUDER.description} onclick={() => act((st) => toggleExtruder(st, b.uid))}>
                 Spools: {b.extruderOn ? 'On' : 'Off'}
               </button>
-              {#if b.extruderOn}<span class="eff">{Math.floor(((b.extruderKg ?? 0) / SPOOL_EXTRUDER.regolithPerSpool) * 100)} % to next Spool</span>{/if}
+              {#if b.extruderOn}<span class="eff">{Math.floor(((b.extruderKg ?? 0) / extruderKgPerSpool(s)) * 100)} % to next Spool</span>{/if}
             {:else if isExtruderUnlocked(s)}
               {@const missing = missingResources(s, extruderCost())}
               <button class:short={missing.length > 0} title={SPOOL_EXTRUDER.description} onclick={(e) => onExtruder(b.uid, e)}>+ {SPOOL_EXTRUDER.name}</button>

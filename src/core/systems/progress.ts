@@ -1,4 +1,4 @@
-import { BUILDINGS, SPOOL_MAKER, TECHS } from '../../data';
+import { BUILDINGS, TECHS } from '../../data';
 import type { GameState } from '../state';
 import { emitEvent } from './events';
 
@@ -70,9 +70,5 @@ export function updateSpoolMaker(state: GameState, dt: number, powered: boolean,
   state.resources.spool = Math.min(spoolCap, state.resources.spool + 1);
   state.stats.produced.spool = (state.stats.produced.spool ?? 0) + 1;
   state.spoolJob = null;
-  if (state.upgrades.includes('autoSpooler') && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < spoolCap) {
-    state.resources.regolith -= SPOOL_MAKER.regolith;
-    state.spoolJob = SPOOL_MAKER.seconds;
-  }
 }
 

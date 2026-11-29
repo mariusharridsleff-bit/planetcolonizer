@@ -25,7 +25,7 @@ export const CLICK_ACTIONS: Record<ClickActionId, ClickActionDef> = {
 
 export const SPOOL_MAKER = { seconds: 8, powerKw: 2, regolith: 25 } as const;
 
-export type UpgradeId = 'reinforcedScoop' | 'batchMelter' | 'twinScoop' | 'autoSpooler';
+export type UpgradeId = 'reinforcedScoop' | 'batchMelter' | 'twinScoop' | 'fineNozzle';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -38,5 +38,6 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   reinforcedScoop: { id: 'reinforcedScoop', name: 'Reinforced Scoop', cost: { regolith: 40, spool: 1 }, description: 'Mine Regolith and Dig Ice give 2 kg per click.' },
   batchMelter: { id: 'batchMelter', name: 'Batch Melter', cost: { regolith: 60, spool: 2 }, description: 'Melt Ice and Electrolyze process 3 units per click.' },
   twinScoop: { id: 'twinScoop', name: 'Twin Scoop', cost: { regolith: 200, spool: 3 }, description: 'Mine Regolith and Dig Ice give 4 kg per click.' },
-  autoSpooler: { id: 'autoSpooler', name: 'Auto-Spooler', cost: { regolith: 150, spool: 4 }, description: 'The Spool Maker keeps running as long as there is Regolith.' },
+  // Replaced the Auto-Spooler (Marius, 29.11): the Spool Extruder automates spools, this makes it better.
+  fineNozzle: { id: 'fineNozzle', name: 'Fine Nozzle', cost: { regolith: 150, spool: 4 }, description: 'Spool Extruders need 15 kg Regolith per Spool instead of 25.' },
 };

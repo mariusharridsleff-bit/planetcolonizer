@@ -16,23 +16,23 @@ Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.
 | Research Lab | ~17 min | 11:13 | ⚠️ -6 min |
 | Rover Navigation researched | ~20 min | 13:25 | ⚠️ -7 min |
 | Rover finds a second region | ~24 min | 14:55 | ⚠️ -9 min |
-| Base Beta founded (Two Bases) | ~30 min | 15:02 | ⚠️ -15 min |
+| Base Beta founded (Two Bases) | ~30 min | 14:57 | ⚠️ -15 min |
 | Solar Storm survived | ~31 min | 30:45 | ✅ 0 min |
-| First iron (Iron Age) | ~33 min | 18:11 | ⚠️ -15 min |
-| First Iron Tools | ~38 min | 32:09 | ⚠️ -6 min |
+| First iron (Iron Age) | ~33 min | 20:14 | ⚠️ -13 min |
+| First Iron Tools | ~38 min | 36:18 | ✅ -2 min |
 | 10 colonists (Ten Strong) | ~40 min | 19:53 | ⚠️ -20 min |
 | First Spool Extruder |  | 4:37 | ✅  |
-| Base Gamma founded | ~45 min | 18:53 | ⚠️ -26 min |
-| First Greenhouse | ~45 min | 24:01 | ⚠️ -21 min |
+| Base Gamma founded | ~45 min | 17:14 | ⚠️ -28 min |
+| First Greenhouse | ~45 min | 25:03 | ⚠️ -20 min |
 | 20 colonists | ~60 min | never | ❌  |
-| Steel Metallurgy started | ~60 min | 26:16 | ⚠️ -34 min |
+| Steel Metallurgy started | ~60 min | 26:19 | ⚠️ -34 min |
 
 ## Etter timen
 
-- Kolonister: 14 (topp 14), døde: 0
-- Baser: 3, achievements: 7, trivsel: 39 %
+- Kolonister: 19 (topp 19), døde: 0
+- Baser: 3, achievements: 7, trivsel: 41 %
 - Forskning ferdig: Rover Navigation, Smelting, Overdrive, Tool Making, Hydroponics II, Habitat Modules, Steel Metallurgy
-- Sekunder med brownout: 1791, laveste oksygen: 25.0 kg, klikk: 10800
+- Sekunder med brownout: 1867, laveste oksygen: 25.0 kg, klikk: 10800
 
 ## Basene
 
@@ -46,13 +46,13 @@ Generert av `npm run sim`. Mål = tidspunkt fra «Den første timen», kap. 10.
 |---|---|---|---|---|---|---|---|---|
 | 5 | 0 | 34 | 30 | 14 | 18 | 3 | 0 | 70 % |
 | 10 | 0 | 85 | 49 | 19 | 1000 | 20 | 0 | 75 % |
-| 15 | 4 | 103 | 33 | 23 | 981 | 14 | 0 | 72 % |
-| 20 | 10 | 76 | 30 | 19 | 2052 | 1 | 15 | 59 % |
-| 25 | 12 | 78 | 30 | 18 | 2999 | 30 | 19 | 59 % |
-| 30 | 14 | 61 | 30 | 25 | 3000 | 60 | 23 | 40 % |
-| 35 | 14 | 60 | 25 | 27 | 3000 | 59 | 0 | 30 % |
-| 40 | 14 | 60 | 29 | 45 | 3000 | 60 | 0 | 31 % |
-| 45 | 14 | 60 | 30 | 70 | 3000 | 60 | 0 | 32 % |
-| 50 | 14 | 67 | 30 | 91 | 3000 | 60 | 0 | 38 % |
-| 55 | 14 | 76 | 30 | 112 | 3000 | 60 | 0 | 39 % |
-| 60 | 14 | 88 | 30 | 133 | 3000 | 60 | 0 | 39 % |
+| 15 | 4 | 82 | 17 | 23 | 741 | 0 | 0 | 67 % |
+| 20 | 10 | 80 | 34 | 21 | 2303 | 0 | 0 | 56 % |
+| 25 | 12 | 90 | 30 | 18 | 3000 | 46 | 2 | 56 % |
+| 30 | 12 | 100 | 30 | 24 | 3000 | 60 | 6 | 42 % |
+| 35 | 14 | 94 | 30 | 29 | 3000 | 60 | 23 | 31 % |
+| 40 | 14 | 85 | 30 | 44 | 3000 | 60 | 0 | 33 % |
+| 45 | 14 | 83 | 30 | 68 | 3000 | 60 | 0 | 34 % |
+| 50 | 14 | 89 | 30 | 88 | 3000 | 60 | 0 | 40 % |
+| 55 | 19 | 104 | 30 | 102 | 3000 | 60 | 0 | 40 % |
+| 60 | 19 | 108 | 30 | 112 | 3000 | 60 | 0 | 41 % |

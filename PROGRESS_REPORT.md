@@ -8,6 +8,15 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Auto-Spooler byttet ut med Fine Nozzle
+
+- **Auto-Spooler er fjernet** fra Manual Work-oppgraderingene, siden Spool Extruder nå lager spoler automatisk.
+- **Fine Nozzle** tar plassen, til samme pris (150 kg Regolith, 4 Spools). Den dukker opp når du har kjøpt din første Spool Extruder, og gjør at alle Extrudere lager én Spool av 15 kg Regolith i stedet for 25. Det er 67 % flere Spools.
+- Gamle lagringer som hadde Auto-Spooler, får Fine Nozzle i stedet (lagringsformat v3).
+- QA: typesjekk, 34/34 tester (2 nye) og bygg grønne. Simulatoren ender nå på 19 kolonister etter en time (før 14). Deployet.
+
+---
+
 ## 2026-11-29 – Pressure Dome gir flere plasser
 
 - **Pressure Dome gir basen 4 ekstra plasser** (16 → 20). Gjelder alle baser, også nye baser som lander med dome. Base-dashbordet viser «x/20 plots».

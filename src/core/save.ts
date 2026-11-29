@@ -9,6 +9,11 @@ export function migrate(raw: unknown): GameState {
     throw new Error('Not a Planetcolonizer save');
   }
   if (data.version > SAVE_VERSION) throw new Error('Save is from a newer version of the game');
+  // v3: the Auto-Spooler upgrade became the Fine Nozzle (same price), keep what was paid for.
+  if (data.version < 3 && Array.isArray(data.upgrades)) {
+    data.upgrades = data.upgrades.map((u) => ((u as string) === 'autoSpooler' ? 'fineNozzle' : u));
+  }
+  data.version = SAVE_VERSION;
   // Fill any fields that were added after the save was written.
   const fresh = createInitialState(data.runStartedAt ?? Date.now());
   return deepMerge(fresh, data) as GameState;

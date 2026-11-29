@@ -104,7 +104,7 @@ const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel',
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
-const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'autoSpooler'];
+const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle'];
 /** Who gets idle colonists first. */
 const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
 /** Preferred answer per log message (index into its choices). */

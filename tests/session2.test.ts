@@ -231,3 +231,31 @@ describe('Pressure Dome gives more room', () => {
     expect(plotsTotal(currentBase(d))).toBe(16 + BALANCE.domeBonusPlots);
   });
 });
+
+import { buyUpgrade, isUpgradeUnlocked, migrate } from '../src/core';
+
+describe('Fine Nozzle (replaces Auto-Spooler)', () => {
+  it('unlocks with the first Spool Extruder and makes Spools from 15 kg', () => {
+    const s = createInitialState(NOW);
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    s.resources.regolith = 1000;
+    s.stats.everBuilt.push('solarPanel');
+    buildMany(s, base.id, 'regolithScraper', 2, NOW);
+    advance(s, 40, NOW);
+    expect(isUpgradeUnlocked(s, 'fineNozzle')).toBe(false);
+    const [a, b] = base.buildings.filter((x) => x.type === 'regolithScraper');
+    buyExtruder(s, a!.uid, NOW);
+    b!.enabled = false;
+    expect(isUpgradeUnlocked(s, 'fineNozzle')).toBe(true);
+    expect(buyUpgrade(s, 'fineNozzle', NOW)).toBe(true);
+    const spools = s.resources.spool;
+    advance(s, 30, NOW); // 1 kg/s -> 2 Spools at 15 kg each
+    expect(s.resources.spool).toBe(spools + 2);
+  });
+
+  it('old saves with the Auto-Spooler get the Fine Nozzle instead', () => {
+    const old = { ...createInitialState(NOW), version: 2, upgrades: ['autoSpooler'] };
+    expect(migrate(old).upgrades).toEqual(['fineNozzle']);
+  });
+});

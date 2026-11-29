@@ -11,7 +11,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export type Phase = 1 | 2;
 

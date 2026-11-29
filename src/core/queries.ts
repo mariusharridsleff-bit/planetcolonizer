@@ -248,6 +248,11 @@ export function isExtruderUnlocked(state: GameState): boolean {
   return n >= SPOOL_EXTRUDER.unlockCount;
 }
 
+/** kg of Regolith per Spool in a Spool Extruder (less with the Fine Nozzle). */
+export function extruderKgPerSpool(state: GameState): number {
+  return state.upgrades.includes('fineNozzle') ? SPOOL_EXTRUDER.regolithPerSpoolFineNozzle : SPOOL_EXTRUDER.regolithPerSpool;
+}
+
 /** 50 % more than the Scraper itself, rounded up. */
 export function extruderCost(): ResourceAmounts {
   const base = BUILDINGS[SPOOL_EXTRUDER.building].cost;

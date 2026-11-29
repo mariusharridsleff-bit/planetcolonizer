@@ -108,8 +108,8 @@ export function isUpgradeUnlocked(state: GameState, id: UpgradeId): boolean {
       return (state.stats.produced.water ?? 0) >= 10;
     case 'twinScoop':
       return state.stats.everBuilt.includes('regolithScraper');
-    case 'autoSpooler':
-      return (state.stats.produced.spool ?? 0) >= 10;
+    case 'fineNozzle':
+      return state.bases.some((base) => base.buildings.some((b) => b.extruder));
   }
 }
 
