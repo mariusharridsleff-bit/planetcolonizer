@@ -1,0 +1,26 @@
+# Planetcolonizer on the shared VPS. Lives in /opt/planetcolonizer and touches nothing else.
+# Traefik (already running, docker provider) picks this container up through its labels,
+# so no Traefik config change or reload is needed.
+name: planetcolonizer
+
+services:
+  planetcolonizer-web:
+    image: nginx:1.27-alpine
+    container_name: planetcolonizer-web
+    restart: unless-stopped
+    volumes:
+      - /opt/planetcolonizer/site:/usr/share/nginx/html:ro
+      - /opt/planetcolonizer/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - default
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=planetcolonizer_default
+      - traefik.http.routers.planetcolonizer.rule=Host(`planetcolonizer.com`) || Host(`www.planetcolonizer.com`)
+      - traefik.http.routers.planetcolonizer.entrypoints=websecure
+      - traefik.http.routers.planetcolonizer.tls.certresolver=letsencrypt
+      - traefik.http.services.planetcolonizer.loadbalancer.server.port=80
+
+networks:
+  default:
+    name: planetcolonizer_default
