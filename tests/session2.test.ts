@@ -291,3 +291,27 @@ describe('brownout does not flicker', () => {
     expect(flips).toBeLessThanOrEqual(2);
   });
 });
+
+import { setGroupEnabled, turnOnAll, upgradeCost } from '../src/core';
+
+describe('stacks, Turn on all and Battery Bank II', () => {
+  it('switches a whole stack, and Turn on all switches everything back on', () => {
+    const s = createInitialState(NOW);
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    s.resources.regolith = 1000;
+    s.stats.everBuilt.push('solarPanel');
+    buildMany(s, base.id, 'regolithScraper', 3, NOW);
+    advance(s, 60, NOW);
+    expect(setGroupEnabled(s, base.id, 'regolithScraper', false, NOW)).toBe(3);
+    expect(base.buildings.filter((b) => b.type === 'regolithScraper').every((b) => !b.enabled)).toBe(true);
+    expect(turnOnAll(s, base.id, NOW)).toBe(3);
+    expect(base.buildings.every((b) => b.enabled)).toBe(true);
+  });
+
+  it('Battery Bank II costs 2 × a Battery Bank, takes no extra plots and stores more', () => {
+    expect(upgradeCost('batteryBank', 'batteryBank2')).toEqual({ spool: 8, regolith: 160 });
+    expect(BUILDINGS.batteryBank2.plots).toBe(BUILDINGS.batteryBank.plots);
+    expect(BUILDINGS.batteryBank2.batteryKj!).toBeGreaterThan(BUILDINGS.batteryBank.batteryKj!);
+  });
+});

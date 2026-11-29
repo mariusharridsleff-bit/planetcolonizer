@@ -201,6 +201,33 @@ export function toggleBuilding(state: GameState, uid: number, now = Date.now()):
   return true;
 }
 
+/** Switch one building on or off (no-op for the capsule). */
+export function setEnabled(state: GameState, uid: number, on: boolean, now = Date.now()): boolean {
+  const found = findBuilding(state, uid);
+  if (!found || found.building.type === 'escapeCapsule' || found.building.enabled === on) return false;
+  markActive(state, now);
+  found.building.enabled = on;
+  return true;
+}
+
+/** Switch every building of one type on a base on or off (stacked cards). Returns how many changed. */
+export function setGroupEnabled(state: GameState, baseId: string, type: BuildingId, on: boolean, now = Date.now()): number {
+  const base = getBase(state, baseId);
+  if (!base) return 0;
+  let n = 0;
+  for (const b of base.buildings) if (b.type === type && setEnabled(state, b.uid, on, now)) n++;
+  return n;
+}
+
+/** The green "Turn on all" button: every building on the base on again. */
+export function turnOnAll(state: GameState, baseId: string, now = Date.now()): number {
+  const base = getBase(state, baseId);
+  if (!base) return 0;
+  let n = 0;
+  for (const b of base.buildings) if (setEnabled(state, b.uid, true, now)) n++;
+  return n;
+}
+
 export function setWorkers(state: GameState, uid: number, workers: number, now = Date.now()): boolean {
   const found = findBuilding(state, uid);
   if (!found) return false;

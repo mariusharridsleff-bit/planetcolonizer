@@ -5,7 +5,7 @@
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, plotsFree, plotsUsed, repairBuilding,
     roomFor, scaleCost, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraPlots,
-    buyExtruder, extruderCost, extruderKgPerSpool, plotsTotal, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, extruderKgPerSpool, plotsTotal, setGroupEnabled, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
@@ -101,6 +101,54 @@
     sfx.build();
   }
 
+  /** Buildings of the same type stack into one group, in the order they were built. */
+  let groups = $derived.by(() => {
+    const map = new Map<BuildingId, PlacedBuilding[]>();
+    for (const b of base.buildings) {
+      const list = map.get(b.type) ?? [];
+      list.push(b);
+      map.set(b.type, list);
+    }
+    return [...map].map(([type, list]) => ({ type, list }));
+  });
+
+  /** What a stack makes right now, summed over the buildings that are running. */
+  function groupTotal(list: PlacedBuilding[]): string {
+    const here = s.currentBaseId === base.id;
+    const running = list.filter((b) => b.status === 'active' && b.enabled && b.powered && !b.broken);
+    const out: Partial<Record<ResourceId, number>> = {};
+    let spools = 0;
+    let kw = 0;
+    let beds = 0;
+    let kj = 0;
+    for (const b of list) {
+      const def = BUILDINGS[b.type];
+      if (b.status === 'active') beds += def.beds ?? 0;
+      if (b.status === 'active') kj += def.batteryKj ?? 0;
+    }
+    for (const b of running) {
+      const def = BUILDINGS[b.type];
+      const eff = efficiencyOf(b, 1, here);
+      kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : def.powerKw;
+      if (b.extruder && b.extruderOn) spools += ((def.outputs?.regolith ?? 0) * eff) / extruderKgPerSpool(s);
+      else for (const [id, n] of Object.entries(def.outputs ?? {}) as [ResourceId, number][]) out[id] = (out[id] ?? 0) + n * eff;
+    }
+    const parts = (Object.entries(out) as [ResourceId, number][]).map(([id, n]) => `${num(n, 2)}${RESOURCES[id].unit ? ' ' + RESOURCES[id].unit : ''} ${RESOURCES[id].name}/s`);
+    if (spools) parts.push(`${num(spools * 60, 1)} Spools/min`);
+    if (beds) parts.push(`${beds} beds`);
+    if (kj) parts.push(`${num(kj)} kJ storage`);
+    if (kw) parts.push(`${kw > 0 ? '+' : '−'}${num(Math.abs(kw), 1)} kW`);
+    parts.push(`${running.length} of ${list.length} running`);
+    return 'Total: ' + parts.join(' · ');
+  }
+
+  function onTurnOnAll(e: MouseEvent) {
+    const n = act((st) => turnOnAll(st, base.id));
+    const p = eventPoint(e);
+    floatText(p.x, p.y, n ? `${n} switched on` : 'Everything is on');
+    if (n) sfx.build();
+  }
+
   function onExtruder(uid: number, e: MouseEvent) {
     if (!act((st) => buyExtruder(st, uid))) return fail(e);
     const p = eventPoint(e);
@@ -116,6 +164,72 @@
   }
 </script>
 
+  {#snippet card(b: PlacedBuilding)}
+    {@const def = BUILDINGS[b.type]}
+    {@const eff = efficiencyOf(b, 1, s.currentBaseId === base.id)}
+    {@const up = def.upgradesTo}
+    <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)} class:broken={b.broken}
+      class:flash={flashing(b.uid, def.category)}>
+      <div class="row">
+        <strong>{def.name}</strong>
+        <span class={`tag cat-${def.category}`}>{def.category}</span>
+      </div>
+      {#if b.status !== 'active'}
+        <div class="status">{b.status === 'printing' ? 'Printing' : 'Upgrading'}… {Math.ceil(b.timer)} s</div>
+      {:else}
+        {#if b.extruder && b.extruderOn}<div class="io">{num((def.outputs?.regolith ?? 0) * eff, 2)} kg Regolith/s → Spools (1 per {extruderKgPerSpool(s)} kg)</div>
+        {:else if def.outputs}<div class="io">{def.inputs ? io(def.inputs, eff) + ' → ' : ''}{io(def.outputs, eff)} /s</div>{/if}
+        {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
+        {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
+        {#if def.powerKw}<div class="io">{def.powerKw > 0 ? '+' : ''}{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>{/if}
+        {#if b.broken}<div class="status warn">⚠ Broken by an Equipment Fault</div>
+        {:else if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}
+      {/if}
+      <div class="controls">
+        {#if b.broken}
+          {@const missing = missingResources(s, REPAIR_COST)}
+          <button class="repair" onclick={(e) => onRepair(b.uid, e)}>Repair ({costText(REPAIR_COST)})</button>
+          {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
+        {/if}
+        {#if def.workerSlots > 0}
+          <span class="workers">
+            <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers - 1))}>−</button>
+            {b.workers}/{def.workerSlots}
+            <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers + 1))}>+</button>
+          </span>
+          <span class="eff">{Math.round(eff * 100)} %</span>
+        {/if}
+        {#if b.type !== 'escapeCapsule' && def.powerKw < 0}
+          <button onclick={() => act((st) => toggleBuilding(st, b.uid))}>{b.enabled ? 'On' : 'Off'}</button>
+        {/if}
+        {#if isTechDone(s, 'overdrive') && def.workerSlots > 0 && b.status === 'active'}
+          <button disabled={b.boostCooldown > 0} onclick={() => act((st) => overdrive(st, b.uid))}>
+            {b.boost > 0 ? `⚡ ${Math.ceil(b.boost)} s` : b.boostCooldown > 0 ? `${Math.ceil(b.boostCooldown)} s` : 'Overdrive'}
+          </button>
+        {/if}
+        {#if b.type === SPOOL_EXTRUDER.building && b.status === 'active'}
+          {#if b.extruder}
+            <button class:on={b.extruderOn} title={SPOOL_EXTRUDER.description} onclick={() => act((st) => toggleExtruder(st, b.uid))}>
+              Spools: {b.extruderOn ? 'On' : 'Off'}
+            </button>
+            {#if b.extruderOn}<span class="eff">{Math.floor(((b.extruderKg ?? 0) / extruderKgPerSpool(s)) * 100)} % to next Spool</span>{/if}
+          {:else if isExtruderUnlocked(s)}
+            {@const missing = missingResources(s, extruderCost())}
+            <button class:short={missing.length > 0} title={SPOOL_EXTRUDER.description} onclick={(e) => onExtruder(b.uid, e)}>+ {SPOOL_EXTRUDER.name}</button>
+            <small class="cost">{costText(extruderCost())}</small>
+            {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
+          {/if}
+        {/if}
+        {#if up && isBuildingUnlocked(s, up) && b.status === 'active'}
+          {@const problem = upgradeProblem(b.type, up)}
+          <button class:short={!!problem} onclick={(e) => onUpgrade(b.uid, problem, e)}>Upgrade → {BUILDINGS[up].name}</button>
+          <small class="cost">{costText(upgradeCost(b.type, up))}</small>
+          {#if problem}<span class="not-enough">{problem}</span>{/if}
+        {/if}
+      </div>
+    </article>
+  {/snippet}
+
 <section class="dash">
   <header>
     <div>
@@ -130,6 +244,7 @@
         {/each}
       </div>
     {/if}
+    <button class="turn-on" title="Switch every building on this base on" onclick={onTurnOnAll}>Turn on all</button>
   </header>
 
   <div class="plots" title={`${used} / ${plotsTotal(base)} plots used${plotsTotal(base) > BALANCE.plotsPerBase ? ` (+${plotsTotal(base) - BALANCE.plotsPerBase} from the Pressure Dome)` : ''}`}>
@@ -145,70 +260,28 @@
   </div>
 
   <div class="buildings" bind:this={cardsEl}>
-    {#each base.buildings as b (b.uid)}
-      {@const def = BUILDINGS[b.type]}
-      {@const eff = efficiencyOf(b, 1, s.currentBaseId === base.id)}
-      {@const up = def.upgradesTo}
-      <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)} class:broken={b.broken}
-        class:flash={flashing(b.uid, def.category)}>
-        <div class="row">
-          <strong>{def.name}</strong>
-          <span class={`tag cat-${def.category}`}>{def.category}</span>
-        </div>
-        {#if b.status !== 'active'}
-          <div class="status">{b.status === 'printing' ? 'Printing' : 'Upgrading'}… {Math.ceil(b.timer)} s</div>
-        {:else}
-          {#if b.extruder && b.extruderOn}<div class="io">{num((def.outputs?.regolith ?? 0) * eff, 2)} kg Regolith/s → Spools (1 per {extruderKgPerSpool(s)} kg)</div>
-          {:else if def.outputs}<div class="io">{def.inputs ? io(def.inputs, eff) + ' → ' : ''}{io(def.outputs, eff)} /s</div>{/if}
-          {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
-          {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
-          {#if def.powerKw}<div class="io">{def.powerKw > 0 ? '+' : ''}{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>{/if}
-          {#if b.broken}<div class="status warn">⚠ Broken by an Equipment Fault</div>
-          {:else if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}
-        {/if}
-        <div class="controls">
-          {#if b.broken}
-            {@const missing = missingResources(s, REPAIR_COST)}
-            <button class="repair" onclick={(e) => onRepair(b.uid, e)}>Repair ({costText(REPAIR_COST)})</button>
-            {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
-          {/if}
-          {#if def.workerSlots > 0}
-            <span class="workers">
-              <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers - 1))}>−</button>
-              {b.workers}/{def.workerSlots}
-              <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers + 1))}>+</button>
-            </span>
-            <span class="eff">{Math.round(eff * 100)} %</span>
-          {/if}
-          {#if b.type !== 'escapeCapsule' && def.powerKw < 0}
-            <button onclick={() => act((st) => toggleBuilding(st, b.uid))}>{b.enabled ? 'On' : 'Off'}</button>
-          {/if}
-          {#if isTechDone(s, 'overdrive') && def.workerSlots > 0 && b.status === 'active'}
-            <button disabled={b.boostCooldown > 0} onclick={() => act((st) => overdrive(st, b.uid))}>
-              {b.boost > 0 ? `⚡ ${Math.ceil(b.boost)} s` : b.boostCooldown > 0 ? `${Math.ceil(b.boostCooldown)} s` : 'Overdrive'}
-            </button>
-          {/if}
-          {#if b.type === SPOOL_EXTRUDER.building && b.status === 'active'}
-            {#if b.extruder}
-              <button class:on={b.extruderOn} title={SPOOL_EXTRUDER.description} onclick={() => act((st) => toggleExtruder(st, b.uid))}>
-                Spools: {b.extruderOn ? 'On' : 'Off'}
+    {#each groups as group (group.type)}
+      {#if group.list.length === 1}
+        {@render card(group.list[0]!)}
+      {:else}
+        {@const gdef = BUILDINGS[group.type]}
+        {@const anyOn = group.list.some((b) => b.enabled)}
+        <div class="stack" class:flash={flashing(-1, gdef.category)}>
+          <div class="stack-head">
+            <strong>{gdef.name} ×{group.list.length}</strong>
+            <span class={`tag cat-${gdef.category}`}>{gdef.category}</span>
+            <span class="total">{groupTotal(group.list)}</span>
+            {#if gdef.powerKw < 0}
+              <button class="all" class:on={anyOn} onclick={() => act((st) => setGroupEnabled(st, base.id, group.type, !anyOn))}>
+                {anyOn ? 'All off' : 'All on'}
               </button>
-              {#if b.extruderOn}<span class="eff">{Math.floor(((b.extruderKg ?? 0) / extruderKgPerSpool(s)) * 100)} % to next Spool</span>{/if}
-            {:else if isExtruderUnlocked(s)}
-              {@const missing = missingResources(s, extruderCost())}
-              <button class:short={missing.length > 0} title={SPOOL_EXTRUDER.description} onclick={(e) => onExtruder(b.uid, e)}>+ {SPOOL_EXTRUDER.name}</button>
-              <small class="cost">{costText(extruderCost())}</small>
-              {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
             {/if}
-          {/if}
-          {#if up && isBuildingUnlocked(s, up) && b.status === 'active'}
-            {@const problem = upgradeProblem(b.type, up)}
-            <button class:short={!!problem} onclick={(e) => onUpgrade(b.uid, problem, e)}>Upgrade → {BUILDINGS[up].name}</button>
-            <small class="cost">{costText(upgradeCost(b.type, up))}</small>
-            {#if problem}<span class="not-enough">{problem}</span>{/if}
-          {/if}
+          </div>
+          <div class="stack-cards">
+            {#each group.list as b (b.uid)}{@render card(b)}{/each}
+          </div>
         </div>
-      </article>
+      {/if}
     {/each}
 
     <button class="card add" onclick={() => (showBuild = !showBuild)}>{showBuild ? 'Close build menu' : '+ Print a building'}</button>
@@ -273,6 +346,14 @@
   .card.flash { animation: flash 1s ease-in-out 4; }
   @keyframes flash { 50% { border-color: var(--gold); box-shadow: 0 0 14px rgba(242, 193, 78, 0.45); } }
   .repair { border-color: var(--red); color: var(--red); }
+  .turn-on { margin-left: auto; align-self: center; border-color: var(--teal); color: var(--teal); background: rgba(62, 230, 214, 0.08); font-weight: 600; }
+  .turn-on:hover { background: rgba(62, 230, 214, 0.16); }
+  .stack { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: rgba(14, 22, 33, 0.5); }
+  .stack.flash { animation: flash 1s ease-in-out 4; }
+  .stack-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 2px 4px 6px; font-size: 12px; }
+  .stack-head .total { color: var(--teal); font-variant-numeric: tabular-nums; }
+  .stack-head .all { margin-left: auto; }
+  .stack-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
   button.on { border-color: var(--teal); color: var(--teal); }
   .controls .cost { color: var(--gold); font-size: 11px; }
   .buyrow { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 10px; }

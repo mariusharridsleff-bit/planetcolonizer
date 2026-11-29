@@ -99,7 +99,8 @@ export type BuildingId =
   | 'smelter'
   | 'workshop'
   | 'greenhouse'
-  | 'habitatModule';
+  | 'habitatModule'
+  | 'batteryBank2';
 
 export type TechId =
   | 'roverNavigation'

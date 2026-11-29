@@ -60,7 +60,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   batteryBank: {
     id: 'batteryBank', name: 'Battery Bank', category: 'battery', plots: 2,
-    cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 2400, workerSlots: 0, printSeconds: 15,
+    cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 2400, workerSlots: 0, printSeconds: 15, upgradesTo: 'batteryBank2',
     unlock: { kind: 'built', building: 'pressureDome' }, description: 'Stores 2 400 kJ (10 kW for 4 minutes).',
   },
   researchLab: {
@@ -101,6 +101,12 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     id: 'habitatModule', name: 'Habitat Module', category: 'housing', plots: 1,
     cost: { spool: 6, iron: 40, regolith: 100 }, powerKw: -2, beds: 25, workerSlots: 0, printSeconds: 20,
     unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 25 beds. Housing T2.',
+  },
+  // Marius, 29.11: upgrade costs 2 × a Battery Bank (the difference between the tiers), same plots.
+  batteryBank2: {
+    id: 'batteryBank2', name: 'Battery Bank II', category: 'battery', plots: 2,
+    cost: { spool: 12, regolith: 240 }, powerKw: 0, batteryKj: 6000, workerSlots: 0, printSeconds: 20,
+    unlock: { kind: 'built', building: 'batteryBank' }, description: 'Upgrade of Battery Bank. Stores 6 000 kJ. Takes no extra plots.',
   },
 };
 

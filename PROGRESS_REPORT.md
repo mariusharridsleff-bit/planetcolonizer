@@ -8,6 +8,15 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Battery Bank II, stablede kort og «Turn on all»
+
+- **Battery Bank II:** en oppgradering der Battery Bank står. Den koster 8 Spools og 160 kg Regolith (2 × en Battery Bank), tar ingen ekstra plass og lagrer 6 000 kJ i stedet for 2 400. Den står stille i 20 s mens den oppgraderes, som andre oppgraderinger.
+- **Stablede kort:** to eller flere like bygg på en base samles i én stabel. Toppen viser «Solar Panel ×3» og «Total: +9 kW · 3 of 3 running» (summen fra de som går), og har en «All on / All off»-bryter. Hvert kort inne i stabelen viser sin egen produksjon og har sin egen av/på.
+- **«Turn on all»:** grønn (turkis) knapp helt til høyre i base-headeren som slår på alle bygg på basen.
+- QA: typesjekk, 38/38 tester (2 nye) og bygg grønne. Nettlesertest: stabler, All off og Turn on all virker. Deployet.
+
+---
+
 ## 2026-11-29 – Roligere strømbrudd og rater
 
 - **Strømbrudd blinker ikke lenger.** Når batteriet var tomt, slo bygg seg av og på hvert tiende sekund av et sekund. Nå holdes byggene som er slått av, av til batteriet er ladet til 50 % eller sola dekker behovet. «BROWNOUT, recharging battery» står stille på dashbordet, og det røde varselet pulserer bare tre ganger når det kommer.

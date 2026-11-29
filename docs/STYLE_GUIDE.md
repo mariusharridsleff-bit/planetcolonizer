@@ -106,6 +106,8 @@ Loaded from Google Fonts in `index.html`.
 | **Button** | `--btn` fill, 1 px `--line` border, hover → teal border, active → 1 px down, disabled → 45 % opacity. Cost on a second line in gold, hint in `--muted` 11 px. |
 | **Click action** | Full-width button with a 2 px teal progress bar along the bottom. Shows what you get (`+1 kg Regolith`). |
 | **Resource readout** | Label (eyebrow) / value / rate stacked. Rate is teal, red when negative, `±0/s` when idle. Value turns red under 10 % of cap for life support. |
+| **Stack** | Two or more buildings of the same type on a base stack into one bordered group: header `Name ×N`, tag, teal `Total: …` (summed output of running ones, `x of N running`) and an `All on / All off` switch; the individual cards sit inside, each with its own switch. |
+| **Turn on all** | Teal button at the far right of the base header; switches every building on the base on. |
 | **Card** | `--card` fill, 1 px border, 4 px radius, 8×10 px padding, 12 px text. Turned-off building → 55 % opacity. |
 | **Tag** | 9 px uppercase, outlined in `currentColor`, transparent fill, category colour. |
 | **Goal box** | Gold-dim border, gold-bg fill, gold title. Exactly one next goal at a time. |

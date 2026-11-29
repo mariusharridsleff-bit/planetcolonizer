@@ -3,6 +3,9 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Battery Bank II: oppgradering til 2 × pris, ingen ekstra plass, 6 000 kJ (Marius 29.11).
+- [x] Like bygg stables som kort med sum og «All on/off», hvert kort har egen av/på (Marius 29.11).
+- [x] Grønn «Turn on all» til høyre for basenavnet (Marius 29.11).
 - [x] Auto-Spooler fjernet. Fine Nozzle i stedet: Spool Extruder trenger 15 kg Regolith per Spool i stedet for 25 (Marius 29.11, laget 29.11).
 - [x] Spool Extruder på Regolith Scraper: vises når du har 2 Scrapers, koster 5 Spools og 60 kg Regolith (1,5 × Scraper), gjør Scraperens Regolith om til Spools, og kan slås av/på (Marius 29.11, laget 29.11).
 - [ ] SENERE: system for brukerkontoer som lagrer fremgang (innlogging, lagring på serveren, spill på flere PC-er, glemt passord med tilbakestilling på e-post). Ikke nødvendig nå. (Marius 29.11)
