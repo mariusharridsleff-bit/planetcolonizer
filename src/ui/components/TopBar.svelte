@@ -1,7 +1,7 @@
 <script lang="ts">
   import { g } from '../game.svelte';
   import { RESOURCES, type ResourceId } from '../../data';
-  import { amount, rate, clock, num } from '../format';
+  import { amount, rate, clock, num, shownRate } from '../format';
   import { storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
 
   const LIFE: ResourceId[] = ['oxygen', 'water', 'food'];
@@ -20,7 +20,7 @@
 
   <div class="group">
     {#each LIFE as id}
-      {@const r = t?.rates[id] ?? 0}
+      {@const r = shownRate(g.rates[id] ?? 0, s.resources[id], storageCap(s, id))}
       <div class="res" class:warn={s.resources[id] < storageCap(s, id) * 0.1} title={RESOURCES[id].name}>
         <span class="label">{RESOURCES[id].name}</span>
         <span class="value">{amount(id, s.resources[id])}</span>
@@ -31,7 +31,7 @@
 
   <div class="group">
     {#each shown as id}
-      {@const r = t?.rates[id] ?? 0}
+      {@const r = shownRate(g.rates[id] ?? 0, s.resources[id], storageCap(s, id))}
       <div class="res" title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})`}>
         <span class="label">{RESOURCES[id].name}</span>
         <span class="value">{amount(id, s.resources[id])}</span>

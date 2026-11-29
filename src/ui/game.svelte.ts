@@ -5,7 +5,7 @@
  * 100 ms interval with real elapsed time.
  */
 import { writable } from 'svelte/store';
-import { BALANCE } from '../data';
+import { BALANCE, RESOURCE_IDS, type ResourceId } from '../data';
 import {
   advance,
   createInitialState,
@@ -19,11 +19,24 @@ import {
 const MAX_CATCHUP_SECONDS = 5 * 60;
 
 /** `g.s` is the game state, `g.t` the latest telemetry, `g.now` wall-clock ms of the last tick. */
-export const g = $state<{ s: GameState; t: Telemetry | null; now: number }>({
+export const g = $state<{ s: GameState; t: Telemetry | null; now: number; rates: Partial<Record<ResourceId, number>> }>({
   s: loadFromStorage() ?? createInitialState(),
   t: null,
   now: Date.now(),
+  rates: {},
 });
+
+/** Rates shown in the UI are smoothed over ~2 s so they do not jump between + and − every tick. */
+const RATE_SMOOTHING = 0.06;
+function smoothRates(t: Telemetry) {
+  const next: Partial<Record<ResourceId, number>> = {};
+  for (const id of RESOURCE_IDS) {
+    const prev = g.rates[id];
+    const cur = t.rates[id] ?? 0;
+    next[id] = prev === undefined ? cur : prev + (cur - prev) * RATE_SMOOTHING;
+  }
+  g.rates = next;
+}
 
 export function getState(): GameState {
   return g.s;
@@ -56,7 +69,10 @@ export function startLoop(): void {
     last = nowPerf;
     g.now = Date.now();
     const t = advance(g.s, dt, g.now);
-    if (t) g.t = t;
+    if (t) {
+      g.t = t;
+      smoothRates(t);
+    }
     sinceSave += dt;
     if (sinceSave >= BALANCE.autosaveSeconds) {
       sinceSave = 0;

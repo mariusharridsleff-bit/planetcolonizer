@@ -39,6 +39,11 @@ export const BALANCE = {
     onBrownout: -5,
     /** A brownout episode ends after the grid has been fine this long; morale is hit once per episode. */
     brownoutClearSeconds: 10,
+    /**
+     * During a brownout the battery is left to recharge: switched-off buildings stay off until
+     * it is back at this share of its capacity (or the sun covers the demand). Stops flicker.
+     */
+    brownoutRestartBatteryShare: 0.5,
     onIgnoredMessage: -10,
   },
 

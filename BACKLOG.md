@@ -47,6 +47,8 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [x] Strømbrudd blinket så mye at det så ut som en glitch. Bygg holdes av til batteriet er 50 % ladet, og varselet pulserer bare tre ganger (Marius 29.11).
+- [x] Raten for Oxygen/Water/Food vekslet mellom grønt og rødt ved fullt lager. Nå glattet, og fullt lager viser grønn «±0/s» (Marius 29.11).
 - [x] Earth Relay-meldingen «failed harvest in the southern belt» kunne leses som asteroidebeltet. Skrevet om til kornavlinger i Sør-Europa (29.11).
 - [x] Hab-3-meldingen (30 L vann) kom før du hadde kolonister. Nå kommer verken ulykker eller stasjonsmeldinger før ett minutt etter første Pressure Dome (29.11).
 - [x] Ingen ulykker før første Pressure Dome er bygd (29.11).

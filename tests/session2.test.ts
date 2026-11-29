@@ -270,3 +270,24 @@ describe('Fine Nozzle (replaces Auto-Spooler)', () => {
     expect(migrate(old).upgrades).toEqual(['fineNozzle']);
   });
 });
+
+describe('brownout does not flicker', () => {
+  it('switched-off buildings stay off while the battery recharges', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.stats.everBuilt.push('regolithScraper');
+    s.resources.spool = 20;
+    buildMany(s, base.id, 'regolithScraper', 3, NOW);
+    advance(s, 60, NOW);
+    s.domeAt = s.simSeconds - BALANCE.daylight.firstNightAfterDomeSeconds - 1; // night
+    let flips = 0;
+    let last: boolean[] | null = null;
+    for (let i = 0; i < 300; i++) {
+      tick(s, 0.1, NOW);
+      const now = base.buildings.map((b) => b.powered);
+      if (last && now.some((p, k) => p !== last![k])) flips++;
+      last = now;
+    }
+    expect(flips).toBeLessThanOrEqual(2);
+  });
+});

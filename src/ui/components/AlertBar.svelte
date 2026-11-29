@@ -43,7 +43,8 @@
   .alerts { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 4; pointer-events: none; }
   .alert { pointer-events: auto; background: var(--panel-glass); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 3px; padding: 5px 10px; font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
   .alert:hover { border-color: var(--teal); }
-  .danger { border-color: var(--red); color: var(--red); animation: glow 1.6s ease-in-out infinite; }
+  /* Pulses three times when it appears, then stays calm. */
+  .danger { border-color: var(--red); color: var(--red); animation: glow 1.6s ease-in-out 3; }
   .warn { border-color: var(--gold-dim); color: var(--gold); }
   .info { color: var(--text-dim); }
   .go { margin-left: 4px; opacity: 0.6; }

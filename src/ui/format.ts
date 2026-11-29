@@ -16,6 +16,15 @@ export function amount(id: ResourceId, n: number): string {
   return unit ? `${num(n)} ${unit}` : num(n);
 }
 
+/**
+ * Displayed rate. A full store reads as a calm "±0/s" (production and use cancel out at the cap),
+ * otherwise tiny jitter is rounded away.
+ */
+export function shownRate(n: number, amount: number, cap: number): number {
+  if (amount >= cap - 0.5 && n > -0.05) return 0;
+  return n;
+}
+
 export function rate(n: number): string {
   if (Math.abs(n) < 0.0005) return '±0/s';
   const sign = n > 0 ? '+' : '−';

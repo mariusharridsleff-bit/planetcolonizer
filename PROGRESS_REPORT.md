@@ -8,6 +8,14 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 
 ---
 
+## 2026-11-29 – Roligere strømbrudd og rater
+
+- **Strømbrudd blinker ikke lenger.** Når batteriet var tomt, slo bygg seg av og på hvert tiende sekund av et sekund. Nå holdes byggene som er slått av, av til batteriet er ladet til 50 % eller sola dekker behovet. «BROWNOUT, recharging battery» står stille på dashbordet, og det røde varselet pulserer bare tre ganger når det kommer.
+- **Ratene i topplinjen er roligere.** De glattes over omtrent 2 sekunder, og når Oxygen, Water eller Food er fullt, vises en stabil grønn «±0/s» i stedet for at tallet veksler mellom grønt og rødt.
+- QA: typesjekk, 36/36 tester (1 ny som sjekker at strømmen ikke blinker) og bygg grønne. Simulatoren når fortsatt 20 kolonister. Deployet.
+
+---
+
 ## 2026-11-29 – Større Battery Bank, Alpha 26 plasser
 
 - **Battery Bank lagrer 2 400 kJ** (før 1 200), altså 10 kW i 4 minutter. Straffen for strømbrudd er uendret (−5 % trivsel per brudd).

@@ -58,7 +58,7 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
 
   // Power deficit.
   for (const base of state.bases) {
-    if (!t?.power[base.id]?.brownout) continue;
+    if (!base.brownoutEpisode && !t?.power[base.id]?.brownout) continue;
     alerts.push({
       id: `brownout-${base.id}`,
       level: 'danger',

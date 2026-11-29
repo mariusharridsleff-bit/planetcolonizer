@@ -1,4 +1,4 @@
-import { BUILDINGS, SPOOL_MAKER } from '../../data';
+import { BALANCE, BUILDINGS, SPOOL_MAKER } from '../../data';
 import { batteryCapacity, hasBuilding } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
@@ -52,7 +52,9 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
   // Lowest priority (highest index) is switched off first.
   consumers.sort((a, b) => a.priority - b.priority);
   let brownout = false;
-  const available = generation + base.batteryKj / dt;
+  // In a brownout episode the battery recharges first, so buildings do not flicker on and off.
+  const recharging = !!base.brownoutEpisode && base.batteryKj < cap * BALANCE.morale.brownoutRestartBatteryShare;
+  const available = generation + (recharging ? 0 : base.batteryKj / dt);
   while (demand > available + 1e-9 && consumers.length > 0) {
     const dropped = consumers.pop()!;
     demand -= dropped.kw;
