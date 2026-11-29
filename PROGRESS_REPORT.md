@@ -15,6 +15,7 @@ Levende samarbeidsdokument. Claude Code skriver tilbakemelding og QA-resultater 
 - **Deploy-oppsett i repoet:** `deploy/docker-compose.yml`, `deploy/nginx.conf` og `scripts/deploy.mjs`. Kjøres med `npm run deploy` fra laptopen (kjører typesjekk, tester og bygg først, og stopper hvis noe feiler).
 - **Slik ser VPS-en ut** (Hostinger, `hostinger-vps` i `~/.ssh/config`): ingen nginx eller `/var/www`. Alle sidene kjører som Docker-containere bak Traefik, som henter sertifikater fra Let's Encrypt automatisk. Derfor følger spillet samme mønster: en liten nginx-container (`planetcolonizer-web`) med eget nettverk, og alt ligger i `/opt/planetcolonizer` (`site/`, `releases/` med de fem siste versjonene for tilbakerulling). Traefik oppdager containeren av seg selv, så Traefik-oppsettet endres ikke og ingen andre sider røres.
 - **Deploy-flyt:** bygg → kopier `dist/` til en ny mappe i `releases/` → synk til `site/` → røyktest gjennom Traefik som må gi HTTP 200.
+- **BACKLOG.md** i repoet og prosjektmappen: ideer, mangler fra designet og bugs. Leses før hver økt.
 - **Style guide** i `docs/STYLE_GUIDE.md` (farger, typografi, komponenter, navngiving, enheter, kodekonvensjoner) og egen `assets/`-mappe for ikoner, bilder, figurer, lyd og merkevare. Begge dokumentene ligger også i prosjektmappen.
 - **PROGRESS_REPORT.md** ligger nå også i repoet, så både laptopen og skyen kan lese den.
 
