@@ -29,15 +29,15 @@ describe('start of a run', () => {
     expect(s.stats.clicks).toBe(5);
   });
 
-  it('oxygen drains at 0.02 kg/s for the Commander alone', () => {
+  it('oxygen drains at 0.03 kg/s for the Commander alone', () => {
     const s = createInitialState(NOW);
     advance(s, 100, NOW);
-    expect(s.resources.oxygen).toBeCloseTo(88, 5);
+    expect(s.resources.oxygen).toBeCloseTo(87, 5);
   });
 });
 
 describe('buildings', () => {
-  it('prints a Solar Panel, then a Regolith Scraper produces 0.4 kg/s with the Commander there', () => {
+  it('prints a Solar Panel, then a Regolith Scraper produces 0.6 kg/s with the Commander there', () => {
     const s = createInitialState(NOW);
     s.resources.regolith = 100;
     expect(build(s, 'alpha', 'solarPanel', NOW)).toBe(true);
@@ -51,8 +51,8 @@ describe('buildings', () => {
     const before = s.resources.regolith;
     advance(s, 10, NOW);
     // 50 % base + 50 % Commander = 100 %, times morale 70 % (~1.04).
-    expect(s.resources.regolith - before).toBeGreaterThan(3.8);
-    expect(s.resources.regolith - before).toBeLessThan(4.4);
+    expect(s.resources.regolith - before).toBeGreaterThan(5.7);
+    expect(s.resources.regolith - before).toBeLessThan(6.6);
   });
 
   it('has no plot limit, but every extra Solar Panel costs 15 % more', () => {
@@ -95,13 +95,49 @@ describe('save', () => {
   });
 });
 
-import { BUILDING_IDS, BUILDINGS, RESOURCES, BALANCE } from '../src/data';
+import { BUILDING_IDS, BUILDINGS, RESOURCES, BALANCE, UPGRADE_ONLY } from '../src/data';
+import { upgradeCost, upgradeBuilding } from '../src/core';
+
+describe('the Pressure Dome in four stages (balance 01.12)', () => {
+  it('needs a Storage Depot: one stage costs more Glass than one base can hold', () => {
+    const over = (['domeFoundation', 'domeFrame', 'domeGlazing'] as const).some((from) => {
+      const to = BUILDINGS[from].upgradesTo!;
+      return (upgradeCost(from, to).glass ?? 0) > RESOURCES.glass.baseCap;
+    });
+    expect(over).toBe(true);
+  });
+
+  it('is upgraded stage by stage, and the last stage starts phase 2', () => {
+    const s = createInitialState(NOW);
+    s.stats.everBuilt.push('solarPanel', 'o2Generator');
+    Object.assign(s.resources, { spool: 100, regolith: 1000, glass: 700, water: 150, oxygen: 150 });
+    expect(build(s, 'alpha', 'domeFoundation', NOW)).toBe(true);
+    advance(s, 21, NOW);
+    const dome = s.bases[0]!.buildings.find((b) => b.type === 'domeFoundation')!;
+    for (const next of ['domeFrame', 'domeGlazing', 'pressureDome']) {
+      Object.assign(s.resources, { spool: 100, regolith: 1000, glass: 700, water: 150, oxygen: 150 });
+      expect(upgradeBuilding(s, dome.uid, NOW)).toBe(true);
+      advance(s, 21, NOW);
+      expect(dome.type).toBe(next);
+    }
+    expect(s.phase).toBe(2);
+  });
+});
 
 describe('no impossible prices', () => {
-  it('every building’s first price fits in one base’s storage', () => {
+  it('every building’s first price fits in one base’s storage (upgrades: with one Storage Depot)', () => {
     for (const id of BUILDING_IDS) {
+      if (UPGRADE_ONLY.has(id)) continue;
       for (const [res, n] of Object.entries(BUILDINGS[id].cost)) {
         expect(n, `${id} needs ${n} ${res}`).toBeLessThanOrEqual(RESOURCES[res as keyof typeof RESOURCES].baseCap);
+      }
+    }
+    for (const from of BUILDING_IDS) {
+      const to = BUILDINGS[from].upgradesTo;
+      if (!to) continue;
+      for (const [res, n] of Object.entries(upgradeCost(from, to))) {
+        const cap = RESOURCES[res as keyof typeof RESOURCES].baseCap + (BUILDINGS.storageDepot.storageBonus ?? 0);
+        expect(n, `${from} -> ${to} needs ${n} ${res}`).toBeLessThanOrEqual(cap);
       }
     }
     for (const [res, n] of Object.entries(BALANCE.newBaseKit.cost)) {

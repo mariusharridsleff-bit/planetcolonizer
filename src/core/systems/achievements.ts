@@ -10,6 +10,7 @@ const CHECKS: Record<AchievementId, (s: GameState) => boolean> = {
   twoBases: (s) => s.bases.length >= 2,
   ironAge: (s) => (s.stats.produced.iron ?? 0) >= 1,
   tenStrong: (s) => s.colonists >= 10,
+  glassblower: (s) => (s.stats.produced.glass ?? 0) >= 200,
 };
 
 /** Returns newly earned achievements this tick. */

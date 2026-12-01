@@ -17,7 +17,8 @@ export type AchievementId =
   | 'stormChaser'
   | 'twoBases'
   | 'ironAge'
-  | 'tenStrong';
+  | 'tenStrong'
+  | 'glassblower';
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'firstBreath', name: 'First Breath', description: 'Produce 10 kg of O₂ in total.' },
@@ -28,4 +29,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'twoBases', name: 'Two Bases', description: 'Found Base Beta.' },
   { id: 'ironAge', name: 'Iron Age', description: 'Smelt your first kg of iron.' },
   { id: 'tenStrong', name: 'Ten Strong', description: '10 colonists at the same time.' },
+  // Balance 01.12: a small reward on the long way to the dome.
+  { id: 'glassblower', name: 'Glassblower', description: 'Make 200 kg of Glass in total.' },
 ];

@@ -1,11 +1,22 @@
 import type { GameState } from '../core';
-import { BUILDINGS } from '../data';
+import { BUILDINGS, RESOURCES, type BuildingId, type ResourceAmounts } from '../data';
 import { costText } from './format';
-import { hasBuilding } from '../core';
+import { amountAt, buildingCost, hasBuilding, missingResources, upgradeCost } from '../core';
+
+/** The dome stages in order (Balance 01.12): each one is an upgrade of the one before. */
+const DOME_STAGES: BuildingId[] = ['domeFoundation', 'domeFrame', 'domeGlazing', 'pressureDome'];
+
+/** "Glass 120 / 260 kg" for what the next step is still waiting on. */
+function waitingOn(s: GameState, cost: ResourceAmounts): string {
+  const alpha = s.bases[0]!;
+  const missing = missingResources(s, cost, alpha);
+  if (missing.length === 0) return ' You have everything: print it.';
+  return ' Still needed: ' + missing.map((id) => `${id === 'spool' ? 'Spools' : RESOURCES[id].name} ${Math.floor(amountAt(s, id, alpha))}/${cost[id]}`).join(', ') + '.';
+}
 
 /** The "next goal" hint on the right. Always something 30 s – 5 min away (design rule). */
 export function nextGoal(s: GameState): { title: string; text: string } {
-  const built = (id: Parameters<typeof hasBuilding>[1]) => s.stats.everBuilt.includes(id);
+  const built = (id: BuildingId) => s.stats.everBuilt.includes(id);
   const alpha = s.bases[0]!;
   if (!built('solarPanel'))
     return { title: 'Power up', text: 'Mine Regolith by hand, then print a Solar Panel (1 Spool, 20 kg Regolith).' };
@@ -13,11 +24,32 @@ export function nextGoal(s: GameState): { title: string; text: string } {
     return { title: 'Automate mining', text: 'Make Spools from Regolith and print a Regolith Scraper.' };
   if (!built('iceExtractor') || !built('o2Generator'))
     return { title: 'Breathe easy', text: 'Your oxygen is running out. Print an Ice Extractor and an O₂ Generator.' };
-  if (!built('hydroBox')) return { title: 'Grow food', text: 'Print a Hydro Box before your food runs out.' };
   if (!built('sifter') || !built('glassKiln'))
-    return { title: 'Make glass', text: 'The dome needs Glass. Print a Sifter (Regolith → Silica) and a Glass Kiln (Silica → Glass).' };
-  if (!hasBuilding(alpha, 'pressureDome', false))
-    return { title: 'Build the Pressure Dome', text: `${costText(BUILDINGS.pressureDome.cost)}. It lets colonists come.` };
+    return { title: 'Make glass', text: 'Everything from here needs Glass. Print a Sifter (Regolith → Silica) and a Glass Kiln (Silica → Glass).' };
+  if (!built('hydroBox')) return { title: 'Grow food', text: 'Print a Hydro Box before your food runs out.' };
+
+  // Phase 1 ends with the Pressure Dome, built in four stages.
+  if (s.domeAt === null) {
+    if (!built('storageDepot'))
+      return { title: 'More room', text: 'The dome needs more Glass and Regolith than one base can store. Print a Storage Depot.' };
+    const stage = alpha.buildings.find((b) => DOME_STAGES.includes(b.upgradeTo ?? b.type));
+    if (!stage)
+      return { title: 'Lay the foundation', text: `Print the Dome Foundation (${costText(buildingCost(alpha, 'domeFoundation'))}), stage 1 of 4 of the Pressure Dome.` + waitingOn(s, buildingCost(alpha, 'domeFoundation')) };
+    if (stage.status !== 'active')
+      return { title: `Printing the ${BUILDINGS[stage.upgradeTo ?? stage.type].name}`, text: 'Meanwhile: more Glass Kilns make the next stage come faster.' };
+    const next = BUILDINGS[stage.type].upgradesTo;
+    if (next === 'domeGlazing' && !built('batteryBank'))
+      return { title: 'Prepare for the night', text: 'Once the dome stands, the sun sets. Print a Battery Bank to keep the lights on.' };
+    if (next) {
+      const cost = upgradeCost(stage.type, next);
+      const kilns = alpha.buildings.filter((b) => b.type === 'glassKiln').length;
+      return {
+        title: `Upgrade to ${BUILDINGS[next].name}`,
+        text: `Stage ${DOME_STAGES.indexOf(next) + 1} of 4: ${costText(cost)}.` + waitingOn(s, cost) + (kilns < 5 ? ' More Glass Kilns make Glass faster.' : ''),
+      };
+    }
+  }
+
   if (!built('bunkPod')) return { title: 'Make room', text: 'Print a Bunk Pod so the drop pods have beds to fill.' };
   if (!built('researchLab')) return { title: 'Start research', text: 'Print a Research Lab and research Rover Navigation.' };
   if (!s.research.done.includes('roverNavigation'))
@@ -34,5 +66,6 @@ export function nextGoal(s: GameState): { title: string; text: string } {
   if (!s.research.done.includes('geothermal') && s.stats.nightsWithoutBrownout === 0 && s.domeAt !== null && s.simSeconds - s.domeAt > 600)
     return { title: 'Power through the night', text: 'Nights drain your batteries. Build more Battery Banks, and research Geothermal Drilling for power that never sets.' };
   if (!s.research.done.includes('smelting')) return { title: 'Iron Age', text: 'Research Smelting, then build an Ore Drill and Smelter in an iron-rich region.' };
+  if (!hasBuilding(alpha, 'pressureDome')) return { title: 'Finish the dome', text: 'Your first base still needs its Pressure Dome.' };
   return { title: 'Grow the colony', text: 'Reach 20 colonists and research Steel Metallurgy. (End of the prototype content.)' };
 }

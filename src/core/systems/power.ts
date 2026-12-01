@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, SPOOL_MAKER } from '../../data';
-import { batteryCapacity, hasBuilding } from '../queries';
+import { batteryCapacity, hasBuilding, upgradeBoost } from '../queries';
 import { efficiencyOf, toolShare } from './production';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
@@ -22,7 +22,7 @@ export interface PowerReport {
 export function powerDraw(state: GameState, base: Base, b: PlacedBuilding): number {
   const def = BUILDINGS[b.type];
   if (def.powerKw >= 0) return 0;
-  return -def.powerKw * efficiencyOf(b, toolShare(state, base), state.currentBaseId === base.id);
+  return -def.powerKw * efficiencyOf(b, toolShare(state, base), state.currentBaseId === base.id, upgradeBoost(state, b.type));
 }
 
 function isRunning(b: PlacedBuilding): boolean {

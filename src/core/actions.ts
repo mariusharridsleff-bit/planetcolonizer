@@ -70,6 +70,8 @@ export function isClickUnlocked(state: GameState, id: ClickActionId): boolean {
       return (state.stats.produced.regolith ?? 0) >= 20;
     case 'meltIce':
       return (state.stats.produced.ice ?? 0) > 0;
+    case 'siftSilica':
+      return state.stats.everBuilt.includes('sifter');
     case 'electrolyze':
       return state.resources.oxygen < 25 || (state.stats.produced.oxygen ?? 0) > 0;
   }
@@ -124,6 +126,8 @@ export function isUpgradeUnlocked(state: GameState, id: UpgradeId): boolean {
       return (state.stats.produced.water ?? 0) >= 10;
     case 'twinScoop':
       return state.stats.everBuilt.includes('regolithScraper');
+    case 'kilnInsulation':
+      return state.achievements.includes('glassblower');
     case 'fineNozzle':
       return state.bases.some((base) => base.buildings.some((b) => b.extruder));
   }

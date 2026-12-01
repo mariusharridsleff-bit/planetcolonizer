@@ -26,8 +26,9 @@ function withDome(): GameState {
   s.resources.regolith = 1000;
   s.resources.water = 200;
   s.resources.oxygen = 200;
-  s.resources.glass = 150;
-  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
+  s.resources.glass = 600;
+  s.resources.spool = 45;
+  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor', 'domeGlazing');
   build(s, base.id, 'pressureDome', NOW);
   advance(s, BUILDINGS.pressureDome.printSeconds + 1, NOW);
   expect(s.domeAt).not.toBeNull();
@@ -207,7 +208,7 @@ describe('Spool Extruder on the Regolith Scraper', () => {
     s.bases[0]!.buildings.filter((b) => b.type === 'regolithScraper' && b !== scraper).forEach((b) => (b.enabled = false));
     const spools = s.resources.spool;
     const regolith = s.resources.regolith;
-    advance(s, 125, NOW); // 0.4 kg/s with the Commander there -> 50 kg -> 2 Spools
+    advance(s, 84, NOW); // 0.6 kg/s with the Commander there -> ~52 kg -> 2 Spools
     expect(s.resources.spool).toBe(spools + 2);
     expect(s.resources.regolith).toBeCloseTo(regolith, 5);
     toggleExtruder(s, scraper.uid, NOW);
@@ -257,7 +258,7 @@ describe('Fine Nozzle (replaces Auto-Spooler)', () => {
     expect(isUpgradeUnlocked(s, 'fineNozzle')).toBe(true);
     expect(buyUpgrade(s, 'fineNozzle', NOW)).toBe(true);
     const spools = s.resources.spool;
-    advance(s, 75, NOW); // 0.4 kg/s -> 30 kg -> 2 Spools at 15 kg each
+    advance(s, 50, NOW); // 0.6 kg/s -> ~31 kg -> 2 Spools at 15 kg each
     expect(s.resources.spool).toBe(spools + 2);
   });
 
@@ -427,6 +428,7 @@ describe('energy and dome tiers (Marius, 29.11)', () => {
     s.research.done.push('geothermal');
     s.resources.spool = 20;
     s.resources.iron = 50;
+    s.resources.glass = 50;
     expect(build(s, base.id, 'geothermalTap', NOW)).toBe(true);
     advance(s, 40, NOW);
     s.domeAt = s.simSeconds - BALANCE.daylight.firstNightAfterDomeSeconds - 1; // night

@@ -7,6 +7,7 @@ import {
   RESOURCE_IDS,
   RESOURCES,
   TECHS,
+  UPGRADES,
   UPGRADE_ONLY,
   type BuildingId,
   type ResourceAmounts,
@@ -316,6 +317,16 @@ export function achievementMultiplier(state: GameState): number {
 /** Wall-clock record time in seconds (counts while the tab is closed too). */
 export function recordSeconds(state: GameState, now = Date.now()): number {
   return Math.max(0, (now - state.runStartedAt) / 1000);
+}
+
+/** Bought upgrades that make a building type work harder (Kiln Insulation). 1 = none. */
+export function upgradeBoost(state: GameState, type: BuildingId): number {
+  let m = 1;
+  for (const id of state.upgrades) {
+    const boost = UPGRADES[id].boost;
+    if (boost?.building === type) m *= boost.multiplier;
+  }
+  return m;
 }
 
 // ---------- Spool Extruder ----------

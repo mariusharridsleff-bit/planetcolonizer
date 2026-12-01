@@ -23,9 +23,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   regolithScraper: {
     id: 'regolithScraper', name: 'Regolith Scraper', category: 'mine',
-    costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 0.4 }, workerSlots: 2,
+    costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 0.6 }, workerSlots: 2,
     printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
-    description: 'Scrapes regolith from the surface (0.4 kg/s). Mine T1.',
+    description: 'Scrapes regolith from the surface (0.6 kg/s). Mine T1.',
   },
   iceExtractor: {
     id: 'iceExtractor', name: 'Ice Extractor', category: 'water',
@@ -45,11 +45,32 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     outputs: { food: 0.02 }, workerSlots: 2, printSeconds: 15, upgradesTo: 'greenhouse',
     unlock: { kind: 'built', building: 'iceExtractor' }, description: 'Grows food from water. Food T1.',
   },
+  // Balance 01.12: the dome is built in four stages, so the long wait for Glass has goals in between.
+  // Each stage is upgraded in place; the price of a stage is the difference to the one before.
+  // Glazing costs more Glass than one base can store (260 kg in one go), so a Storage Depot comes first.
+  domeFoundation: {
+    id: 'domeFoundation', name: 'Dome Foundation', category: 'project',
+    cost: { spool: 10, regolith: 200 }, powerKw: 0, workerSlots: 0,
+    printSeconds: 20, unique: true, upgradesTo: 'domeFrame', unlock: { kind: 'built', building: 'o2Generator' },
+    description: 'Stage 1 of 4 of the Pressure Dome: a sealed ring in the regolith.',
+  },
+  domeFrame: {
+    id: 'domeFrame', name: 'Dome Frame', category: 'project',
+    cost: { spool: 25, regolith: 400, glass: 100 }, powerKw: 0, workerSlots: 0,
+    printSeconds: 20, unique: true, upgradesTo: 'domeGlazing', unlock: { kind: 'built', building: 'domeFoundation' },
+    description: 'Stage 2 of 4 of the Pressure Dome: the frame and the first panes.',
+  },
+  domeGlazing: {
+    id: 'domeGlazing', name: 'Dome Glazing', category: 'project',
+    cost: { spool: 35, regolith: 450, glass: 360 }, powerKw: 0, workerSlots: 0,
+    printSeconds: 20, unique: true, upgradesTo: 'pressureDome', unlock: { kind: 'built', building: 'domeFrame' },
+    description: 'Stage 3 of 4 of the Pressure Dome: every pane in place.',
+  },
   pressureDome: {
     id: 'pressureDome', name: 'Pressure Dome', category: 'project',
-    cost: { spool: 30, regolith: 400, glass: 120, water: 80, oxygen: 50 }, powerKw: -1, workerSlots: 0,
-    printSeconds: 30, unique: true, unlock: { kind: 'built', building: 'o2Generator' },
-    description: 'Lets colonists live here and unlocks housing. Completes phase 1.',
+    cost: { spool: 45, regolith: 550, glass: 600, water: 80, oxygen: 50 }, powerKw: -1, workerSlots: 0,
+    printSeconds: 30, unique: true, unlock: { kind: 'built', building: 'domeGlazing' },
+    description: 'Stage 4 of 4: sealed and filled with air. Lets colonists live here. Completes phase 1.',
   },
 
   // ---- Phase 2: Outpost ----
@@ -62,7 +83,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   batteryBank: {
     id: 'batteryBank', name: 'Battery Bank', category: 'battery',
     costGrowth: 1.1, cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 2400, workerSlots: 0, printSeconds: 15, upgradesTo: 'batteryBank2',
-    unlock: { kind: 'built', building: 'pressureDome' }, description: 'Stores 2 400 kJ (10 kW for 4 minutes).',
+    // Balance 01.12: a small goal before the dome brings the first night.
+    unlock: { kind: 'built', building: 'domeFrame' }, description: 'Stores 2 400 kJ (10 kW for 4 minutes).',
   },
   researchLab: {
     id: 'researchLab', name: 'Research Lab', category: 'research',
@@ -71,8 +93,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   storageDepot: {
     id: 'storageDepot', name: 'Storage Depot', category: 'storage',
-    costGrowth: 1.1, cost: { spool: 2, regolith: 80 }, powerKw: 0, storageBonus: 500, workerSlots: 0, printSeconds: 10,
-    unlock: { kind: 'built', building: 'pressureDome' }, description: '+500 to every storage cap.',
+    costGrowth: 1.25, cost: { spool: 3, regolith: 120, glass: 10 }, powerKw: 0, storageBonus: 300, workerSlots: 0, printSeconds: 10,
+    // Balance 01.12: needed in phase 1, the Pressure Dome costs more than one base can store.
+    unlock: { kind: 'built', building: 'glassKiln' }, description: '+300 to every storage cap on this base.',
   },
   oreDrill: {
     id: 'oreDrill', name: 'Ore Drill', category: 'mine',
@@ -122,13 +145,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
-    costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 0.8 }, outputs: { silica: 0.2 },
+    costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 0.6 }, outputs: { silica: 0.2 },
     workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
-    description: 'Sifts Silica out of Regolith (4 kg Regolith → 1 kg Silica).',
+    description: 'Sifts Silica out of Regolith (3 kg Regolith → 1 kg Silica).',
   },
   glassKiln: {
     id: 'glassKiln', name: 'Glass Kiln', category: 'factory',
-    costGrowth: 1.12, cost: { spool: 4, regolith: 80 }, powerKw: -3, inputs: { silica: 0.2 }, outputs: { glass: 0.1 },
+    costGrowth: 1.12, cost: { spool: 4, regolith: 80 }, powerKw: -2, inputs: { silica: 0.2 }, outputs: { glass: 0.1 },
     workerSlots: 2, printSeconds: 20, unlock: { kind: 'built', building: 'sifter' },
     description: 'Melts Silica into Glass (0.1 kg/s) for Solar Panels, domes and Greenhouses.',
   },
@@ -140,7 +163,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   aluminiumRefinery: {
     id: 'aluminiumRefinery', name: 'Aluminium Refinery', category: 'factory',
-    costGrowth: 1.07, cost: { spool: 8, regolith: 120, glass: 20 }, powerKw: -5, inputs: { aluminiumOre: 0.4 }, outputs: { aluminium: 0.2 },
+    costGrowth: 1.07, cost: { spool: 8, regolith: 120, glass: 20 }, powerKw: -4, inputs: { aluminiumOre: 0.4 }, outputs: { aluminium: 0.2 },
     workerSlots: 2, printSeconds: 25, unlock: { kind: 'research', tech: 'smelting' },
     description: 'Turns aluminium ore into Aluminium for Battery Bank II and Habitat Modules. Needs a lot of power.',
   },

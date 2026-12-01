@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
-import { extruderKgPerSpool, stockOf } from '../queries';
+import { extruderKgPerSpool, stockOf, upgradeBoost } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -53,7 +53,7 @@ export function runBuildings(
   for (const b of base.buildings) {
     if (b.status !== 'active' || !b.powered || !b.enabled || b.broken || (b.stalled ?? 0) > 0) continue;
     const def = BUILDINGS[b.type];
-    const eff = efficiencyOf(b, toolFraction, commanderHere) * multiplier;
+    const eff = efficiencyOf(b, toolFraction, commanderHere, upgradeBoost(state, b.type)) * multiplier;
 
     if (def.rpPerWorker) {
       const researchers = b.workers + (commanderHere ? 1 : 0);
@@ -105,11 +105,12 @@ export function runBuildings(
   return rp;
 }
 
-export function efficiencyOf(b: PlacedBuilding, toolFraction: number, commanderHere: boolean): number {
+/** `upgrade` is the boost from bought upgrades for this building type (see `upgradeBoost`). */
+export function efficiencyOf(b: PlacedBuilding, toolFraction: number, commanderHere: boolean, upgrade = 1): number {
   const def = BUILDINGS[b.type];
   if (def.workerSlots === 0) return 1;
   const boost = b.boost > 0 ? BALANCE.overdrive.multiplier : 1;
-  return staffingEfficiency(b.workers, toolFraction, commanderHere) * boost;
+  return staffingEfficiency(b.workers, toolFraction, commanderHere) * boost * upgrade;
 }
 
 export { addProduced };

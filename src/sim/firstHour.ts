@@ -60,6 +60,8 @@ export interface SimOptions {
    * (and clicks) every this many seconds.
    */
   checkInSeconds?: number;
+  /** Called after every tick (for debugging balance in tests). */
+  probe?: (state: GameState, t: Telemetry) => void;
 }
 
 export interface Milestone {
@@ -90,6 +92,8 @@ export interface SimResult {
     researchDone: TechId[];
     brownoutSeconds: number;
     minOxygen: number;
+    /** Lowest share of its cap each life resource reached after the dome (0-1). */
+    minLifeShare: { oxygen: number; water: number; food: number };
     clicks: number;
     morale: number;
     plots: string[];
@@ -109,7 +113,14 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
   { id: 'hydro', label: 'Hydro Box', target: 10, test: (s) => s.stats.everBuilt.includes('hydroBox') },
   { id: 'sifter', label: 'Sifter (Silica)', test: (s) => s.stats.everBuilt.includes('sifter') },
   { id: 'kiln', label: 'Glass Kiln (Glass)', test: (s) => s.stats.everBuilt.includes('glassKiln') },
-  { id: 'glass120', label: '120 kg Glass for the dome', test: (s) => s.domeAt !== null || s.resources.glass >= 120 },
+  { id: 'depot', label: 'Storage Depot', test: (s) => s.stats.everBuilt.includes('storageDepot') },
+  { id: 'foundation', label: 'Dome Foundation (stage 1)', test: (s) => s.stats.everBuilt.includes('domeFoundation') },
+  { id: 'frame', label: 'Dome Frame (stage 2)', test: (s) => s.stats.everBuilt.includes('domeFrame') },
+  { id: 'glazing', label: 'Dome Glazing (stage 3)', test: (s) => s.stats.everBuilt.includes('domeGlazing') },
+  { id: 'glassblower', label: 'Glassblower (200 kg Glass)', test: (s) => s.achievements.includes('glassblower') },
+  { id: 'battery', label: 'First Battery Bank', test: (s) => s.stats.everBuilt.includes('batteryBank') },
+  { id: 'insulation', label: 'Kiln Insulation', test: (s) => s.upgrades.includes('kilnInsulation') },
+  { id: 'kilns5', label: 'Five Glass Kilns', test: (s) => s.bases[0]!.buildings.filter((b) => b.type === 'glassKiln' && b.status === 'active').length >= 5 },
   { id: 'dome', label: 'Pressure Dome (phase 2)', target: 15, test: (s) => s.domeAt !== null },
   { id: 'firstColonist', label: 'First colonist (Not Alone)', target: 15, test: (s) => s.stats.colonistsArrived > 0 },
   { id: 'lab', label: 'Research Lab', target: 17, test: (s) => s.stats.everBuilt.includes('researchLab') },
@@ -129,11 +140,11 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 ];
 
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
-const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'pressureDome', 'bunkPod', 'researchLab', 'batteryBank', 'solarPanel', 'bunkPod', 'geothermalTap', 'geothermalTap'];
+const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'storageDepot', 'glassKiln', 'domeFoundation', 'sifter', 'glassKiln', 'batteryBank', 'glassKiln', 'bunkPod', 'researchLab', 'solarPanel', 'bunkPod', 'geothermalTap', 'geothermalTap'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'bauxiteDrill', 'aluminiumRefinery', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
 const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'printerMk2', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
-const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle'];
+const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle', 'kilnInsulation'];
 /** Who gets idle colonists first. */
 const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
 /** Preferred answer per log message (index into its choices). */
@@ -151,7 +162,8 @@ function nextInPlan(state: GameState, baseIndex: number): BuildingId | null {
   const have = new Map<BuildingId, number>();
   for (const b of base.buildings) {
     // Upgraded buildings still count as their plan entry.
-    const t = b.type === 'greenhouse' ? 'hydroBox' : b.type === 'habitatModule' ? 'bunkPod' : b.type === 'batteryBank2' ? 'batteryBank' : b.type;
+    const t = b.type === 'greenhouse' ? 'hydroBox' : b.type === 'habitatModule' ? 'bunkPod' : b.type === 'batteryBank2' ? 'batteryBank'
+      : b.type === 'domeFrame' || b.type === 'domeGlazing' || b.type === 'pressureDome' ? 'domeFoundation' : b.type;
     have.set(t, (have.get(t) ?? 0) + 1);
   }
   const seen = new Map<BuildingId, number>();
@@ -221,13 +233,22 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
     if (!state.upgrades.includes(id) && isUpgradeUnlocked(state, id) && canAfford(state, UPGRADES[id].cost)) buyUpgrade(state, id, now);
   }
 
+  // Follow the "Power deficit" alert: a Solar Panel where the sun does not cover the demand.
+  if (t?.day) {
+    for (const base of state.bases) {
+      const p = t.power[base.id];
+      const printing = base.buildings.some((b) => b.type === 'solarPanel' && b.status === 'printing');
+      if (p && !printing && p.generationKw < p.requestedKw - 0.05 && buildBlocker(state, base, 'solarPanel') === null) build(state, base.id, 'solarPanel', now);
+    }
+  }
+
   // Build: the first base's plan has priority until the dome stands.
   state.bases.forEach((base, i) => {
     const next = nextInPlan(state, i);
     if (next && buildBlocker(state, base, next) === null) build(state, base.id, next, now);
   });
   // In-place upgrades once researched: food first, then beds, then batteries.
-  const UPGRADE_PRIORITY: BuildingId[] = ['hydroBox', 'bunkPod', 'batteryBank'];
+  const UPGRADE_PRIORITY: BuildingId[] = ['domeFoundation', 'domeFrame', 'domeGlazing', 'hydroBox', 'bunkPod', 'batteryBank'];
   for (const type of UPGRADE_PRIORITY) for (const base of state.bases) {
     for (const b of base.buildings) {
       if (b.type !== type) continue;
@@ -298,6 +319,10 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
   }
   if (state.resources.water < 25 && state.resources.ice >= 1) return click(state, 'meltIce', now);
   if (state.resources.water < 25 && isClickUnlocked(state, 'digIce') && state.resources.ice < 10) return click(state, 'digIce', now);
+  // A full Regolith store is wasted clicks: sift it into Silica for the Glass Kilns instead.
+  if (isClickUnlocked(state, 'siftSilica') && amountAt(state, 'regolith') >= storageCap(state, 'regolith') * 0.5 && amountAt(state, 'silica') < storageCap(state, 'silica') - 1) {
+    return click(state, 'siftSilica', now);
+  }
   return click(state, 'mineRegolith', now);
 }
 
@@ -317,6 +342,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
   let brownoutSeconds = 0;
   const powerByBase: SimResult['power'] = {};
   let minOxygen = state.resources.oxygen;
+  const minLifeShare = { oxygen: 1, water: 1, food: 1 };
   let manualRegolith = 0;
   let peakColonists = 0;
   const capSeconds: Partial<Record<ResourceId, number>> = {};
@@ -341,6 +367,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
       if (state.stats.clicks > clicksBefore) manualRegolith += Math.max(0, amountTotal(state, 'regolith') - before);
     }
     t = tick(state, dt, start + (state.simSeconds + dt) * 1000);
+    opts.probe?.(state, t);
     if (Object.values(t.power).some((p) => p.brownout)) brownoutSeconds += dt;
     for (const base of state.bases) {
       const p = t.power[base.id];
@@ -353,6 +380,9 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
       }
     }
     minOxygen = Math.min(minOxygen, state.resources.oxygen);
+    if (state.domeAt !== null) {
+      for (const id of ['oxygen', 'water', 'food'] as const) minLifeShare[id] = Math.min(minLifeShare[id], state.resources[id] / storageCap(state, id));
+    }
     // Time each material sits on a full store (wasted production) once it has been made.
     for (const id of RESOURCE_IDS) {
       if (!(state.stats.produced[id] ?? 0)) continue;
@@ -376,7 +406,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
     power: powerByBase,
     capSeconds,
     manualRegolith,
-    builtTypes: [...new Set(state.bases.flatMap((b) => b.buildings.map((x) => x.type)))],
+    builtTypes: [...state.stats.everBuilt],
     deadLogs: state.log.filter((m) => m.expired).length,
     final: {
       colonists: state.colonists,
@@ -387,6 +417,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
       researchDone: [...state.research.done],
       brownoutSeconds,
       minOxygen,
+      minLifeShare,
       clicks: state.stats.clicks,
       morale: state.morale,
       plots: state.bases.map((b) => `${b.name}: ${b.buildings.map((x) => BUILDINGS[x.type].name).join(', ')}`),
@@ -420,6 +451,7 @@ export function formatReport(r: SimResult, opts: SimOptions = {}): string {
   lines.push(`- Baser: ${f.bases}, achievements: ${f.achievements}, trivsel: ${Math.round(f.morale)} %`);
   lines.push(`- Forskning ferdig: ${f.researchDone.map((id) => TECHS[id].name).join(', ') || 'ingen'}`);
   lines.push(`- Sekunder med brownout: ${Math.round(f.brownoutSeconds)}, laveste oksygen: ${f.minOxygen.toFixed(1)} kg, klikk: ${f.clicks}`);
+  lines.push(`- Laveste nivå etter domen (andel av lageret): oksygen ${Math.round(f.minLifeShare.oxygen * 100)} %, vann ${Math.round(f.minLifeShare.water * 100)} %, mat ${Math.round(f.minLifeShare.food * 100)} %`);
   lines.push('', '## Strøm per base', '', '| Base | Brownout dag (s) | Brownout natt (s) | Snitt overskudd dag, siste 20 min |', '|---|---|---|---|');
   for (const [name, p] of Object.entries(r.power)) {
     lines.push(`| ${name} | ${Math.round(p.brownoutDay)} | ${Math.round(p.brownoutNight)} | ${p.daySamples ? (p.surplusDayKw / p.daySamples).toFixed(1) + ' kW' : '–'} |`);
@@ -477,7 +509,9 @@ export function findIssues(runs: SimResult[]): string[] {
   // Too easy: everything done long before the hour.
   const steel = at(base, 'steel');
   if (steel !== null && steel < 45 * 60) out.push(`For lett for en aktiv spiller: Steel Metallurgy starter allerede etter ${min(steel)} (mål ~60 min).`);
-  if (base.final.died === 0 && base.final.minOxygen > 20) out.push(`Ingen kolonister døde, og oksygenet gikk aldri under ${Math.round(base.final.minOxygen)} kg hos den aktive spilleren. Livsgrunnlaget er ikke noen trussel etter fase 1.`);
+  const life = base.final.minLifeShare;
+  const lowest = Math.min(life.oxygen, life.water, life.food);
+  if (base.final.died === 0 && lowest > 0.25) out.push(`Ingen kolonister døde, og verken oksygen, vann eller mat gikk under ${Math.round(lowest * 100)} % av lageret hos den aktive spilleren. Livsgrunnlaget er ikke noen trussel etter fase 1.`);
   return out;
 }
 

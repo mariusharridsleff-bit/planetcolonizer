@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BUILDINGS } from '../src/data';
 import { advance, answerLog, build, createInitialState, currentBase, isDay, type GameState } from '../src/core';
 
 const NOW = 1_000_000;
@@ -6,8 +7,8 @@ const NOW = 1_000_000;
 /** Fast-forward to a finished Pressure Dome with one Bunk Pod, without playing phase 1. */
 function domeState(): GameState {
   const s = createInitialState(NOW);
-  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor');
-  Object.assign(s.resources, { spool: 30, regolith: 400, glass: 120, water: 150, oxygen: 150, food: 90 });
+  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor', 'domeGlazing');
+  Object.assign(s.resources, { water: 150, oxygen: 150, food: 90 }, BUILDINGS.pressureDome.cost, { water: 150, oxygen: 150 });
   expect(build(s, 'alpha', 'pressureDome', NOW)).toBe(true);
   advance(s, 31, NOW);
   return s;

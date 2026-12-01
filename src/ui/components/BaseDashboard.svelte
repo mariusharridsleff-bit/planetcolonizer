@@ -5,7 +5,7 @@
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
-    bedsAt, buildingCost, bulkCost, domeCapacity, plannedBeds, countOnBase,
+    bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
@@ -119,7 +119,7 @@
     }
     for (const b of running) {
       const def = BUILDINGS[b.type];
-      const eff = efficiencyOf(b, 1, here);
+      const eff = efficiencyOf(b, 1, here, upgradeBoost(s, b.type));
       kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : -powerDraw(s, base, b);
       if (b.extruder && b.extruderOn) spools += ((def.outputs?.regolith ?? 0) * eff) / extruderKgPerSpool(s);
       else for (const [id, n] of Object.entries(def.outputs ?? {}) as [ResourceId, number][]) out[id] = (out[id] ?? 0) + n * eff;
@@ -164,7 +164,7 @@
 
   {#snippet card(b: PlacedBuilding)}
     {@const def = BUILDINGS[b.type]}
-    {@const eff = efficiencyOf(b, 1, s.currentBaseId === base.id)}
+    {@const eff = efficiencyOf(b, 1, s.currentBaseId === base.id, upgradeBoost(s, b.type))}
     {@const up = def.upgradesTo}
     <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)} class:broken={b.broken}
       class:flash={flashing(b.uid, def.category)}>

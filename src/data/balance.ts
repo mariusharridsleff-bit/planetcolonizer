@@ -25,7 +25,8 @@ export const BALANCE = {
   tickSeconds: 0.1,
 
   /** Per colonist per second (the Commander also breathes). */
-  consumptionPerColonist: { oxygen: 0.02, water: 0.01, food: 0.005 },
+  // Balance 01.12: life support was never a threat after phase 1 (oxygen never under 88 kg), so people need more.
+  consumptionPerColonist: { oxygen: 0.03, water: 0.015, food: 0.007 },
   /** One colonist dies every N seconds while this resource is at 0. */
   deathIntervalSeconds: { oxygen: 20, water: 60, food: 120 },
 

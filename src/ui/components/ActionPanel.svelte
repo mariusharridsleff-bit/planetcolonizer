@@ -40,7 +40,7 @@
     const after = snapshot();
     const gains = RESOURCE_IDS.filter((r) => after[r] > before[r] + 1e-9);
     gains.forEach((r, i) => floatText(p.x, p.y - i * 16, gainText(r, after[r] - before[r])));
-    if (id === 'makeSpool') floatText(p.x, p.y, 'Spool in 8 s');
+    if (id === 'makeSpool') floatText(p.x, p.y, `Spool in ${SPOOL_MAKER.seconds} s`);
     else if (gains.length === 0) return showFail(id, 'Storage is full', el);
     el.classList.remove('pulse');
     void el.offsetWidth;
