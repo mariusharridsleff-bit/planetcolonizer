@@ -9,6 +9,7 @@
 import { BUILDINGS, LOG_MESSAGES, REGIONS, RESOURCE_IDS, RESOURCES, SPOOL_MAKER, TECHS, UPGRADES, UPGRADE_ONLY, BUILDING_IDS, type BuildingId, type ResourceId, type TechId, type UpgradeId } from '../data';
 import {
   answerLog,
+  secondsToDaylightChange,
   buildBlocker,
   buyUpgrade,
   click,
@@ -239,6 +240,19 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
       const p = t.power[base.id];
       const printing = base.buildings.some((b) => b.type === 'solarPanel' && b.status === 'printing');
       if (p && !printing && p.generationKw < p.requestedKw - 0.05 && buildBlocker(state, base, 'solarPanel') === null) build(state, base.id, 'solarPanel', now);
+    }
+  }
+
+  // Follow the night: if the batteries will not last until sunrise, print one more Battery Bank there.
+  if (t && !t.day && state.stats.everBuilt.includes('batteryBank')) {
+    const toSunrise = secondsToDaylightChange(state) ?? 0;
+    for (const base of state.bases) {
+      const p = t.power[base.id];
+      if (!p) continue;
+      const gap = p.requestedKw - p.generationKw;
+      const short = p.brownout || (gap > 0 && p.batteryKj / gap < toSunrise);
+      const printing = base.buildings.some((b) => b.type === 'batteryBank' && b.status === 'printing');
+      if (short && !printing && buildBlocker(state, base, 'batteryBank') === null) build(state, base.id, 'batteryBank', now);
     }
   }
 
