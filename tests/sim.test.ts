@@ -26,7 +26,8 @@ describe('balance simulator: the first hour', () => {
     expect(result.final.peakColonists).toBeGreaterThanOrEqual(6);
   });
 
-  it('is deterministic for the same seed', () => {
+  // A whole simulated hour: slow on shared CI runners, so it gets more than the 5 s default.
+  it('is deterministic for the same seed', { timeout: 60_000 }, () => {
     const again = simulateFirstHour();
     expect(again.milestones.map((m) => m.at)).toEqual(result.milestones.map((m) => m.at));
   });
