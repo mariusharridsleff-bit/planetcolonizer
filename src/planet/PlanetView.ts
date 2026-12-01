@@ -2,9 +2,19 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createMarsCanvas } from './texture';
 
+/** One key number on a base marker: a small icon (our own SVG) and a short text. */
+export interface MarkerStat {
+  /** Trusted SVG markup from assets/icons. */
+  icon: string;
+  text: string;
+  tone?: 'good' | 'bad' | 'gold';
+  title?: string;
+}
+
 export interface PlanetMarker {
   id: string;
-  kind: 'base' | 'region';
+  /** Accidents pulse on the planet (design doc ch. 12); clicking one flies the camera there. */
+  kind: 'base' | 'region' | 'accident';
   lat: number;
   lon: number;
   label: string;
@@ -12,6 +22,10 @@ export interface PlanetMarker {
   detail?: string;
   active?: boolean;
   explored?: boolean;
+  /** Key numbers with icons (base markers). */
+  stats?: MarkerStat[];
+  /** Accident markers: 'warn' while it is coming, 'danger' once it hit. */
+  level?: 'warn' | 'danger';
 }
 
 export type ZoomLevel = 'orbit' | 'region' | 'base';
@@ -130,8 +144,8 @@ export class PlanetView {
       seen.add(key);
       let entry = this.markerMeshes.get(key);
       if (!entry) {
-        const mesh = m.kind === 'base' ? baseMesh() : regionMesh();
-        mesh.position.copy(latLonToVector(m.lat, m.lon, RADIUS * 1.002));
+        const mesh = m.kind === 'base' ? baseMesh() : m.kind === 'accident' ? accidentMesh() : regionMesh();
+        mesh.position.copy(latLonToVector(m.lat, m.lon, RADIUS * (m.kind === 'accident' ? 1.004 : 1.002)));
         mesh.lookAt(latLonToVector(m.lat, m.lon, RADIUS * 2));
         mesh.userData.key = key;
         this.markerGroup.add(mesh);
@@ -143,10 +157,14 @@ export class PlanetView {
         this.markerMeshes.set(key, entry);
       }
       entry.marker = m;
-      const html = `<strong>${escapeHtml(m.label)}</strong>${m.detail ? `<span>${escapeHtml(m.detail)}</span>` : ''}`;
+      const stats = m.stats?.length
+        ? `<span class="planet-stats">${m.stats.map((st) => `<span class="planet-stat${st.tone ? ` is-${st.tone}` : ''}"${st.title ? ` title="${escapeHtml(st.title)}"` : ''}><i>${st.icon}</i>${escapeHtml(st.text)}</span>`).join('')}</span>`
+        : '';
+      const html = `<strong>${escapeHtml(m.label)}</strong>${m.detail ? `<span>${escapeHtml(m.detail)}</span>` : ''}${stats}`;
       if (entry.label.innerHTML !== html) entry.label.innerHTML = html;
       entry.label.classList.toggle('is-active', !!m.active);
       entry.label.classList.toggle('is-unexplored', m.kind === 'region' && !m.explored);
+      entry.label.classList.toggle('is-danger', m.kind === 'accident' && m.level === 'danger');
       const mat = entry.mesh.material as THREE.MeshBasicMaterial;
       mat.opacity = m.kind === 'region' ? (m.explored ? 0.8 : 0.3) : 1;
     }
@@ -227,6 +245,13 @@ export class PlanetView {
     this.controls.update();
     // Purely visual (Marius, 29.11: half the old speed). Day and night come from the engine's own clock.
     this.planet.rotation.y += 0.000075;
+    // Accident rings pulse.
+    const pulse = 1 + 0.6 * ((performance.now() / 900) % 1);
+    for (const { mesh, marker } of this.markerMeshes.values()) {
+      if (marker.kind !== 'accident') continue;
+      mesh.scale.setScalar(pulse);
+      (mesh.material as THREE.MeshBasicMaterial).opacity = 1.4 - pulse * 0.8;
+    }
 
     const dist = this.camera.position.length();
     const zoom: ZoomLevel = dist > 3.2 ? 'orbit' : dist > 1.9 ? 'region' : 'base';
@@ -246,14 +271,14 @@ export class PlanetView {
     for (const { mesh, label, marker } of this.markerMeshes.values()) {
       mesh.getWorldPosition(world);
       const facing = world.clone().normalize().dot(camDir);
-      const visible = facing > 0.15 && (marker.kind === 'base' || zoom !== 'orbit' || marker.explored);
+      const visible = facing > 0.15 && (marker.kind !== 'region' || zoom !== 'orbit' || marker.explored);
       if (!visible) {
         label.style.display = 'none';
         continue;
       }
       const p = world.project(this.camera);
       label.style.display = '';
-      label.style.transform = `translate(-50%, -120%) translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
+      label.style.transform = `translate(-50%, ${marker.kind === 'accident' ? '35%' : '-120%'}) translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
       label.style.opacity = String(Math.min(1, (facing - 0.15) * 4));
     }
   }
@@ -265,6 +290,13 @@ function baseMesh(): THREE.Mesh {
     new THREE.MeshBasicMaterial({ color: 0x3ee6d6, transparent: true }),
   );
   return m;
+}
+
+function accidentMesh(): THREE.Mesh {
+  return new THREE.Mesh(
+    new THREE.RingGeometry(0.035, 0.045, 32),
+    new THREE.MeshBasicMaterial({ color: 0xff6b4a, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+  );
 }
 
 function regionMesh(): THREE.Mesh {

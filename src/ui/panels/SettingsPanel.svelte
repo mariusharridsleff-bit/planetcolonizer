@@ -3,8 +3,10 @@
   import { getState, replaceState, resetGame } from '../game.svelte';
   import { exportSave, importSave, saveToStorage } from '../../core';
   import { isSoundOn, setSound, sfx } from '../feedback';
+  import { isScenesOn, setScenes } from '../prefs';
 
   let sound = $state(isSoundOn());
+  let scenes = $state(isScenesOn());
 
   let text = $state('');
   let message = $state('');
@@ -39,6 +41,10 @@
   <label class="toggle">
     <input type="checkbox" bind:checked={sound} onchange={() => { setSound(sound); if (sound) sfx.click(); }} />
     Sound effects
+  </label>
+  <label class="toggle">
+    <input type="checkbox" bind:checked={scenes} onchange={() => setScenes(scenes)} />
+    Story scenes at big moments
   </label>
   <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
   {#if message}<p class="msg">{message}</p>{/if}

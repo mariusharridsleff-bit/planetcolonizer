@@ -11,7 +11,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export type Phase = 1 | 2;
 
@@ -87,6 +87,11 @@ export interface ActiveAccident {
   hit?: boolean;
   /** What happened, for the station log (e.g. "Solar Panel destroyed at Base Alpha"). */
   outcome?: string;
+  /** Where it happened, for the pulsing marker on the planet: a base, or a region (Rover). */
+  baseId?: string;
+  regionId?: string;
+  /** The building it hit, so a click can flash it. */
+  uid?: number;
 }
 
 export interface GameState {
@@ -142,6 +147,9 @@ export interface GameState {
   rng: number;
 
   achievements: AchievementId[];
+
+  /** Chapter scenes (data/scenes.ts): seen ones, and ones waiting to be shown. */
+  scenes: { seen: string[]; queue: string[] };
 
   afk: {
     /** Wall-clock ms of the last player input. */
@@ -224,6 +232,7 @@ export function createInitialState(now = Date.now()): GameState {
     accidentSchedule: {},
     rng: (now ^ 0x9e3779b9) >>> 0,
     achievements: [],
+    scenes: { seen: [], queue: [] },
     afk: { lastInputAt: now, afkSeconds: 0 },
     stats: {
       clicks: 0,

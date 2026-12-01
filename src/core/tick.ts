@@ -2,6 +2,7 @@ import { BALANCE, type AchievementId } from '../data';
 import { achievementMultiplier, isDay, moraleMultiplier, storageCap, storageCaps } from './queries';
 import type { GameState } from './state';
 import { updateAchievements } from './systems/achievements';
+import { updateScenes } from './systems/scenes';
 import { updateAfk } from './systems/afk';
 import { updateAccidents, updateLog } from './systems/events';
 import { updateDropPods, updateLife, updateMorale, clampMorale } from './systems/life';
@@ -73,6 +74,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   updateDropPods(state, dt, rates);
   updateDaylight(state, day);
   const newAchievements = updateAchievements(state);
+  updateScenes(state);
 
   return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements };
 }

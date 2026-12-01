@@ -14,7 +14,7 @@ import {
   upgradeBuilding,
   type GameState,
 } from '../src/core';
-import { BALANCE, BUILDINGS } from '../src/data';
+import { ACCIDENTS, BALANCE, BUILDINGS } from '../src/data';
 import { notEnoughText } from '../src/ui/format';
 
 const NOW = 1_000_000;
@@ -523,5 +523,23 @@ describe('machines that work harder draw more power (Marius, 29.11)', () => {
     base.buildings.find((b) => b.type === 'regolithScraper')!.enabled = false;
     const off = tick(s, 0.1, NOW).power[base.id]!.requestedKw;
     expect(on - off).toBeCloseTo(1, 5);
+  });
+});
+
+describe('accidents know where they happen (planet markers)', () => {
+  it('an Equipment Fault remembers its base and building', () => {
+    const s = withDome();
+    const base = currentBase(s);
+    s.resources.spool = 20;
+    s.resources.regolith = 200;
+    build(s, base.id, 'regolithScraper', NOW);
+    advance(s, 20, NOW);
+    s.firedAccidents = ACCIDENTS.map((a) => a.id);
+    s.accidentSchedule = Object.fromEntries(ACCIDENTS.map((a) => [a.id, 1e9]));
+    s.accidents.push({ id: 'equipmentFault', warning: 0, remaining: 0 });
+    tick(s, 0.1, NOW);
+    const a = s.accidents.find((x) => x.id === 'equipmentFault');
+    expect(a?.baseId).toBe(base.id);
+    expect(a?.uid).toBeDefined();
   });
 });

@@ -65,3 +65,26 @@ describe('phase 2', () => {
     expect(currentBase(s).name).toBe('Base Alpha');
   });
 });
+
+import { dismissScene, migrate } from '../src/core';
+
+describe('chapter scenes', () => {
+  it('the landing scene waits at the start, and the dome and first colonist follow', () => {
+    const s = createInitialState(NOW);
+    advance(s, 0.1, NOW);
+    expect(s.scenes.queue).toEqual(['landing']);
+    expect(dismissScene(s)).toBe(true);
+    expect(s.scenes.seen).toContain('landing');
+    const d = domeState();
+    expect(d.scenes.queue).toContain('dome');
+  });
+
+  it('a run saved before scenes existed does not replay the moments it has passed', () => {
+    const d = domeState();
+    const old = JSON.parse(JSON.stringify({ ...d, version: 5 }));
+    delete old.scenes;
+    const m = migrate(old);
+    expect(m.scenes.queue).toEqual([]);
+    expect(m.scenes.seen).toEqual(expect.arrayContaining(['landing', 'dome']));
+  });
+});

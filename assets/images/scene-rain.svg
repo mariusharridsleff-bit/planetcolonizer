@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260"><defs><linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3644"/><stop offset="1" stop-color="#7a5848"/></linearGradient></defs><rect width="640" height="260" fill="url(#sky2)"/><g fill="#a9b6c4" opacity="0.5"><ellipse cx="160" cy="50" rx="120" ry="26"/><ellipse cx="420" cy="40" rx="160" ry="30"/></g><g stroke="#3b9ede" stroke-width="1.2" opacity="0.7"><path d="M20 80 l-6 18 M32 110 l-6 18 M24 140 l-6 18"/>
+<path d="M45 80 l-6 18 M57 110 l-6 18 M49 140 l-6 18"/>
+<path d="M70 80 l-6 18 M82 110 l-6 18 M74 140 l-6 18"/>
+<path d="M95 80 l-6 18 M107 110 l-6 18 M99 140 l-6 18"/>
+<path d="M120 80 l-6 18 M132 110 l-6 18 M124 140 l-6 18"/>
+<path d="M145 80 l-6 18 M157 110 l-6 18 M149 140 l-6 18"/>
+<path d="M170 80 l-6 18 M182 110 l-6 18 M174 140 l-6 18"/>
+<path d="M195 80 l-6 18 M207 110 l-6 18 M199 140 l-6 18"/>
+<path d="M220 80 l-6 18 M232 110 l-6 18 M224 140 l-6 18"/>
+<path d="M245 80 l-6 18 M257 110 l-6 18 M249 140 l-6 18"/>
+<path d="M270 80 l-6 18 M282 110 l-6 18 M274 140 l-6 18"/>
+<path d="M295 80 l-6 18 M307 110 l-6 18 M299 140 l-6 18"/>
+<path d="M320 80 l-6 18 M332 110 l-6 18 M324 140 l-6 18"/>
+<path d="M345 80 l-6 18 M357 110 l-6 18 M349 140 l-6 18"/>
+<path d="M370 80 l-6 18 M382 110 l-6 18 M374 140 l-6 18"/>
+<path d="M395 80 l-6 18 M407 110 l-6 18 M399 140 l-6 18"/>
+<path d="M420 80 l-6 18 M432 110 l-6 18 M424 140 l-6 18"/>
+<path d="M445 80 l-6 18 M457 110 l-6 18 M449 140 l-6 18"/>
+<path d="M470 80 l-6 18 M482 110 l-6 18 M474 140 l-6 18"/>
+<path d="M495 80 l-6 18 M507 110 l-6 18 M499 140 l-6 18"/>
+<path d="M520 80 l-6 18 M532 110 l-6 18 M524 140 l-6 18"/>
+<path d="M545 80 l-6 18 M557 110 l-6 18 M549 140 l-6 18"/>
+<path d="M570 80 l-6 18 M582 110 l-6 18 M574 140 l-6 18"/>
+<path d="M595 80 l-6 18 M607 110 l-6 18 M599 140 l-6 18"/>
+<path d="M620 80 l-6 18 M632 110 l-6 18 M624 140 l-6 18"/></g><path d="M0 200 Q140 188 300 200 T640 194 V260 H0Z" fill="#7a3a1f"/><path d="M0 232 Q200 222 400 234 T640 228 V260 H0Z" fill="#3b6e5e" opacity="0.7"/></svg>

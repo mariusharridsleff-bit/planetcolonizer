@@ -1,10 +1,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { PlanetView, type PlanetMarker } from '../../planet/PlanetView';
-  import { act, followZoom, g, showDash, ui } from '../game.svelte';
-  import { REGIONS } from '../../data';
-  import { travelTo } from '../../core';
+  import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
+  import { ACCIDENTS, REGIONS, RESOURCES, type ResourceId } from '../../data';
+  import { bedsAt, domeCapacity, isLocalResource, travelTo } from '../../core';
   import { num } from '../format';
+  import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
+  import powerIcon from '../../../assets/icons/icon-stat-power.svg?raw';
+  import outputIcon from '../../../assets/icons/icon-stat-output.svg?raw';
+  import alertIcon from '../../../assets/icons/icon-stat-alert.svg?raw';
 
   let container: HTMLDivElement;
   let view: PlanetView | null = null;
@@ -30,7 +34,18 @@
       onSelect: (m) => {
         userMoved = true;
         lockedRegion = m.kind === 'region' ? m.id : null;
-        if (m.kind === 'base') {
+        if (m.kind === 'accident') {
+          const a = g.s.accidents.find((x, i) => `${x.id}-${i}` === m.id);
+          if (a?.baseId) {
+            act((s) => travelTo(s, a.baseId!));
+            showDash('base');
+            if (a.uid !== undefined) highlight({ uid: a.uid });
+          } else if (a?.regionId) {
+            ui.update((u) => ({ ...u, focusRegion: a.regionId! }));
+            showDash('region');
+          }
+          lockedRegion = a?.regionId ?? null;
+        } else if (m.kind === 'base') {
           act((s) => travelTo(s, m.id));
           showDash('base');
         } else {
@@ -80,15 +95,38 @@
       const base = s.bases.find((b) => b.regionId === r.id);
       if (base) {
         const p = t?.power[base.id];
-        markers.push({
-          id: base.id, kind: 'base', lat: r.lat, lon: r.lon, label: base.name, active: base.id === s.currentBaseId,
-          detail: `${base.buildings.length} bldg · ⚡${num((p?.generationKw ?? 0) - (p?.requestedKw ?? 0))} kW${p?.brownout ? ' ⚠' : ''}`,
-        });
+        const net = (p?.generationKw ?? 0) - (p?.requestedKw ?? 0);
+        const workers = base.buildings.reduce((n, b) => n + b.workers, 0);
+        const stats: PlanetMarker['stats'] = [];
+        if (domeCapacity(s, base) > 0) stats.push({ icon: colonistsIcon, text: `${workers}/${bedsAt(s, base)}`, title: 'Colonists working here / beds' });
+        stats.push({ icon: powerIcon, text: `${net >= 0 ? '+' : '−'}${num(Math.abs(net))} kW`, tone: p?.brownout || net < 0 ? 'bad' : 'good', title: 'Power surplus' });
+        // The material this base makes most of (what it is "for").
+        const rates = t?.ratesByBase[base.id] ?? {};
+        const top = (Object.entries(rates) as [ResourceId, number][])
+          .filter(([id, r]) => isLocalResource(id) && r > 0.005)
+          .sort((a, b) => b[1] - a[1])[0];
+        if (top) stats.push({ icon: outputIcon, text: `${num(top[1], 2)}${RESOURCES[top[0]].unit ? ' ' + RESOURCES[top[0]].unit : ''}/s ${RESOURCES[top[0]].name}`, tone: 'gold', title: 'Main product' });
+        const broken = base.buildings.filter((b) => b.broken).length;
+        if (broken) stats.push({ icon: alertIcon, text: `${broken} broken`, tone: 'bad' });
+        markers.push({ id: base.id, kind: 'base', lat: r.lat, lon: r.lon, label: base.name, active: base.id === s.currentBaseId, stats });
       } else {
         const explored = s.exploredRegions.includes(r.id);
         markers.push({ id: r.id, kind: 'region', lat: r.lat, lon: r.lon, label: explored ? r.name : '???', explored });
       }
     }
+    // Accidents pulse where they happen; planet-wide ones (dust, storms) at the base you stand on.
+    s.accidents.forEach((a, i) => {
+      const def = ACCIDENTS.find((d) => d.id === a.id);
+      if (!def) return;
+      const base = s.bases.find((b) => b.id === (a.baseId ?? (a.regionId ? undefined : s.currentBaseId)));
+      const region = REGIONS.find((r) => r.id === (a.regionId ?? base?.regionId));
+      if (!region) return;
+      const coming = a.warning > 0;
+      markers.push({
+        id: `${a.id}-${i}`, kind: 'accident', lat: region.lat - 4, lon: region.lon, label: `⚠ ${def.name}`,
+        detail: coming ? `in ${Math.ceil(a.warning)} s` : a.outcome ?? def.hint, level: coming ? 'warn' : 'danger',
+      });
+    });
     view.setMarkers(markers);
   });
 </script>
@@ -108,4 +146,16 @@
   :global(.planet-label.is-active) { border-color: var(--teal); box-shadow: 0 0 12px rgba(62, 230, 214, 0.35); }
   :global(.planet-label--region strong) { color: var(--gold); }
   :global(.planet-label.is-unexplored) { opacity: 0.5; }
+  :global(.planet-stats) { display: flex; gap: 8px; margin-top: 2px; }
+  :global(.planet-stat) { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  :global(.planet-stat i) { display: inline-flex; width: 11px; height: 11px; }
+  :global(.planet-stat svg) { width: 11px; height: 11px; }
+  :global(.planet-stat.is-good) { color: var(--teal); }
+  :global(.planet-stat.is-bad) { color: var(--red); }
+  :global(.planet-stat.is-gold) { color: var(--gold); }
+  :global(.planet-label--accident) { border-color: var(--gold-dim); max-width: 220px; white-space: normal; }
+  :global(.planet-label--accident strong) { color: var(--gold); }
+  :global(.planet-label--accident.is-danger) { border-color: var(--red); animation: accident-glow 1.4s ease-in-out infinite; }
+  :global(.planet-label--accident.is-danger strong) { color: var(--red); }
+  @keyframes -global-accident-glow { 50% { box-shadow: 0 0 12px rgba(255, 107, 74, 0.5); } }
 </style>

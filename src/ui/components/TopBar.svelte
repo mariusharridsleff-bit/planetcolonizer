@@ -69,7 +69,7 @@
 </header>
 
 <style>
-  .topbar { display: flex; gap: 20px; align-items: stretch; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .topbar { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: stretch; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
   .brand { font-family: var(--font-display); letter-spacing: 0.2em; color: var(--gold); align-self: center; font-size: 13px; }
   .group { display: flex; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
   .group.right { margin-left: auto; }

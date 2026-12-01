@@ -6,6 +6,7 @@
   import LogPanel from './components/LogPanel.svelte';
   import DashboardFrame from './components/DashboardFrame.svelte';
   import AlertBar from './components/AlertBar.svelte';
+  import SceneCard from './components/SceneCard.svelte';
   import ResearchPanel from './panels/ResearchPanel.svelte';
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
@@ -33,6 +34,7 @@
   </div>
   <LogPanel />
 </div>
+<SceneCard />
 
 <style>
   .shell { display: grid; grid-template-rows: auto 1fr 170px; height: 100vh; min-width: 1100px; }

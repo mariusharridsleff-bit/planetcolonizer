@@ -131,6 +131,7 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
     const target = pickRandom(state, faultCandidates(state));
     if (target) {
       target.b.broken = true;
+      Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
       a.outcome = `${BUILDINGS[target.b.type].name} stopped at ${target.base.name}. Repair it (${effect.repairCost.spool} Spool).`;
     } else {
       a.outcome = 'A fault in the capsule wiring. Nothing important broke.';
@@ -145,10 +146,12 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
     const hitsPanel = !first && panels.length > 0 && nextRandom(state) < effect.hitPanelChance;
     const target = hitsPanel ? pickRandom(state, panels) : undefined;
     if (target) {
+      a.baseId = target.base.id;
       target.base.buildings = target.base.buildings.filter((b) => b.uid !== target.b.uid);
       a.outcome = `It hit a Solar Panel at ${target.base.name}. Print a new one.`;
     } else {
       const home = state.bases[0];
+      a.baseId = home?.id;
       const store = stockOf(state, home, 'ironOre');
       const before = store.ironOre;
       store.ironOre = Math.min(storageCap(state, 'ironOre', home), before + effect.ironOre);
@@ -168,17 +171,21 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
     const target = pickRandom(state, targets);
     if (target) {
       target.b.stalled = effect.seconds;
+      Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
       a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name} stopped for ${effect.seconds} s.`;
     } else a.outcome = 'Nothing was running there. No harm done.';
   } else if (effect.kind === 'leak') {
     const have = state.resources[effect.resource];
     const lost = Math.min(have, Math.max(effect.min, have * effect.share));
     state.resources[effect.resource] -= lost;
+    a.baseId = state.bases.find((b) => b.buildings.some((x) => x.type === 'pressureDome'))?.id;
     a.outcome = `Lost ${lost.toFixed(1)} ${effect.resource === 'water' ? 'L' : 'kg'} ${RESOURCES[effect.resource].name}.`;
   } else if (effect.kind === 'roverDelay') {
     state.rover.remaining += effect.seconds;
+    a.regionId = state.rover.targetRegion ?? undefined;
     a.outcome = `The Rover needs ${effect.seconds} s more.`;
   } else if (effect.kind === 'spoolJam') {
+    a.baseId = state.bases.find((b) => b.buildings.some((x) => x.type === 'escapeCapsule'))?.id;
     if (state.spoolJob !== null) {
       state.spoolJob = null;
       const home = state.bases.find((b) => b.buildings.some((x) => x.type === 'escapeCapsule')) ?? state.bases[0];

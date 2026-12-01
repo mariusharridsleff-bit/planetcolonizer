@@ -1,4 +1,5 @@
 import { createInitialState, SAVE_VERSION, type GameState } from './state';
+import { markScenesSeen } from './systems/scenes';
 
 export const SAVE_KEY = 'planetcolonizer.save';
 
@@ -24,10 +25,14 @@ export function migrate(raw: unknown): GameState {
       if (Array.isArray(base.powerPriority)) base.powerPriority = ['core', ...base.powerPriority.filter((c) => c !== 'core')];
     }
   }
+  const from = data.version;
   data.version = SAVE_VERSION;
   // Fill any fields that were added after the save was written.
   const fresh = createInitialState(data.runStartedAt ?? Date.now());
-  return deepMerge(fresh, data) as GameState;
+  const merged = deepMerge(fresh, data) as GameState;
+  // v6: chapter scenes. A run that is already under way does not replay the moments it has passed.
+  if (from < 6) markScenesSeen(merged);
+  return merged;
 }
 
 function deepMerge(base: unknown, over: unknown): unknown {

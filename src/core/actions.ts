@@ -365,6 +365,16 @@ export function sendSupplies(state: GameState, now = Date.now()): boolean {
   return true;
 }
 
+// ---------- Chapter scenes ----------
+
+/** Close the scene on screen (the next one in the queue, if any, shows after it). */
+export function dismissScene(state: GameState): boolean {
+  const id = state.scenes.queue.shift();
+  if (!id) return false;
+  if (!state.scenes.seen.includes(id)) state.scenes.seen.push(id);
+  return true;
+}
+
 // ---------- Log ----------
 
 export function answerLog(state: GameState, msgId: string, choice: number, now = Date.now()): boolean {
