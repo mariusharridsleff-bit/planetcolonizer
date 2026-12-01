@@ -13,3 +13,6 @@ export { printSlots } from './systems/progress';
 export { podInterval } from './systems/life';
 export { powerDraw } from './systems/power';
 export { markScenesSeen, sceneTriggered } from './systems/scenes';
+export { HISTORY_EXTRA } from './systems/history';
+export { isRuleOn, ruleValue } from './systems/automation';
+export type { BuildingRun, Flows } from './systems/production';

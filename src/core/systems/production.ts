@@ -4,6 +4,19 @@ import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
 
+/** Gross flows for the dashboards: what was made and what was used, per second (both positive). */
+export interface Flows {
+  made: Rates;
+  used: Rates;
+}
+
+/** What a producing building did this tick: running, short of an input, or idle because its output is full. */
+export type BuildingRun = 'running' | 'starved' | 'full';
+
+function add(r: Rates, id: ResourceId, v: number) {
+  r[id] = (r[id] ?? 0) + v;
+}
+
 /** Efficiency from staffing: 0 workers 50 %, each tooled worker +50 %, untooled +25 %, Commander +50 %. */
 export function staffingEfficiency(workers: number, toolFraction: number, commanderHere: boolean): number {
   const w = BALANCE.workers;
@@ -47,6 +60,10 @@ export function runBuildings(
   toolFraction: number,
   caps: Record<ResourceId, number>,
   rates: Rates,
+  flows?: Flows,
+  runs?: Record<number, BuildingRun>,
+  /** Gross output per building this tick (per second), for the dashboards. */
+  perBuilding?: Record<number, Rates>,
 ): number {
   const commanderHere = state.currentBaseId === base.id;
   let rp = 0;
@@ -74,6 +91,9 @@ export function runBuildings(
       const perSpool = extruderKgPerSpool(state);
       b.extruderKg = (b.extruderKg ?? 0) + kg;
       rates.spool = (rates.spool ?? 0) + kg / perSpool / dt;
+      if (flows) add(flows.made, 'spool', kg / perSpool / dt);
+      if (runs) runs[b.uid] = 'running';
+      if (perBuilding) perBuilding[b.uid] = { spool: kg / perSpool / dt };
       while (b.extruderKg >= perSpool && spools.spool < caps.spool) {
         b.extruderKg -= perSpool;
         spools.spool += 1;
@@ -84,6 +104,7 @@ export function runBuildings(
 
     // Do not burn inputs if every output is already full.
     const allFull = (Object.keys(def.outputs) as ResourceId[]).every((id) => stockOf(state, base, id)[id] >= caps[id]);
+    if (runs) runs[b.uid] = allFull ? 'full' : ratio < 0.99 ? 'starved' : 'running';
     if (allFull) ratio = 0;
     ratio = Math.max(0, Math.min(1, ratio));
     if (ratio === 0) continue;
@@ -92,6 +113,7 @@ export function runBuildings(
       const used = perSec * eff * dt * ratio;
       stockOf(state, base, id)[id] -= used;
       rates[id] = (rates[id] ?? 0) - used / dt;
+      if (flows) add(flows.used, id, used / dt);
     }
     for (const [id, perSec] of Object.entries(def.outputs) as [ResourceId, number][]) {
       const store = stockOf(state, base, id);
@@ -100,6 +122,8 @@ export function runBuildings(
       const gained = store[id] - before;
       addProduced(state, id, gained);
       rates[id] = (rates[id] ?? 0) + gained / dt;
+      if (flows) add(flows.made, id, gained / dt);
+      if (perBuilding) add((perBuilding[b.uid] ??= {}), id, gained / dt);
     }
   }
   return rp;

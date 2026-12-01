@@ -3,7 +3,9 @@ import {
   RESOURCE_IDS,
   RESOURCES,
   START_REGION,
+  HISTORY,
   type AchievementId,
+  type AutomationRuleId,
   type BuildingId,
   type ResourceId,
   type TechId,
@@ -13,7 +15,8 @@ import {
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
 export const SAVE_VERSION = 6;
 
-export type Phase = 1 | 2;
+/** Phases 3-6 come later; dashboards for them already know which phase they open in. */
+export type Phase = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface PlacedBuilding {
   uid: number;
@@ -32,6 +35,8 @@ export interface PlacedBuilding {
   boostCooldown: number;
   /** Upgrade target while status === 'upgrading'. */
   upgradeTo?: BuildingId;
+  /** Switched off by an automation rule (and switched on again by it). */
+  autoOff?: boolean;
   /** Stopped by an Equipment Fault until repaired. */
   broken?: boolean;
   /** Seconds left of a stall (Frozen Pipe, Sand Clog). Runs again by itself. */
@@ -148,6 +153,15 @@ export interface GameState {
 
   achievements: AchievementId[];
 
+  /**
+   * Samples over time for the Statistics dashboard. `every` doubles (and old points are thinned)
+   * when the arrays are full, so a long run still fits.
+   */
+  history: { every: number; next: number; t: number[]; series: Record<string, number[]> };
+
+  /** Automation rules (Colony Automation research), with the player's thresholds. */
+  automation: { rules: Partial<Record<AutomationRuleId, { on: boolean; value?: number }>>; timer: number };
+
   /** Chapter scenes (data/scenes.ts): seen ones, and ones waiting to be shown. */
   scenes: { seen: string[]; queue: string[] };
 
@@ -233,6 +247,8 @@ export function createInitialState(now = Date.now()): GameState {
     rng: (now ^ 0x9e3779b9) >>> 0,
     achievements: [],
     scenes: { seen: [], queue: [] },
+    history: { every: HISTORY.everySeconds, next: 0, t: [], series: {} },
+    automation: { rules: {}, timer: 0 },
     afk: { lastInputAt: now, afkSeconds: 0 },
     stats: {
       clicks: 0,

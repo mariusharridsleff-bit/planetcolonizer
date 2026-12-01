@@ -1,18 +1,19 @@
 import { BALANCE } from '../../data';
 import { totalBeds } from '../queries';
 import type { GameState } from '../state';
-import type { Rates } from './production';
+import type { Flows, Rates } from './production';
 
 const LIFE = ['oxygen', 'water', 'food'] as const;
 
 /** Colonists (and the Commander) breathe, drink and eat. Missing life support kills colonists, never you. */
-export function updateLife(state: GameState, dt: number, rates: Rates): void {
+export function updateLife(state: GameState, dt: number, rates: Rates, flows?: Flows): void {
   const people = state.colonists + 1;
   for (const id of LIFE) {
     const use = BALANCE.consumptionPerColonist[id] * people * dt;
     const before = state.resources[id];
     state.resources[id] = Math.max(0, before - use);
     rates[id] = (rates[id] ?? 0) - use / dt;
+    if (flows) flows.used[id] = (flows.used[id] ?? 0) + use / dt;
 
     if (state.resources[id] <= 0 && state.colonists > 0) {
       state.deathTimers[id] += dt;

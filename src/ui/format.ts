@@ -2,6 +2,8 @@ import { RESOURCES, type ResourceId } from '../data';
 
 /** Short numbers: 1 234, 12.3k, 4.56M … (real units are added by `amount`). */
 export function num(n: number, digits = 1): string {
+  // Tiny negatives (a store drained to 0 this tick) would read "-0".
+  if (n < 0 && n > -0.05) n = 0;
   const a = Math.abs(n);
   if (a >= 1e12) return (n / 1e12).toFixed(2) + 'T';
   if (a >= 1e9) return (n / 1e9).toFixed(2) + 'B';

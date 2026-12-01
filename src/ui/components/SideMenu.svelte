@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { showDash, ui, type Panel } from '../game.svelte';
+  import { g, showDash, ui, type Panel } from '../game.svelte';
+  import { newDashboards } from '../dashboards/seen.svelte';
+  import dashIcon from '../../../assets/icons/icon-menu-dashboards.svg?raw';
   import baseIcon from '../../../assets/icons/icon-menu-base.svg?raw';
   import researchIcon from '../../../assets/icons/icon-menu-research.svg?raw';
   import regionsIcon from '../../../assets/icons/icon-menu-regions.svg?raw';
@@ -9,11 +11,14 @@
   // Icons are our own SVGs (assets/icons), drawn in currentColor so they follow hover/active colours.
   const items: { id: Panel; label: string; icon: string }[] = [
     { id: 'none', label: 'Base', icon: baseIcon },
+    { id: 'dashboards', label: 'Dashboards', icon: dashIcon },
     { id: 'research', label: 'Research', icon: researchIcon },
     { id: 'regions', label: 'Regions', icon: regionsIcon },
     { id: 'history', label: 'History', icon: historyIcon },
     { id: 'settings', label: 'Settings', icon: settingsIcon },
   ];
+
+  let fresh = $derived(newDashboards(g.s).length);
 
   function open(id: Panel) {
     if (id === 'none') return showDash('base');
@@ -26,6 +31,7 @@
   {#each items as item}
     <button class="item" class:active={$ui.panel === item.id && (item.id !== 'none' || $ui.baseOpen)} onclick={() => open(item.id)} title={item.label} aria-label={item.label}>
       <span class="icon">{@html item.icon}</span>
+      {#if item.id === 'dashboards' && fresh > 0}<span class="dot" title={`${fresh} new`}>{fresh}</span>{/if}
       {#if $ui.menuOpen}<span>{item.label}</span>{/if}
     </button>
   {/each}
@@ -38,6 +44,8 @@
   button:hover { border-color: var(--line); color: var(--text); }
   .item.active { border-color: var(--teal); color: var(--teal); }
   .burger { font-size: 18px; justify-content: center; }
+  .item { position: relative; }
+  .dot { position: absolute; top: 1px; left: 22px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--gold); color: var(--bg); font-size: 9px; font-weight: 700; display: grid; place-items: center; }
   .icon { width: 20px; height: 20px; flex: none; display: inline-flex; }
   .icon :global(svg) { width: 20px; height: 20px; }
 </style>

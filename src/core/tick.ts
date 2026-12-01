@@ -1,4 +1,4 @@
-import { BALANCE, type AchievementId } from '../data';
+import { BALANCE, SPOOL_MAKER, type AchievementId } from '../data';
 import { achievementMultiplier, isDay, moraleMultiplier, storageCap, storageCaps } from './queries';
 import type { GameState } from './state';
 import { updateAchievements } from './systems/achievements';
@@ -7,7 +7,9 @@ import { updateAfk } from './systems/afk';
 import { updateAccidents, updateLog } from './systems/events';
 import { updateDropPods, updateLife, updateMorale, clampMorale } from './systems/life';
 import { updatePower, type PowerReport } from './systems/power';
-import { runBuildings, updateTools, type Rates } from './systems/production';
+import { runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
+import { updateHistory } from './systems/history';
+import { runAutomation } from './systems/automation';
 import { updateConstruction, updateResearch, updateRover, updateSpoolMaker } from './systems/progress';
 
 /** Everything the UI needs that is derived per tick and not saved. */
@@ -21,6 +23,14 @@ export interface Telemetry {
   productionMultiplier: number;
   solarMultiplier: number;
   newAchievements: AchievementId[];
+  /** Gross made / used per second over the whole colony (dashboards). */
+  flows: Flows;
+  /** What each producing building did this tick (bottlenecks in the Factories dashboard). */
+  runs: Record<number, BuildingRun>;
+  /** Gross output per building (uid), per second. */
+  output: Record<number, Rates>;
+  /** Research points per second right now. */
+  rpPerSecond: number;
 }
 
 /**
@@ -41,6 +51,9 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   const solarMultiplier = (day ? 1 : 0) * accidentSolar;
 
   const ratesByBase: Record<string, Rates> = {};
+  const flows: Flows = { made: {}, used: {} };
+  const runs: Record<number, BuildingRun> = {};
+  const output: Record<number, Rates> = {};
   const power: Record<string, PowerReport> = {};
   let rp = 0;
 
@@ -58,25 +71,28 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
     }
     if (report.brownout && !day) state.daylight.nightClean = false;
     if (base.buildings.some((b) => b.type === 'escapeCapsule')) {
+      if (state.spoolJob !== null && report.spoolMakerPowered) flows.made.spool = (flows.made.spool ?? 0) + 1 / SPOOL_MAKER.seconds;
       updateSpoolMaker(state, base, dt, report.spoolMakerPowered, storageCap(state, 'spool', base));
     }
     const toolFraction = updateTools(state, base, dt);
     const local: Rates = {};
-    rp += runBuildings(state, base, dt, productionMultiplier, toolFraction, storageCaps(state, base), local);
+    rp += runBuildings(state, base, dt, productionMultiplier, toolFraction, storageCaps(state, base), local, flows, runs, output);
     ratesByBase[base.id] = local;
     for (const [id, r] of Object.entries(local) as [keyof Rates, number][]) rates[id] = (rates[id] ?? 0) + r;
   }
 
   updateResearch(state, rp);
   updateRover(state, dt);
-  updateLife(state, dt, rates);
+  updateLife(state, dt, rates, flows);
   updateMorale(state, dt, rates);
   updateDropPods(state, dt, rates);
   updateDaylight(state, day);
   const newAchievements = updateAchievements(state);
   updateScenes(state);
+  updateHistory(state, power);
+  runAutomation(state, dt, power, day, now);
 
-  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements };
+  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements, flows, runs, output, rpPerSecond: rp / dt };
 }
 
 /** Counts nights survived without any brownout (for "Lights On"). */

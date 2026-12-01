@@ -17,6 +17,8 @@ export const TECHS: Record<TechId, TechDef> = {
   // Printer technology (Marius, 29.11).
   printerMk2: { id: 'printerMk2', name: 'Printer Mk II', costRp: 100, requires: [], description: 'Prints 50 % faster and two buildings at a time. Unlocks the Print Bay.' },
   largeFormatPrinter: { id: 'largeFormatPrinter', name: 'Large-Format Printer', costRp: 250, requires: ['printerMk2'], description: 'Prints the big structures: the Grand Dome now, SMRs and SuperDomes later.' },
+  // Data & AI branch (design doc ch. 9 and 12): simple automation rules.
+  colonyAutomation: { id: 'colonyAutomation', name: 'Colony Automation', costRp: 150, requires: ['roverNavigation'], description: 'Data & AI: simple rules that run the colony for you (Priorities dashboard).' },
   steelMetallurgy: { id: 'steelMetallurgy', name: 'Steel Metallurgy', costRp: 500, requires: ['toolMaking'], description: 'Steel, and the start of phase 3.' },
 };
 

@@ -11,6 +11,7 @@
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
   import SettingsPanel from './panels/SettingsPanel.svelte';
+  import DashboardsPanel from './dashboards/DashboardsPanel.svelte';
   import { ui } from './game.svelte';
 </script>
 
@@ -21,11 +22,12 @@
     <div class="center">
       <PlanetPanel />
       <AlertBar />
-      <div class="overlay">
+      <div class="overlay" class:tall={$ui.panel === 'dashboards'}>
         {#if $ui.panel === 'research'}<ResearchPanel />
         {:else if $ui.panel === 'regions'}<RegionsPanel />
         {:else if $ui.panel === 'history'}<HistoryPanel />
         {:else if $ui.panel === 'settings'}<SettingsPanel />
+        {:else if $ui.panel === 'dashboards'}<DashboardsPanel />
         {:else if $ui.baseOpen}<DashboardFrame />
         {/if}
       </div>
@@ -41,6 +43,7 @@
   .main { display: grid; grid-template-columns: auto 1fr 300px; min-height: 0; }
   .center { position: relative; min-height: 0; }
   .overlay { position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 58%; display: flex; flex-direction: column; z-index: 3; pointer-events: none; }
+  .overlay.tall { top: 48px; max-height: none; }
   .overlay > :global(*) { pointer-events: auto; }
   .main > :global(aside) { border-left: 1px solid var(--line); background: var(--panel); }
 </style>

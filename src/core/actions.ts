@@ -3,6 +3,9 @@
  * as active (resets AFK) and returns true on success.
  */
 import {
+  AUTOMATION,
+  AUTOMATION_RULES,
+  type AutomationRuleId,
   ACCIDENTS,
   BALANCE,
   SPOOL_EXTRUDER,
@@ -362,6 +365,40 @@ export function sendSupplies(state: GameState, now = Date.now()): boolean {
   pay(state, s.cost);
   state.stationMorale = Math.min(100, state.stationMorale + s.morale);
   state.suppliesCooldown = s.cooldownSeconds;
+  return true;
+}
+
+// ---------- Priorities and automation ----------
+
+/** Set a base's brownout order (first = keeps power longest). Must be the same categories, reordered. */
+export function setPowerPriority(state: GameState, baseId: string, order: string[], now = Date.now()): boolean {
+  const base = getBase(state, baseId);
+  if (!base) return false;
+  const same = order.length === base.powerPriority.length && order.every((c) => base.powerPriority.includes(c));
+  if (!same || new Set(order).size !== order.length) return false;
+  markActive(state, now);
+  base.powerPriority = [...order];
+  return true;
+}
+
+/** Move one category up or down in a base's brownout order. */
+export function movePowerPriority(state: GameState, baseId: string, category: string, toIndex: number, now = Date.now()): boolean {
+  const base = getBase(state, baseId);
+  if (!base || !base.powerPriority.includes(category)) return false;
+  const order = base.powerPriority.filter((c) => c !== category);
+  order.splice(Math.max(0, Math.min(order.length, toIndex)), 0, category);
+  return setPowerPriority(state, baseId, order, now);
+}
+
+/** Switch an automation rule on or off, or change its threshold (needs Colony Automation). */
+export function setAutomationRule(state: GameState, id: AutomationRuleId, patch: { on?: boolean; value?: number }, now = Date.now()): boolean {
+  if (!isTechDone(state, AUTOMATION.tech)) return false;
+  const def = AUTOMATION_RULES.find((r) => r.id === id);
+  if (!def) return false;
+  markActive(state, now);
+  const rule = (state.automation.rules[id] ??= { on: false });
+  if (patch.on !== undefined) rule.on = patch.on;
+  if (patch.value !== undefined && def.value) rule.value = Math.max(def.value.min, Math.min(def.value.max, patch.value));
   return true;
 }
 

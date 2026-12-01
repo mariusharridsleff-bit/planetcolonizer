@@ -118,7 +118,10 @@ Loaded from Google Fonts in `index.html`.
 | **Not enough** | Red 11 px line under the cost: `Not enough Regolith and Spools`. Buttons stay clickable; a failed press shakes and plays a low buzz. |
 | **Dashboard tabs** | PLANET / REGION / BASE tabs above the floating dashboard, follow the zoom unless **Pin** is on. |
 | **Click feedback** | `+2 kg Regolith` floats up from the pointer in teal, button pulses teal. Sounds are synthesized in `src/ui/feedback.ts` and can be turned off in Settings. |
-| **Planet markers** | Small label with base name and key numbers; accidents pulse. |
+| **Planet markers** | Small label with base name and key numbers (workers/beds, power surplus, main product, broken); accidents pulse red and a click flies there. |
+| **Global dashboards** | Side menu → Dashboards (`src/ui/dashboards/`). Tab list on the left, `new` badge (gold) on unlocked ones never opened; later phases stay hidden (preview with `?dev`). Inside: stat tiles (eyebrow / mono value / dim line), tables with tabular numbers, gold section titles. |
+| **Charts** | `LineChart.svelte`: 2 px lines, quiet grid, one y-axis only (different units get their own view), direct labels at the line ends plus a legend for 2+ series, crosshair tooltip on hover, night shaded. Series colours are the category tokens `--cat-*`. `Sparkline.svelte` for table rows. |
+| **Chapter scene** | Full-screen card with an image from `assets/images/scene-*.svg`, a short text and one button. Can be switched off in Settings. |
 
 New components reuse these before inventing a look.
 

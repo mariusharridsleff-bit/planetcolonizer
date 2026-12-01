@@ -1,6 +1,6 @@
 <script lang="ts">
   import { act, g, showDash, ui } from '../game.svelte';
-  import { BALANCE, BUILDINGS, BUILDING_IDS, REGIONS, type RegionTag } from '../../data';
+  import { BALANCE, BUILDINGS, BUILDING_IDS, REGIONS, REGION_TAG_TEXT, type RegionTag } from '../../data';
   import { canFoundBase, canLaunchRover, foundBase, isTechDone, launchRover, missingResources, travelTo } from '../../core';
   import { costText, notEnoughText } from '../format';
 
@@ -10,13 +10,7 @@
   let explored = $derived(s.exploredRegions.includes(region.id));
   let base = $derived(s.bases.find((b) => b.regionId === region.id));
 
-  const TAG_TEXT: Record<RegionTag, string> = {
-    ironRich: 'Iron ore deposits',
-    iceRich: 'Buried ice',
-    aluminiumRich: 'Bauxite (aluminium ore) deposits',
-    flat: 'Flat ground, easy to build',
-    dusty: 'Frequent dust storms',
-  };
+  const TAG_TEXT = REGION_TAG_TEXT;
   const special = (tag: RegionTag) => BUILDING_IDS.filter((id) => BUILDINGS[id].requiresRegionTag === tag).map((id) => BUILDINGS[id].name);
 </script>
 

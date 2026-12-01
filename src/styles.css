@@ -14,6 +14,19 @@
   --gold-dim: #6d5a2a;
   --gold-bg: rgba(242, 193, 78, 0.06);
   --red: #ff6b4a;
+  /* Building category colours (style guide 2), also used for chart series in the dashboards. */
+  --cat-core: #9aa4b1;
+  --cat-power: #f2c14e;
+  --cat-battery: #e6a23c;
+  --cat-mine: #c1440e;
+  --cat-water: #3b9ede;
+  --cat-oxygen: #3ee6d6;
+  --cat-food: #6cc56c;
+  --cat-housing: #b58cf0;
+  --cat-research: #5a7cff;
+  --cat-storage: #8d8d8d;
+  --cat-factory: #d06b9b;
+  --cat-project: #ffffff;
   --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Orbitron', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;

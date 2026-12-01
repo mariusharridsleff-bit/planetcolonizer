@@ -9,6 +9,8 @@ import {
   TECHS,
   UPGRADES,
   UPGRADE_ONLY,
+  DASHBOARDS,
+  type DashboardId,
   type BuildingId,
   type ResourceAmounts,
   type ResourceId,
@@ -327,6 +329,19 @@ export function upgradeBoost(state: GameState, type: BuildingId): number {
     if (boost?.building === type) m *= boost.multiplier;
   }
   return m;
+}
+
+// ---------- Dashboards ----------
+
+/** A global dashboard is open when its phase (and research or building, if any) has come. */
+export function isDashboardUnlocked(state: GameState, id: DashboardId): boolean {
+  const def = DASHBOARDS.find((d) => d.id === id);
+  if (!def) return false;
+  const u = def.unlock;
+  if (state.phase < u.phase) return false;
+  if (u.tech && !state.research.done.includes(u.tech)) return false;
+  if (u.building && !(state.stats.everBuilt as string[]).includes(u.building)) return false;
+  return true;
 }
 
 // ---------- Spool Extruder ----------

@@ -128,7 +128,8 @@ export type TechId =
   | 'geothermal'
   | 'domeEngineering'
   | 'printerMk2'
-  | 'largeFormatPrinter';
+  | 'largeFormatPrinter'
+  | 'colonyAutomation';
 
 export interface TechDef {
   id: TechId;

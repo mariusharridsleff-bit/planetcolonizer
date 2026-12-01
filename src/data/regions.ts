@@ -1,4 +1,4 @@
-import type { RegionDef } from './types';
+import type { RegionDef, RegionTag } from './types';
 
 /**
  * Placeholder regions for the first hour. Names are real Martian features.
@@ -16,3 +16,12 @@ export const REGIONS: RegionDef[] = [
   { id: 'arabia', name: 'Arabia Terra', lat: 20, lon: 30, tags: ['ironRich', 'dusty'], description: 'Ancient cratered terrain.' },
   { id: 'valles', name: 'Valles Marineris', lat: -14, lon: -59, tags: ['ironRich'], description: 'A canyon system 4 000 km long.' },
 ];
+
+/** What a region tag means, in player words. */
+export const REGION_TAG_TEXT: Record<RegionTag, string> = {
+  ironRich: 'Iron ore deposits',
+  iceRich: 'Buried ice',
+  aluminiumRich: 'Bauxite (aluminium ore) deposits',
+  flat: 'Flat ground, easy to build',
+  dusty: 'Frequent dust storms',
+};

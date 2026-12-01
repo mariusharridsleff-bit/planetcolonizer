@@ -5,7 +5,7 @@
  * 100 ms interval with real elapsed time.
  */
 import { writable } from 'svelte/store';
-import { BALANCE, RESOURCE_IDS, type ResourceId } from '../data';
+import { BALANCE, RESOURCE_IDS, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
   createInitialState,
@@ -22,11 +22,21 @@ import {
 const MAX_CATCHUP_SECONDS = 5 * 60;
 
 /** `g.s` is the game state, `g.t` the latest telemetry, `g.now` wall-clock ms of the last tick. */
-export const g = $state<{ s: GameState; t: Telemetry | null; now: number; rates: Partial<Record<ResourceId, number>> }>({
+export const g = $state<{
+  s: GameState;
+  t: Telemetry | null;
+  now: number;
+  rates: Partial<Record<ResourceId, number>>;
+  /** Smoothed gross flows over the whole colony (dashboards). */
+  made: Partial<Record<ResourceId, number>>;
+  used: Partial<Record<ResourceId, number>>;
+}>({
   s: loadFromStorage() ?? createInitialState(),
   t: null,
   now: Date.now(),
   rates: {},
+  made: {},
+  used: {},
 });
 
 /** Rates shown in the UI are smoothed over ~2 s so they do not jump between + and − every tick. */
@@ -42,6 +52,16 @@ function smoothRates(t: Telemetry) {
     next[id] = prev === undefined ? cur : prev + (cur - prev) * RATE_SMOOTHING;
   }
   g.rates = next;
+  const made: Partial<Record<ResourceId, number>> = {};
+  const used: Partial<Record<ResourceId, number>> = {};
+  for (const id of RESOURCE_IDS) {
+    const m = t.flows.made[id] ?? 0;
+    const u = t.flows.used[id] ?? 0;
+    made[id] = g.made[id] === undefined ? m : g.made[id]! + (m - g.made[id]!) * RATE_SMOOTHING;
+    used[id] = g.used[id] === undefined ? u : g.used[id]! + (u - g.used[id]!) * RATE_SMOOTHING;
+  }
+  g.made = made;
+  g.used = used;
 }
 
 export function getState(): GameState {
@@ -62,6 +82,38 @@ export function resetGame(): void {
   replaceState(createInitialState());
 }
 
+/**
+ * A short, fine-grained power trail per base for the Energy dashboard's day/night curve
+ * (UI only, not saved): one point every few seconds over the last two sols.
+ */
+const TRAIL_STEP = 4;
+const TRAIL_POINTS = Math.ceil((2 * BALANCE.daylight.solSeconds) / TRAIL_STEP);
+export const trail = $state<{ t: number[]; day: boolean[]; bases: Record<string, { gen: number[]; use: number[]; bat: number[] }> }>({ t: [], day: [], bases: {} });
+let trailNext = 0;
+function recordTrail(t: Telemetry) {
+  const now = g.s.simSeconds;
+  if (now < trailNext && now >= trailNext - TRAIL_STEP * 2) return;
+  trailNext = now + TRAIL_STEP;
+  const n = trail.t.length;
+  trail.t.push(now);
+  trail.day.push(t.day);
+  for (const [id, p] of Object.entries(t.power)) {
+    const row = (trail.bases[id] ??= { gen: new Array(n).fill(0), use: new Array(n).fill(0), bat: new Array(n).fill(0) });
+    row.gen.push(p.generationKw);
+    row.use.push(p.requestedKw);
+    row.bat.push(p.batteryKj);
+  }
+  if (trail.t.length > TRAIL_POINTS) {
+    trail.t.shift();
+    trail.day.shift();
+    for (const row of Object.values(trail.bases)) {
+      row.gen.shift();
+      row.use.shift();
+      row.bat.shift();
+    }
+  }
+}
+
 let last = performance.now();
 let sinceSave = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -78,6 +130,7 @@ export function startLoop(): void {
     if (t) {
       g.t = t;
       smoothRates(t);
+      recordTrail(t);
     }
     sinceSave += dt;
     if (sinceSave >= BALANCE.autosaveSeconds) {
@@ -90,7 +143,7 @@ export function startLoop(): void {
 
 // ---- UI-only state (not saved) ----
 
-export type Panel = 'none' | 'research' | 'colonists' | 'history' | 'settings' | 'regions';
+export type Panel = 'none' | 'research' | 'colonists' | 'history' | 'settings' | 'regions' | 'dashboards';
 export type ZoomLevel = 'orbit' | 'region' | 'base';
 /** Which dashboard floats over the planet. It follows the zoom level unless pinned. */
 export type Dash = 'planet' | 'region' | 'base';
@@ -117,6 +170,10 @@ export interface UiState {
   buyAmount: BuyAmount;
   /** Briefly flash the station log (alert pointing at a pending message). */
   logFlash: number;
+  /** The global dashboard on screen. */
+  dashTab: DashboardId;
+  /** Developer preview: show dashboards from later phases (open the game with ?dev). */
+  previewLocked: boolean;
 }
 
 export const ui = writable<UiState>({
@@ -130,7 +187,13 @@ export const ui = writable<UiState>({
   highlight: null,
   buyAmount: 1,
   logFlash: 0,
+  dashTab: 'resources',
+  previewLocked: typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev'),
 });
+
+export function openDashboard(tab: DashboardId): void {
+  ui.update((u) => ({ ...u, panel: 'dashboards', dashTab: tab }));
+}
 
 const ZOOM_DASH: Record<ZoomLevel, Dash> = { orbit: 'planet', region: 'region', base: 'base' };
 
