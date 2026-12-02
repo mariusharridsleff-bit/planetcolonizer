@@ -42,7 +42,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   hydroBox: {
     id: 'hydroBox', name: 'Hydro Box', category: 'food',
     costGrowth: 1.12, cost: { spool: 2, regolith: 30, water: 20 }, powerKw: -1, inputs: { water: 0.03 },
-    outputs: { food: 0.02 }, workerSlots: 2, printSeconds: 15, upgradesTo: 'greenhouse',
+    // Balance 02.12: 0.02 kg/s fed under 3 people with two workers, so food ran out right after the dome.
+    outputs: { food: 0.04 }, workerSlots: 2, printSeconds: 15, upgradesTo: 'greenhouse',
     unlock: { kind: 'built', building: 'iceExtractor' }, description: 'Grows food from water. Food T1.',
   },
   // Balance 01.12: the dome is built in four stages, so the long wait for Glass has goals in between.
@@ -117,7 +118,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   greenhouse: {
     id: 'greenhouse', name: 'Greenhouse', category: 'food',
-    cost: { spool: 5, iron: 20, glass: 30, water: 40 }, powerKw: -2, inputs: { water: 0.06 }, outputs: { food: 0.06 },
+    cost: { spool: 5, iron: 20, glass: 30, water: 40 }, powerKw: -2, inputs: { water: 0.06 }, outputs: { food: 0.08 },
     workerSlots: 2, printSeconds: 20, unlock: { kind: 'research', tech: 'hydroponics2' },
     description: 'Upgrade of Hydro Box. Food T2.',
   },

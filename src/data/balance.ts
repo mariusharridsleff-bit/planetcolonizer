@@ -30,6 +30,28 @@ export const BALANCE = {
   /** One colonist dies every N seconds while this resource is at 0. */
   deathIntervalSeconds: { oxygen: 20, water: 60, food: 120 },
 
+  /**
+   * Emergency Rations (Marius, 02.12): a small, dense reserve that kicks in when Food is empty, so
+   * nobody starves while you fix it. Living on them is slow: everything runs at half speed and
+   * manual work gives 50 %. Food buildings keep full speed, so growing more food is the way out.
+   */
+  rations: {
+    /** kg in the capsule at the start, and the most the colony keeps. */
+    start: 60,
+    max: 60,
+    /** 1 kg of rations covers 4 kg of Food (Commander alone: ~2.4 h, 12 colonists: ~45 min). */
+    useShare: 0.25,
+    /** Production, research, printing and the Spool Maker run this fast while on rations. */
+    slowdown: 0.5,
+    /** Building categories that keep full speed on rations. */
+    fullSpeedCategories: ['food'],
+    /** Manual work (click actions) gives this share. */
+    clickShare: 0.5,
+    /** Spent rations are packed again from Food while Food is above this share of its storage. */
+    refillAboveFoodShare: 0.5,
+    refillPerSecond: 0.05,
+  },
+
   workers: {
     /** Efficiency of a building with nobody working there. */
     baseEfficiency: 0.5,
@@ -151,6 +173,8 @@ export const BALANCE = {
   alerts: {
     /** Warn when a life resource runs out within this many seconds. */
     lifeWarningSeconds: 120,
+    /** Food runs out slowly and takes longer to fix, so it warns earlier (Marius, 02.12). */
+    foodWarningSeconds: 300,
   },
 
   autosaveSeconds: 15,

@@ -11,6 +11,7 @@ import {
   UPGRADE_ONLY,
   DASHBOARDS,
   type DashboardId,
+  type BuildingCategory,
   type BuildingId,
   type ResourceAmounts,
   type ResourceId,
@@ -310,6 +311,19 @@ export function lerpCurve(curve: readonly (readonly [number, number])[], x: numb
 
 export function moraleMultiplier(morale: number): number {
   return lerpCurve(BALANCE.morale.curve, morale);
+}
+
+/** Emergency Rations: everything but food buildings runs slower while the colony lives on them. */
+export function rationsFactor(state: GameState, category?: BuildingCategory): number {
+  if (!state.onRations) return 1;
+  if (category && (BALANCE.rations.fullSpeedCategories as readonly string[]).includes(category)) return 1;
+  return BALANCE.rations.slowdown;
+}
+
+/** Seconds the rations last at today's head count. */
+export function rationsSeconds(state: GameState): number {
+  const perSec = BALANCE.consumptionPerColonist.food * (state.colonists + 1) * BALANCE.rations.useShare;
+  return state.rations / perSec;
 }
 
 export function achievementMultiplier(state: GameState): number {

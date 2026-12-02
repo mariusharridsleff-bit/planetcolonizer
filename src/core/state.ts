@@ -140,6 +140,10 @@ export interface GameState {
 
   dropPods: { timer: number; penaltyPods: number; nextPodSize: number | null };
   deathTimers: Record<'oxygen' | 'water' | 'food', number>;
+  /** Emergency Rations in kg (BALANCE.rations). Eaten when Food is empty. */
+  rations: number;
+  /** True while the colony lives on rations: everything runs at half speed. */
+  onRations: boolean;
   toolWear: number;
 
   log: ActiveLogMessage[];
@@ -238,6 +242,8 @@ export function createInitialState(now = Date.now()): GameState {
     daylight: { wasDay: true, nightClean: true },
     dropPods: { timer: BALANCE.dropPods.intervalSeconds, penaltyPods: 0, nextPodSize: null },
     deathTimers: { oxygen: 0, water: 0, food: 0 },
+    rations: BALANCE.rations.start,
+    onRations: false,
     toolWear: 0,
     log: [],
     firedLog: [],

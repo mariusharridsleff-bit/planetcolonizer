@@ -4,7 +4,7 @@
  */
 import { BALANCE, BUILDINGS, RESOURCES, TECHS, type BuildingCategory, type TechId } from '../data';
 import { REPAIR_COST } from './actions';
-import { hasBuilding, isTechAvailable, totalBeds } from './queries';
+import { hasBuilding, isTechAvailable, rationsSeconds, totalBeds } from './queries';
 import type { GameState } from './state';
 import type { Telemetry } from './tick';
 
@@ -29,10 +29,17 @@ export interface Alert {
 }
 
 const LIFE = [
-  { id: 'oxygen', category: 'oxygen', fix: 'an O₂ Generator' },
-  { id: 'water', category: 'water', fix: 'an Ice Extractor' },
-  { id: 'food', category: 'food', fix: 'a Hydro Box' },
+  { id: 'oxygen', category: 'oxygen', fix: 'an O₂ Generator', more: 'more O₂ Generators' },
+  { id: 'water', category: 'water', fix: 'an Ice Extractor', more: 'more Ice Extractors' },
+  { id: 'food', category: 'food', fix: 'a Hydro Box', more: 'more Hydro Boxes' },
 ] as const;
+
+/** "12:30", or "2 h 24 min" for long spans. */
+function span(seconds: number): string {
+  if (seconds < 3600) return mmss(seconds);
+  const m = Math.floor(seconds / 60);
+  return `${Math.floor(m / 60)} h ${m % 60} min`;
+}
 
 function mmss(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
@@ -67,16 +74,29 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
     });
   }
 
+  // Emergency Rations: the colony is hungry and slow until it grows more food.
+  if (state.onRations) {
+    alerts.push({
+      id: 'rations',
+      level: 'danger',
+      text: `On Emergency Rations (${span(rationsSeconds(state))} left): half speed, manual work 50 %. Grow more food`,
+      target: { baseId: current, category: 'food' },
+    });
+  }
+
   // Life support running out.
   const people = state.colonists + 1;
   for (const life of LIFE) {
+    if (life.id === 'food' && state.onRations) continue;
     const amount = state.resources[life.id];
     const rate = t?.rates[life.id] ?? -BALANCE.consumptionPerColonist[life.id] * people;
     const name = RESOURCES[life.id].name;
+    const warnAt = life.id === 'food' ? BALANCE.alerts.foodWarningSeconds : BALANCE.alerts.lifeWarningSeconds;
     if (amount <= 0 && state.colonists > 0) {
       alerts.push({ id: `life-${life.id}`, level: 'danger', text: `Out of ${name}! Colonists are dying. Build ${life.fix}`, target: { baseId: current, category: life.category } });
-    } else if (rate < 0 && amount / -rate < BALANCE.alerts.lifeWarningSeconds) {
-      alerts.push({ id: `life-${life.id}`, level: 'warn', text: `${name} runs out in ${mmss(amount / -rate)}`, target: { baseId: current, category: life.category } });
+    } else if (rate < 0 && amount / -rate < warnAt) {
+      const then = life.id === 'food' && state.rations > 0 ? ' (then Emergency Rations, half speed)' : '';
+      alerts.push({ id: `life-${life.id}`, level: 'warn', text: `${name} runs out in ${mmss(amount / -rate)}${then}. Build ${life.more}`, target: { baseId: current, category: life.category } });
     }
   }
 

@@ -1,5 +1,5 @@
 import type { GameState } from '../core';
-import { BUILDINGS, RESOURCES, type BuildingId, type ResourceAmounts } from '../data';
+import { BUILDINGS, RESOURCES, type BuildingId, type ResourceAmounts, type ResourceId } from '../data';
 import { costText } from './format';
 import { amountAt, buildingCost, hasBuilding, missingResources, upgradeCost } from '../core';
 
@@ -14,10 +14,27 @@ function waitingOn(s: GameState, cost: ResourceAmounts): string {
   return ' Still needed: ' + missing.map((id) => `${id === 'spool' ? 'Spools' : RESOURCES[id].name} ${Math.floor(amountAt(s, id, alpha))}/${cost[id]}`).join(', ') + '.';
 }
 
+/**
+ * Food comes first once the colony eats more than it grows (Marius, 02.12: food ran out and it was
+ * not clear how to make more). Shown when Food lasts under 10 min, or while on Emergency Rations.
+ */
+function feedGoal(s: GameState, rate: number): { title: string; text: string } | null {
+  if (!s.stats.everBuilt.includes('hydroBox')) return null;
+  const food = s.resources.food;
+  if (!s.onRations && (rate >= 0 || food / -rate > 600)) return null;
+  const farm = s.research.done.includes('hydroponics2') ? 'Print more Hydro Boxes, upgrade them to Greenhouses' : 'Print more Hydro Boxes';
+  const how = `${farm} and put colonists to work in them.`;
+  if (s.onRations)
+    return { title: 'Grow more food', text: `You are living on Emergency Rations: everything runs at half speed and manual work gives 50 %. Food buildings keep full speed. ${how}` };
+  return { title: 'Grow more food', text: `Your colony eats ${Math.abs(rate * 60).toFixed(1)} kg Food per minute more than it grows. ${how}` };
+}
+
 /** The "next goal" hint on the right. Always something 30 s – 5 min away (design rule). */
-export function nextGoal(s: GameState): { title: string; text: string } {
+export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>> = {}): { title: string; text: string } {
   const built = (id: BuildingId) => s.stats.everBuilt.includes(id);
   const alpha = s.bases[0]!;
+  const food = feedGoal(s, rates.food ?? 0);
+  if (food) return food;
   if (!built('solarPanel'))
     return { title: 'Power up', text: 'Mine Regolith by hand, then print a Solar Panel (1 Spool, 20 kg Regolith).' };
   if (!built('regolithScraper'))

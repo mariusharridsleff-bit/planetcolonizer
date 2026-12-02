@@ -1,6 +1,6 @@
 <script lang="ts">
   import { g } from '../game.svelte';
-  import { RESOURCES, type ResourceId } from '../../data';
+  import { BALANCE, RESOURCES, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
   import { amountAt, currentBase, isPooled, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
 
@@ -27,6 +27,12 @@
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>
       </div>
     {/each}
+    <div class="res rations" class:active={s.onRations}
+      title={`Emergency Rations: eaten when Food is empty. 1 kg covers ${num(1 / BALANCE.rations.useShare)} kg Food. While you live on them everything runs at half speed and manual work gives 50 % (food buildings keep full speed). Refilled from spare Food.`}>
+      <span class="label">Rations</span>
+      <span class="value">{amount('food', s.rations)}</span>
+      <span class="rate" class:neg={s.onRations}>{s.onRations ? `IN USE · ×${BALANCE.rations.slowdown}` : 'Reserve'}</span>
+    </div>
   </div>
 
   <div class="group" class:local={!isPooled(s) && s.bases.length > 1} title={!isPooled(s) && s.bases.length > 1 ? `Materials at ${currentBase(s).name}. Each base keeps its own until Inter-Base Transport.` : undefined}>
@@ -81,5 +87,10 @@
   .rate { font-size: 11px; color: var(--teal); font-variant-numeric: tabular-nums; }
   .rate.neg { color: var(--red); }
   .warn .value { color: var(--red); }
+  .rations .rate { color: var(--muted); }
+  .rations .rate.neg { color: var(--red); }
+  .rations.active { outline: 1px solid var(--red); outline-offset: 3px; border-radius: 3px; animation: hungry 1.6s ease-in-out infinite; }
+  .rations.active .value { color: var(--red); }
+  @keyframes hungry { 50% { outline-color: transparent; } }
   .mono { font-family: var(--font-mono); }
 </style>

@@ -3,6 +3,7 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Emergency Rations: 60 kg nødrasjoner som spises når maten er tom (1 kg dekker 4 kg mat). Mens du lever på dem går alt i halv fart og manuelt arbeid gir 50 %; matbygg går i full fart så du kommer deg ut. Fylles opp igjen av overskuddsmat (Marius 02.12).
 - [x] Planeten roterer halvparten så fort (bare visuelt, dag og natt har sin egen klokke) (Marius 29.11).
 - [ ] SENERE: Planetary Power Grid, solfelt rundt hele planeten koblet i et nett så solenergien går hele døgnet. Et langt prosjekt, sammen med SMR/MSR og annen energiteknologi (Marius 29.11).
 - [x] Moral på romstasjonene styrer Drop Pods, med Send supplies fra fase 2 (Marius 29.11).
@@ -66,6 +67,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [x] Maten gikk tom rett etter domen, og det var uklart hvordan man lager mer. Hydro Box gir nå 0,04 kg/s (var 0,02), Greenhouse 0,08 (var 0,06), mat varsler 5 min før, og målet «Grow more food» sier hva du skal gjøre (Marius 02.12).
 - [x] Maskiner som ble satt til å jobbe hardere (arbeidere, Overdrive), produserte mer uten å trekke mer strøm. Nå følger strømforbruket effekten (Marius 29.11).
 - [x] Spool Maker ble slått av først ved strømbrudd, så en spiller kunne sitte fast i fase 1 uten Spools. Nå mister kapselen strømmen sist (funnet av simulatoren, 29.11).
 - [x] Fase 1 tar nå 33 min (aktiv) og 42 min (avslappet). Regolith, Glass og domen er strammet inn (Marius 29.11).

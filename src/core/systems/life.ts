@@ -1,5 +1,5 @@
 import { BALANCE } from '../../data';
-import { totalBeds } from '../queries';
+import { storageCap, totalBeds } from '../queries';
 import type { GameState } from '../state';
 import type { Flows, Rates } from './production';
 
@@ -15,7 +15,9 @@ export function updateLife(state: GameState, dt: number, rates: Rates, flows?: F
     rates[id] = (rates[id] ?? 0) - use / dt;
     if (flows) flows.used[id] = (flows.used[id] ?? 0) + use / dt;
 
-    if (state.resources[id] <= 0 && state.colonists > 0) {
+    // Food that is not there comes out of the Emergency Rations, as long as they last.
+    const fed = id === 'food' && eatRations(state, use - before);
+    if (state.resources[id] <= 0 && state.colonists > 0 && !fed) {
       state.deathTimers[id] += dt;
       if (state.deathTimers[id] >= BALANCE.deathIntervalSeconds[id]) {
         state.deathTimers[id] = 0;
@@ -25,6 +27,39 @@ export function updateLife(state: GameState, dt: number, rates: Rates, flows?: F
       state.deathTimers[id] = 0;
     }
   }
+  refillRations(state, dt, rates);
+}
+
+/**
+ * Emergency Rations (Marius, 02.12): covers `missing` kg of Food. Returns true if everyone ate.
+ * Sets `onRations`, which slows the whole colony down (see `rationsFactor`).
+ */
+function eatRations(state: GameState, missing: number): boolean {
+  if (missing <= 0) {
+    state.onRations = false;
+    return true;
+  }
+  const { useShare } = BALANCE.rations;
+  const eaten = Math.min(state.rations, missing * useShare);
+  state.rations -= eaten;
+  state.onRations = state.rations > 0 || eaten > 0;
+  if (state.rations <= 1e-9) {
+    state.rations = 0;
+    state.onRations = false;
+  }
+  return eaten >= missing * useShare - 1e-12;
+}
+
+/** Spent rations are packed again from spare Food. */
+function refillRations(state: GameState, dt: number, rates: Rates): void {
+  const { max, refillAboveFoodShare, refillPerSecond } = BALANCE.rations;
+  if (state.rations >= max) return;
+  const spare = state.resources.food - storageCap(state, 'food') * refillAboveFoodShare;
+  if (spare <= 0) return;
+  const packed = Math.min(refillPerSecond * dt, max - state.rations, spare);
+  state.resources.food -= packed;
+  state.rations += packed;
+  rates.food = (rates.food ?? 0) - packed / dt;
 }
 
 export function killColonist(state: GameState): void {

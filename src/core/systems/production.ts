@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
-import { extruderKgPerSpool, stockOf, upgradeBoost } from '../queries';
+import { extruderKgPerSpool, rationsFactor, stockOf, upgradeBoost } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -70,11 +70,13 @@ export function runBuildings(
   for (const b of base.buildings) {
     if (b.status !== 'active' || !b.powered || !b.enabled || b.broken || (b.stalled ?? 0) > 0) continue;
     const def = BUILDINGS[b.type];
-    const eff = efficiencyOf(b, toolFraction, commanderHere, upgradeBoost(state, b.type)) * multiplier;
+    // Emergency Rations: half speed, except food buildings (the way out).
+    const rations = rationsFactor(state, def.category);
+    const eff = efficiencyOf(b, toolFraction, commanderHere, upgradeBoost(state, b.type)) * multiplier * rations;
 
     if (def.rpPerWorker) {
       const researchers = b.workers + (commanderHere ? 1 : 0);
-      rp += researchers * def.rpPerWorker * multiplier * dt;
+      rp += researchers * def.rpPerWorker * multiplier * rations * dt;
       continue;
     }
     if (!def.outputs) continue;

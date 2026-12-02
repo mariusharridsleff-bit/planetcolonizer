@@ -7,7 +7,7 @@
   import { nextGoal } from '../goals';
 
   let s = $derived(g.s);
-  let goal = $derived(nextGoal(s));
+  let goal = $derived(nextGoal(s, g.rates));
   let actions = $derived((Object.keys(CLICK_ACTIONS) as ClickActionId[]).filter((id) => isClickUnlocked(s, id)));
   let upgrades = $derived((Object.keys(UPGRADES) as UpgradeId[]).filter((id) => !s.upgrades.includes(id) && isUpgradeUnlocked(s, id)));
   /** Red "Not enough …" text after a failed click, per button, fades after a moment. */
@@ -73,7 +73,7 @@
 </script>
 
 <aside class="panel">
-  <section class="goal">
+  <section class="goal" class:hungry={s.onRations}>
     <div class="eyebrow">Next goal</div>
     <h3>{goal.title}</h3>
     <p>{goal.text}</p>
@@ -87,6 +87,7 @@
         <button class="click" onclick={(e) => onClick(id, e)}>
           <strong>{def.name}</strong>
           <small>{def.description}</small>
+          {#if s.onRations && id !== 'makeSpool'}<small class="rations">Emergency Rations: 50 %</small>{/if}
           {#if failText[id]}<small class="not-enough">{failText[id]}</small>{/if}
           {#if id === 'makeSpool' && s.spoolJob !== null}
             <span class="bar"><span style={`width:${(1 - s.spoolJob / SPOOL_MAKER.seconds) * 100}%`}></span></span>
@@ -136,6 +137,9 @@
   .panel { display: flex; flex-direction: column; gap: 16px; padding: 14px; overflow-y: auto; }
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 6px; }
   .goal { border: 1px solid var(--gold-dim); padding: 10px 12px; border-radius: 4px; background: var(--gold-bg); }
+  .click .rations { color: var(--red); }
+  .goal.hungry { border-color: var(--red); }
+  .goal.hungry h3 { color: var(--red); }
   .goal h3 { margin: 0 0 4px; color: var(--gold); font-size: 14px; }
   .goal p { margin: 0; font-size: 12px; color: var(--text-dim); line-height: 1.4; }
   .clicks { display: grid; gap: 6px; }

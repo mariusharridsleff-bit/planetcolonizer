@@ -113,7 +113,9 @@ export function click(state: GameState, id: ClickActionId, now = Date.now()): bo
   for (const [rid, per] of Object.entries(def.outputs) as [ResourceId, number][]) {
     const store = stockOf(state, here, rid);
     const before = store[rid];
-    store[rid] = Math.min(storageCap(state, rid, here), before + per * n);
+    // Emergency Rations: hungry hands only manage half (Marius, 02.12).
+    const share = state.onRations ? BALANCE.rations.clickShare : 1;
+    store[rid] = Math.min(storageCap(state, rid, here), before + per * n * share);
     addProduced(state, rid, store[rid] - before);
   }
   return true;
