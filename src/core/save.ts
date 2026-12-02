@@ -66,6 +66,11 @@ export function saveToStorage(state: GameState, storage: Storage = localStorage)
   storage.setItem(SAVE_KEY, serialize(state));
 }
 
+/** Removes the saved run from this browser (Settings → Reset game). */
+export function clearSave(storage: Storage = localStorage): void {
+  storage.removeItem(SAVE_KEY);
+}
+
 export function loadFromStorage(storage: Storage = localStorage): GameState | null {
   const text = storage.getItem(SAVE_KEY);
   if (!text) return null;

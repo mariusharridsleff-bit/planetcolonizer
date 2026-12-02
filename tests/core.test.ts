@@ -7,6 +7,9 @@ import {
   currentBase,
   deserialize,
   buildingCost,
+  clearSave,
+  loadFromStorage,
+  saveToStorage,
   serialize,
   setWorkers,
 } from '../src/core';
@@ -92,6 +95,21 @@ describe('save', () => {
     advance(s, 5, NOW);
     const back = deserialize(serialize(s));
     expect(back).toEqual(s);
+  });
+
+  it('Reset game wipes the saved run so the next load starts fresh', () => {
+    const data = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    } as unknown as Storage;
+    const s = createInitialState(NOW);
+    click(s, 'mineRegolith', NOW);
+    saveToStorage(s, storage);
+    expect(loadFromStorage(storage)).not.toBeNull();
+    clearSave(storage);
+    expect(loadFromStorage(storage)).toBeNull();
   });
 });
 

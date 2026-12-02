@@ -5,9 +5,11 @@
  * 100 ms interval with real elapsed time.
  */
 import { writable } from 'svelte/store';
+import { clearDashboardsSeen } from './dashboards/seen.svelte';
 import { BALANCE, RESOURCE_IDS, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
+  clearSave,
   createInitialState,
   currentBase,
   isLocalResource,
@@ -78,8 +80,23 @@ export function replaceState(next: GameState): void {
   saveToStorage($state.snapshot(g.s) as GameState);
 }
 
+/** Set while the page reloads after a reset, so autosave and the unload save cannot write the old run back. */
+let wiping = false;
+
+/**
+ * Wipes the run from this browser and reloads the page, so the planet, dashboards and all
+ * UI-only state start fresh too. Preferences (sound, story scenes) are kept.
+ */
 export function resetGame(): void {
-  replaceState(createInitialState());
+  wiping = true;
+  if (timer) clearInterval(timer);
+  try {
+    clearSave();
+    clearDashboardsSeen();
+  } catch {
+    /* storage blocked: the reload below still starts a fresh run in memory */
+  }
+  location.reload();
 }
 
 /**
@@ -133,12 +150,14 @@ export function startLoop(): void {
       recordTrail(t);
     }
     sinceSave += dt;
-    if (sinceSave >= BALANCE.autosaveSeconds) {
+    if (sinceSave >= BALANCE.autosaveSeconds && !wiping) {
       sinceSave = 0;
       saveToStorage(g.s);
     }
   }, BALANCE.tickSeconds * 1000);
-  window.addEventListener('beforeunload', () => saveToStorage(g.s));
+  window.addEventListener('beforeunload', () => {
+    if (!wiping) saveToStorage(g.s);
+  });
 }
 
 // ---- UI-only state (not saved) ----

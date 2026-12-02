@@ -122,6 +122,7 @@ Loaded from Google Fonts in `index.html`.
 | **Global dashboards** | Side menu → Dashboards (`src/ui/dashboards/`). Tab list on the left, `new` badge (gold) on unlocked ones never opened; later phases stay hidden (preview with `?dev`). Inside: stat tiles (eyebrow / mono value / dim line), tables with tabular numbers, gold section titles. |
 | **Charts** | `LineChart.svelte`: 2 px lines, quiet grid, one y-axis only (different units get their own view), direct labels at the line ends plus a legend for 2+ series, crosshair tooltip on hover, night shaded. Series colours are the category tokens `--cat-*`. `Sparkline.svelte` for table rows. |
 | **Chapter scene** | Full-screen card with an image from `assets/images/scene-*.svg`, a short text and one button. Can be switched off in Settings. |
+| **Reset game** | Solid gold button with ⚠ at the bottom of Settings (the one deliberately loud button). Opens a confirm dialog: gold border, `WARNING` eyebrow, says all progress will be lost, points to Export save; gold "Yes, reset everything" + Cancel. Resetting wipes the save and reloads the page; sound/scene preferences stay. |
 
 New components reuse these before inventing a look.
 

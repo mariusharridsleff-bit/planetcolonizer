@@ -27,6 +27,12 @@ export function markDashboardSeen(id: DashboardId): void {
   }
 }
 
+/** Forget which dashboards were opened (Reset game). */
+export function clearDashboardsSeen(): void {
+  dashSeen.ids = [];
+  localStorage.removeItem(KEY);
+}
+
 /** Unlocked dashboards that were never opened. */
 export function newDashboards(s: GameState): DashboardId[] {
   return DASHBOARDS.filter((d) => isDashboardUnlocked(s, d.id) && !dashSeen.ids.includes(d.id)).map((d) => d.id);
