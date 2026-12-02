@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- spoolExtruder: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-b" d="M28 52 h28 l-8 16 h-12z"/>
+  <rect x="34" y="68" width="16" height="16" class="ba-b"/>
+  <path d="M50 76 H90" stroke="#dfe7ef" stroke-width="1.4" class="ba-belt"/>
+  <g class="ba-spin"><circle cx="104" cy="76" r="20" class="ba-b"/><circle cx="104" cy="76" r="16" fill="none" stroke="var(--c)" stroke-opacity=".5" stroke-dasharray="3 2"/><circle cx="104" cy="76" r="12" fill="none" stroke="var(--c)" stroke-opacity=".4" stroke-dasharray="3 2"/><circle cx="104" cy="76" r="5" class="ba-d"/><path d="M104 71v-4" stroke="var(--c)"/></g>
+  <path d="M84 100 L104 96 L124 100" stroke="var(--metal-hi)" stroke-width="2" fill="none"/>
+</svg>

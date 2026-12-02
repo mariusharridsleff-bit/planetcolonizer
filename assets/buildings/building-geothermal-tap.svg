@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- geothermalTap: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M54 118 V90 H92" stroke="#ff6b4a" stroke-width="2.4" fill="none" class="ba-belt"/>
+  <rect x="44" y="80" width="20" height="20" class="ba-b"/>
+  <path class="ba-b" d="M90 100 L97 56 Q106 50 115 56 L122 100z"/>
+  <circle cx="106" cy="50" r="5" fill="#dfe7ef" class="ba-steam" style="animation-delay:0s"/><circle cx="106" cy="50" r="5" fill="#dfe7ef" class="ba-steam" style="animation-delay:-1s"/><circle cx="106" cy="50" r="5" fill="#dfe7ef" class="ba-steam" style="animation-delay:-2s"/>
+  <circle cx="54" cy="76" r="3" fill="#ff8a3a" class="ba-glow"/>
+</svg>

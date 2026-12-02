@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- researchLab: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-b" d="M36 100 V68 h60 V100z"/>
+  <path class="ba-b" d="M36 68 l10 -10 h40 l10 10z"/>
+  <rect x="44" y="76" width="8" height="6" fill="var(--c)" class="ba-blink" style="animation-delay:0s"/><rect x="56" y="76" width="8" height="6" fill="var(--c)" class="ba-blink" style="animation-delay:-0.8s"/><rect x="68" y="76" width="8" height="6" fill="var(--c)" class="ba-blink" style="animation-delay:-1.6s"/><rect x="80" y="76" width="8" height="6" fill="var(--c)" class="ba-blink" style="animation-delay:-2.4000000000000004s"/>
+  <rect x="102" y="58" width="6" height="42" class="ba-m"/>
+  <path d="M105 46 L132 18 L142 30Z" fill="var(--c)" opacity=".18" class="ba-pulse"/>
+  <g class="ba-dish"><path d="M92 46 Q105 62 118 46Z" class="ba-b"/><line x1="105" y1="52" x2="105" y2="40" stroke="var(--c)"/></g>
+</svg>

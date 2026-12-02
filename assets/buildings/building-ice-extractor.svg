@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- iceExtractor: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <g class="ba-bob"><line x1="52" y1="40" x2="52" y2="104" stroke="#9aa4b1" stroke-width="2.5"/><path d="M49 103 l3 7 l3 -7z" fill="#9aa4b1"/></g>
+  <path class="ba-l" d="M40 100 L52 40 L64 100 M44 82 h16 M48 62 h8"/>
+  <path class="ba-l" d="M62 92 H88"/>
+  <rect x="88" y="60" width="34" height="40" rx="4" class="ba-b"/>
+  <rect x="91" y="76" width="28" height="22" rx="2" fill="var(--c)" opacity=".55" class="ba-wave"/>
+  <rect x="124" y="66" width="8" height="12" class="ba-m"/>
+  <circle cx="128" cy="62" r="3" fill="#dfe7ef" class="ba-steam" style="animation-delay:0s"/><circle cx="128" cy="62" r="3" fill="#dfe7ef" class="ba-steam" style="animation-delay:-1.1s"/><circle cx="128" cy="62" r="3" fill="#dfe7ef" class="ba-steam" style="animation-delay:-2.2s"/>
+</svg>

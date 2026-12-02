@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- bauxiteDrill: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-l" d="M46 100 L58 44 M94 100 L82 44 M52 74 h36"/>
+  <rect x="54" y="34" width="32" height="14" class="ba-b"/>
+  <rect x="66" y="48" width="8" height="56" fill="#3a2a30"/>
+  <path d="M66 48 v56 M74 48 v56" stroke="var(--metal-hi)"/>
+  <path d="M66 52 l8 4 M66 60 l8 4 M66 68 l8 4 M66 76 l8 4 M66 84 l8 4 M66 92 l8 4" stroke="#d48a8a" class="ba-belt"/>
+  <path d="M100 100 q14 -18 30 0z" fill="#b0605a"/>
+</svg>

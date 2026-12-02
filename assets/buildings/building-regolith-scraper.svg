@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- regolithScraper: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="70" y="90" width="66" height="10" rx="5" class="ba-d"/>
+  <rect x="70" y="90" width="66" height="10" rx="5" fill="none" stroke="var(--c)" class="ba-belt ba-slow"/>
+  <path class="ba-b" d="M78 90 V70 h30 l10 10 v10z"/>
+  <rect x="98" y="74" width="10" height="7" fill="var(--teal)" opacity=".5"/>
+  <path class="ba-b" d="M82 70 l4 -10 h16 l4 10z"/>
+  <line x1="82" y1="80" x2="48" y2="86" stroke="var(--metal-hi)" stroke-width="4"/>
+  <line x1="46" y1="76" x2="90" y2="62" stroke="var(--metal)" stroke-width="5"/>
+  <line x1="46" y1="76" x2="90" y2="62" stroke="var(--c)" stroke-width="1.6" class="ba-belt"/>
+  <g class="ba-spin"><circle cx="40" cy="86" r="14" class="ba-b"/>
+  <rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(0 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(45 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(90 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(135 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(180 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(225 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(270 40 86)"/><rect x="38" y="70" width="4" height="5" fill="var(--c)" transform="rotate(315 40 86)"/>
+  <path d="M40 72v28M26 86h28M30 76l20 20M50 76l-20 20" stroke="var(--c)" stroke-opacity=".5"/></g>
+  <circle cx="30" cy="96" r="3" fill="#a5481f" class="ba-dust"/><circle cx="34" cy="98" r="2" fill="#a5481f" class="ba-dust" style="animation-delay:-0.9s"/>
+</svg>

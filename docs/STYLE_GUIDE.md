@@ -174,8 +174,18 @@ Real units, never abstract letters for physical amounts.
 - One sphere, procedural texture, thin atmosphere, stars. No heavy models, no post-processing.
 - Changes to the planet are visual feedback for progress (colour, ice, clouds, city lights) and
   are driven by game state, not by timers.
-- Building art (later): flat, glowing line icons in the category colour, consistent stroke width,
-  readable at 16–24 px.
+- **Building art** (Marius, 02.12, proposal https://claude.ai/artifact/XiXgk4VGhQj2GF2c2yeEG3): flat 2D
+  side views, one SVG per building in `assets/buildings/building-<name>.svg`, 160×120 with the ground at
+  y = 100 so they can stand together in a base scene. Dark hull (`--hull`) outlined in the category
+  colour (`--c`, set from `--cat-*`), glass in teal, lights in gold. Moving parts carry `ba-*` classes
+  (`ba-spin`, `ba-belt`, `ba-bob`, `ba-steam`…) that `src/ui/art/buildingArt.css` animates; keep each
+  file under 4 kB and use only classes the stylesheet knows (a test checks both).
+- `BuildingArt.svelte` shows a drawing in one of seven states from the game (`artStateOf`): printing
+  (grows from the ground up to a gold printer line, outline dashed in gold), running, boost (Overdrive,
+  faster and glowing), idle (nothing to do, or a Solar Panel at night: still), off (grey), brownout
+  (flickers, slow) and broken (still, red ⚠). Which drawing a building uses lives in `BUILDING_ART`
+  (`src/data/buildingArt.ts`).
+- Planet icons (later): flat, glowing line icons in the category colour, readable at 16–24 px.
 
 ## 9. Where things live (docs and assets)
 
@@ -188,6 +198,7 @@ docs/
 PROGRESS_REPORT.md    living report, newest first, Norwegian (copy in the project folder)
 assets/               all source art and media, in the repo
   icons/              UI and building icons (SVG, category colour, 24 px grid)
+  buildings/          building art: animated 2D side views (SVG, 160×120)
   images/             concept art, scene images for phase chapters, meteor gallery
   figures/            diagrams and figures for docs (production chains, tech tree…)
   audio/              click sounds, ambience, alerts

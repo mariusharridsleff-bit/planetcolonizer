@@ -1,6 +1,6 @@
 <script lang="ts">
   import { act, g, ui, type BuyAmount } from '../game.svelte';
-  import { BALANCE, BUILDINGS, REGIONS, RESOURCES, SPOOL_EXTRUDER, type BuildingId, type ResourceId } from '../../data';
+  import { BALANCE, BUILDINGS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, type BuildingId, type ResourceId } from '../../data';
   import {
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
@@ -9,6 +9,8 @@
     buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
+  import BuildingArt from '../art/BuildingArt.svelte';
+  import { artStateOf, printProgress, stackArtState } from '../art/artState';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
 
   let s = $derived(g.s);
@@ -74,6 +76,9 @@
     const missing = missingResources(s, cost);
     return { n: missing.length ? 0 : amount, cost, problem: missing.length ? notEnoughText(missing) : null };
   }
+
+  const artState = (b: PlacedBuilding) =>
+    artStateOf(b, base, g.t?.day ?? true, efficiencyOf(b, 1, s.currentBaseId === base.id, upgradeBoost(s, b.type)));
 
   function fail(e: MouseEvent) {
     shake(e.currentTarget as Element);
@@ -180,7 +185,8 @@
     <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)} class:broken={b.broken}
       class:flash={flashing(b.uid, def.category)}>
       <div class="row">
-        <strong>{def.name}</strong>
+        <span class="thumb"><BuildingArt art={BUILDING_ART[b.type]} category={def.category} state={artState(b)} progress={printProgress(b)} label={def.name} /></span>
+        <strong class="grow">{def.name}</strong>
         <span class={`tag cat-${def.category}`}>{def.category}</span>
       </div>
       {#if b.status !== 'active'}
@@ -297,6 +303,8 @@
       {@const busy = group.list.filter((b) => b.status !== 'active').length}
       <div class="stack" class:open class:broken={broken > 0} class:flash={flashing(-1, gdef.category) || group.list.some((b) => flashing(b.uid, ''))}>
         <div class="stack-head">
+          <span class="thumb"><BuildingArt art={BUILDING_ART[group.type]} category={gdef.category} state={stackArtState(group.list.map(artState))}
+            progress={Math.min(...group.list.map(printProgress))} label={gdef.name} /></span>
           <button class="name" aria-expanded={open} onclick={() => toggle(group.type, n)}>
             <span class="chev">{open ? '▾' : '▸'}</span><strong>{gdef.name}{n > 1 ? ` ×${n}` : ''}</strong>
           </button>
@@ -367,6 +375,10 @@
   .card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--card); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
   .card.off { opacity: 0.55; }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card > .row { align-items: center; }
+  .grow { flex: 1 1 auto; }
+  /* Building art (step 2 of the visuals plan): a small live drawing; the big ones come with the base scene. */
+  .thumb { flex: 0 0 auto; width: 56px; border-radius: 3px; overflow: hidden; background: linear-gradient(#0b1320, #2e1813 83%, #4a1d0f 83%); }
   .tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; padding: 1px 5px; border-radius: 2px; border: 1px solid currentColor; }
   .io { color: var(--text-dim); }
   .status { color: var(--gold); }

@@ -11,3 +11,4 @@ export * from './achievements';
 export * from './addons';
 export * from './scenes';
 export * from './dashboards';
+export * from './buildingArt';

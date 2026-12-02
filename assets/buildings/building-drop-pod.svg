@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- dropPod: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="56" y="97" width="48" height="3" class="ba-d"/>
+  <g class="ba-descend"><path class="ba-b" d="M68 88 L72 58 Q80 50 88 58 L92 88Z"/>
+  <circle cx="80" cy="66" r="3" fill="var(--gold)"/>
+  <path d="M70 88 l4 10 l6 -6 l6 6 l4 -10z" fill="#ffb35c" class="ba-flicker"/></g>
+</svg>

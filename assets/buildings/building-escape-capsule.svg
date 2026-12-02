@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- escapeCapsule: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-l" d="M62 92 L54 100 M98 92 L106 100" stroke="var(--metal-hi)"/>
+  <path class="ba-b" d="M58 94 L63 52 Q80 38 97 52 L102 94Z"/>
+  <path class="ba-d" d="M56 94 h48 v-5 h-48z"/>
+  <rect x="102" y="66" width="24" height="8" class="ba-m"/><path d="M108 66v8M114 66v8M120 66v8" stroke="#0e2236"/>
+  <circle cx="80" cy="60" r="6" fill="var(--gold)" class="ba-pulse"/>
+  <rect x="69" y="72" width="22" height="16" class="ba-d"/>
+  <rect x="70" y="74" width="20" height="1.6" fill="var(--teal)" class="ba-scan"/>
+  <line x1="80" y1="41" x2="80" y2="28" stroke="var(--metal-hi)"/><circle cx="80" cy="27" r="2" fill="var(--red)" class="ba-blink"/>
+</svg>

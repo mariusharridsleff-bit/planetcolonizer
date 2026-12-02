@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- o2Generator: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="40" y="94" width="96" height="6" class="ba-d"/>
+  <rect x="48" y="44" width="22" height="50" rx="11" class="ba-gl"/>
+  <rect x="82" y="36" width="26" height="58" rx="13" class="ba-gl"/>
+  <circle cx="56" cy="86" r="1.8" fill="var(--teal)" class="ba-bubble" style="animation-delay:-0.2s"/><circle cx="62" cy="86" r="1.8" fill="var(--teal)" class="ba-bubble" style="animation-delay:-1.1s"/><circle cx="59" cy="86" r="1.8" fill="var(--teal)" class="ba-bubble" style="animation-delay:-1.7s"/><circle cx="90" cy="86" r="2.2" fill="var(--teal)" class="ba-bubble" style="animation-delay:-0.5s"/><circle cx="97" cy="86" r="2.2" fill="var(--teal)" class="ba-bubble" style="animation-delay:-1.4s"/><circle cx="101" cy="86" r="2.2" fill="var(--teal)" class="ba-bubble" style="animation-delay:-0.9s"/><circle cx="93" cy="86" r="2.2" fill="var(--teal)" class="ba-bubble" style="animation-delay:-2s"/>
+  <path class="ba-l" d="M70 82 H82 M108 82 H114"/>
+  <rect x="114" y="72" width="22" height="22" class="ba-b"/>
+  <text x="125" y="87" text-anchor="middle" font-size="8" fill="var(--teal)" font-family="Inter">O₂</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- hydroBox: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="36" y="78" width="88" height="22" class="ba-b"/>
+  <path class="ba-gl" d="M36 78 L44 62 H116 L124 78Z"/>
+  <rect x="44" y="64" width="72" height="1.8" fill="#e9f7a0" class="ba-pulse"/>
+  <path class="ba-sway" style="animation-delay:0s" d="M48 78 q-5 -6 0 -12 q5 6 0 12 M48 78 q-7 -2 -8 -7 M48 78 q7 -2 8 -7" fill="var(--c)" stroke="var(--c)" stroke-width=".8"/><path class="ba-sway" style="animation-delay:-0.4s" d="M60 78 q-5 -6 0 -12 q5 6 0 12 M60 78 q-7 -2 -8 -7 M60 78 q7 -2 8 -7" fill="var(--c)" stroke="var(--c)" stroke-width=".8"/><path class="ba-sway" style="animation-delay:-0.8s" d="M72 78 q-5 -6 0 -12 q5 6 0 12 M72 78 q-7 -2 -8 -7 M72 78 q7 -2 8 -7" fill="var(--c)" stroke="var(--c)" stroke-width=".8"/><path class="ba-sway" style="animation-delay:-1.2000000000000002s" d="M84 78 q-5 -6 0 -12 q5 6 0 12 M84 78 q-7 -2 -8 -7 M84 78 q7 -2 8 -7" fill="var(--c)" stroke="var(--c)" stroke-width=".8"/><path class="ba-sway" style="animation-delay:-1.6s" d="M96 78 q-5 -6 0 -12 q5 6 0 12 M96 78 q-7 -2 -8 -7 M96 78 q7 -2 8 -7" fill="var(--c)" stroke="var(--c)" stroke-width=".8"/><path class="ba-sway" style="animation-delay:-2s" d="M108 78 q-5 -6 0 -12 q5 6 0 12 M108 78 q-7 -2 -8 -7 M108 78 q7 -2 8 -7" fill="var(--c)" stroke="var(--c)" stroke-width=".8"/>
+  <path d="M40 92h80" stroke="var(--c)" stroke-opacity=".4" class="ba-belt ba-slow"/>
+</svg>

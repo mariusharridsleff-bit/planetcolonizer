@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- storageDepot: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M32 100 V36 M128 100 V36 M28 36 H132" stroke="var(--metal-hi)" stroke-width="3" fill="none"/>
+  <rect x="46" y="84" width="16" height="16" class="ba-b"/><path d="M46 84l16 16M62 84l-16 16" stroke="var(--c)" stroke-opacity=".35"/><rect x="62" y="84" width="16" height="16" class="ba-b"/><path d="M62 84l16 16M78 84l-16 16" stroke="var(--c)" stroke-opacity=".35"/><rect x="78" y="84" width="16" height="16" class="ba-b"/><path d="M78 84l16 16M94 84l-16 16" stroke="var(--c)" stroke-opacity=".35"/><rect x="54" y="68" width="16" height="16" class="ba-b"/><path d="M54 68l16 16M70 68l-16 16" stroke="var(--c)" stroke-opacity=".35"/><rect x="70" y="68" width="16" height="16" class="ba-b"/><path d="M70 68l16 16M86 68l-16 16" stroke="var(--c)" stroke-opacity=".35"/><rect x="96" y="84" width="16" height="16" class="ba-b"/><path d="M96 84l16 16M112 84l-16 16" stroke="var(--c)" stroke-opacity=".35"/>
+  <g class="ba-crane"><rect x="48" y="33" width="14" height="6" class="ba-m"/><g class="ba-bob"><line x1="55" y1="39" x2="55" y2="52" stroke="#9aa4b1"/><rect x="49" y="52" width="12" height="10" class="ba-b"/></g></g>
+</svg>

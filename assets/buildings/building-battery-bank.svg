@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- batteryBank: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="46" y="56" width="68" height="44" rx="2" class="ba-b"/>
+  <rect x="52" y="62" width="12" height="32" class="ba-d"/><rect x="53.5" y="63.5" width="9" height="29" fill="var(--c)" opacity=".75" class="ba-charge" style="animation-delay:0s"/><rect x="68" y="62" width="12" height="32" class="ba-d"/><rect x="69.5" y="63.5" width="9" height="29" fill="var(--c)" opacity=".75" class="ba-charge" style="animation-delay:-0.7s"/><rect x="84" y="62" width="12" height="32" class="ba-d"/><rect x="85.5" y="63.5" width="9" height="29" fill="var(--c)" opacity=".75" class="ba-charge" style="animation-delay:-1.4s"/><rect x="100" y="62" width="12" height="32" class="ba-d"/><rect x="101.5" y="63.5" width="9" height="29" fill="var(--c)" opacity=".75" class="ba-charge" style="animation-delay:-2.0999999999999996s"/>
+  <rect x="56" y="51" width="8" height="5" class="ba-m"/><rect x="96" y="51" width="8" height="5" class="ba-m"/>
+</svg>

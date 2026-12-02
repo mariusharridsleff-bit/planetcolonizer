@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- domeFrame: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <ellipse cx="80" cy="99" rx="58" ry="3.5" class="ba-b" style="--c:#9aa4b1"/><path d="M22 99 A58 52 0 0 1 138 99" fill="none" stroke="#dfe7ef" stroke-width="1.4"/>
+  <path d="M80 47 V99 M45 57 Q55 78 50 99 M115 57 Q105 78 110 99 M28 80 Q80 66 132 80 M38 62 Q80 52 122 62" fill="none" stroke="#dfe7ef" stroke-opacity=".5"/>
+</svg>

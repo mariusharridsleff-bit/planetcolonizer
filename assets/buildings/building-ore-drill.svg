@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- oreDrill: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-l" d="M50 100 L70 38 L90 100 M56 82 h28 M62 62 h16"/>
+  <rect x="62" y="40" width="16" height="20" class="ba-b"/>
+  <g class="ba-hammer"><rect x="67" y="60" width="6" height="32" fill="#9aa4b1"/><path d="M66 92 l4 8 l4 -8z" fill="#9aa4b1"/></g>
+  <path d="M98 100 q14 -18 30 0z" fill="#7a3a22"/>
+  <path d="M104 92l4 -3 3 3zM116 90l3 -2 2 3z" fill="#7a3a22" stroke="#000" stroke-opacity=".3"/>
+  <path d="M64 99 l-6 -4 M76 99 l6 -4 M70 98 v-6" stroke="var(--gold)" class="ba-flicker"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- printBay: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="22" y="28" width="7" height="72" class="ba-m"/><rect x="131" y="28" width="7" height="72" class="ba-m"/>
+  <rect x="18" y="98" width="124" height="3" class="ba-d"/>
+  <g class="ba-grow"><path class="ba-b" d="M44 100 V70 Q80 50 116 70 V100z" style="--c:#dfe7ef"/>
+  <path d="M44 74h72" stroke="#dfe7ef" stroke-opacity=".18"/><path d="M44 78h72" stroke="#dfe7ef" stroke-opacity=".18"/><path d="M44 82h72" stroke="#dfe7ef" stroke-opacity=".18"/><path d="M44 86h72" stroke="#dfe7ef" stroke-opacity=".18"/><path d="M44 90h72" stroke="#dfe7ef" stroke-opacity=".18"/><path d="M44 94h72" stroke="#dfe7ef" stroke-opacity=".18"/><path d="M44 98h72" stroke="#dfe7ef" stroke-opacity=".18"/></g>
+  <g class="ba-gantry"><rect x="22" y="44" width="116" height="5" class="ba-m"/>
+  <g class="ba-slide"><rect x="48" y="40" width="12" height="11" class="ba-b"/><path d="M52 51 l2 4 l2 -4z" fill="var(--gold)"/><circle cx="54" cy="57" r="2" fill="#ffd27a" class="ba-pulse"/></g></g>
+</svg>

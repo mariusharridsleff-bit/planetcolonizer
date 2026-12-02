@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- smelter: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="76" y="32" width="10" height="28" class="ba-m"/>
+  <circle cx="81" cy="30" r="3.5" fill="#6c7c8d" class="ba-steam" style="animation-delay:0s"/><circle cx="81" cy="30" r="3.5" fill="#6c7c8d" class="ba-steam" style="animation-delay:-1.1s"/><circle cx="81" cy="30" r="3.5" fill="#6c7c8d" class="ba-steam" style="animation-delay:-2.2s"/>
+  <path class="ba-b" d="M40 100 V58 h52 V100z"/>
+  <rect x="48" y="74" width="22" height="14" fill="#ff8a3a" class="ba-glow"/>
+  <path d="M70 80 q14 0 16 12" stroke="#ffb35c" stroke-width="2.5" fill="none" class="ba-belt"/>
+  <line x1="86" y1="96" x2="138" y2="96" stroke="var(--metal-hi)" stroke-width="3"/>
+  <rect x="88" y="90" width="9" height="5" fill="#d9dde3" class="ba-movex" style="animation-delay:0s"/><rect x="88" y="90" width="9" height="5" fill="#d9dde3" class="ba-movex" style="animation-delay:-1s"/><rect x="88" y="90" width="9" height="5" fill="#d9dde3" class="ba-movex" style="animation-delay:-2s"/>
+</svg>

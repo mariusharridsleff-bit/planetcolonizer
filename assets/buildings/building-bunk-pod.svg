@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- bunkPod: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="44" y="74" width="40" height="26" rx="10" class="ba-b"/>
+  <rect x="80" y="78" width="40" height="22" rx="10" class="ba-b"/>
+  <rect x="58" y="52" width="42" height="24" rx="10" class="ba-b"/>
+  <path d="M64 100 v-6 M100 100 v-4" stroke="var(--metal-hi)"/>
+  <rect x="52" y="84" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:0s"/><rect x="60" y="84" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-1.3s"/><rect x="70" y="84" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-2.1s"/><rect x="90" y="86" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-0.6s"/><rect x="100" y="86" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-1.8s"/><rect x="108" y="86" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-2.6s"/><rect x="66" y="60" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-0.9s"/><rect x="76" y="60" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-2.4s"/><rect x="86" y="60" width="5" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-0.3s"/>
+</svg>
