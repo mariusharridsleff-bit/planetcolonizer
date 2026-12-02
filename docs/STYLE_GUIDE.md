@@ -84,19 +84,24 @@ Loaded from Google Fonts in `index.html`.
 ## 4. Layout
 
 ```
-┌───────────────────────── Top bar: life support │ materials │ power, colonists │ day/night, run time ┐
-│ Side │                                                                   │ Next goal         │
-│ menu │                      3D planet (always visible)                   │ Manual work       │
-│      │                 base dashboard floats over it (glass)             │ (click actions)   │
-├──────┴───────────────────────────────────────────────────────────────────┴───────────────────┤
-│ Station log                                                                                    │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────── Top bar: life support │ materials │ power, colonists │ day/night, run time ────────────────┐
+│ Side │                          ┆                                   │ Next goal                        │
+│ menu │   3D planet              ┆  Detail view (Planet / Region /   │ Manual work                      │
+│      │   (always visible,       ┆  Base tabs): scene on top later,  │ Space stations, upgrades         │
+│      │   nothing on top of it)  ┆  base header + stack rows below   │ ┌ Station log (small card) ┐     │
+│      │                          ┆                                   │ └──────────────────────────┘     │
+└──────┴──────────────────────────┴───────────────────────────────────┴──────────────────────────────────┘
 ```
 
+- Planet left, detail view right (Marius, 02.12). Default split 45/55, drag the line between them
+  (25–75 %), double-click it to make the detail view big; the split is remembered in the browser
+  (`LAYOUT` in `src/ui/prefs.ts`). × in the tab bar hides the detail view, the Base menu button brings it back.
+- The station log is a small card at the bottom of the right column: messages that need an answer
+  come first (gold border and countdown), then the 3 newest; `Log (N more) ⌄` opens the rest.
 - Spacing steps: 4, 6, 8, 12, 14, 16 px. Panel padding 14 px.
 - Radius: 2 px tags, 3–4 px buttons and cards, 6 px floating panels. Nothing rounder.
 - Borders: 1 px `--line`. Glow comes from colour on hover/active, not from heavy shadows.
-- Global dashboards (Research, Regions, History, Settings) open from the side menu as modals.
+- Global dashboards (Research, Regions, History, Settings) open from the side menu over the planet and the detail view.
 - Context follows zoom: orbit → terraforming, region → extraction, base → base dashboard.
 
 ## 5. Components
@@ -106,7 +111,7 @@ Loaded from Google Fonts in `index.html`.
 | **Button** | `--btn` fill, 1 px `--line` border, hover → teal border, active → 1 px down, disabled → 45 % opacity. Cost on a second line in gold, hint in `--muted` 11 px. |
 | **Click action** | Full-width button with a 2 px teal progress bar along the bottom. Shows what you get (`+1 kg Regolith`). |
 | **Resource readout** | Label (eyebrow) / value / rate stacked. Rate is teal, red when negative, `±0/s` when idle. Value turns red under 10 % of cap for life support. |
-| **Stack** | Two or more buildings of the same type on a base stack into one bordered group: header `Name ×N`, tag, teal `Total: …` (summed output of running ones, `x of N running`) and an `All on / All off` switch; the individual cards sit inside, each with its own switch. |
+| **Stack** | Two or more buildings of the same type on a base stack into one compact row: `▸ Name ×N`, tag, teal `Total: …` (summed output of running ones, `x of N running`), red `⚠ N broken`, gold `N printing` and an `All on / All off` switch. Click the name to open the individual cards, each with its own switch. Stacks start closed; an alert that points at one opens it. A single building is just its card. |
 | **Turn on all** | Teal button at the far right of the base header; switches every building on the base on. |
 | **Card** | `--card` fill, 1 px border, 4 px radius, 8×10 px padding, 12 px text. Turned-off building → 55 % opacity. |
 | **Tag** | 9 px uppercase, outlined in `currentColor`, transparent fill, category colour. |
@@ -116,7 +121,7 @@ Loaded from Google Fonts in `index.html`.
 | **Warning** | `⚠` + short text in red; clicking it navigates to the cause. |
 | **Alert chip** | Strip at the top of the planet area (`AlertBar.svelte`). Red = danger (pulses), gold = needs an answer, dim = info. Clicking travels to the base and flashes the building (gold glow). |
 | **Not enough** | Red 11 px line under the cost: `Not enough Regolith and Spools`. Buttons stay clickable; a failed press shakes and plays a low buzz. |
-| **Dashboard tabs** | PLANET / REGION / BASE tabs above the floating dashboard, follow the zoom unless **Pin** is on. |
+| **Dashboard tabs** | PLANET / REGION / BASE tabs at the top of the detail view, follow the zoom unless **Pin** is on. |
 | **Click feedback** | `+2 kg Regolith` floats up from the pointer in teal, button pulses teal. Sounds are synthesized in `src/ui/feedback.ts` and can be turned off in Settings. |
 | **Planet markers** | Small label with base name and key numbers (workers/beds, power surplus, main product, broken); accidents pulse red and a click flies there. |
 | **Global dashboards** | Side menu → Dashboards (`src/ui/dashboards/`). Tab list on the left, `new` badge (gold) on unlocked ones never opened; later phases stay hidden (preview with `?dev`). Inside: stat tiles (eyebrow / mono value / dim line), tables with tabular numbers, gold section titles. |

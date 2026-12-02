@@ -23,3 +23,25 @@ export function setScenes(on: boolean): void {
     /* private mode: keep it for this session only */
   }
 }
+
+/** Planet / detail view split (Marius, 02.12): share of the width that goes to the planet. */
+export const LAYOUT = { defaultSplit: 0.45, minSplit: 0.25, maxSplit: 0.75, bigDetailSplit: 0.28 } as const;
+const SPLIT_KEY = 'planetcolonizer.split';
+
+export function getSplit(): number {
+  try {
+    const v = Number(localStorage.getItem(SPLIT_KEY));
+    if (v >= LAYOUT.minSplit && v <= LAYOUT.maxSplit) return v;
+  } catch {
+    /* no storage */
+  }
+  return LAYOUT.defaultSplit;
+}
+
+export function setSplit(v: number): void {
+  try {
+    localStorage.setItem(SPLIT_KEY, String(v));
+  } catch {
+    /* private mode: keep it for this session only */
+  }
+}

@@ -24,10 +24,21 @@
   const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', housing: 'The dome is full', region: 'Wrong region' } as const;
   const AMOUNTS: BuyAmount[] = [...BALANCE.buyAmounts, 'max'];
 
-  // Alerts flash the buildings they point at.
+  /**
+   * Compact stacks (Marius, 02.12): every type is one row with its total; click it to open the cards.
+   * Stacks start closed; a single building is just its card. The choice is kept while the page is open.
+   */
+  let toggled = $state<Partial<Record<BuildingId, boolean>>>({});
+  const isOpen = (type: BuildingId, n: number) => toggled[type] ?? n === 1;
+  const toggle = (type: BuildingId, n: number) => (toggled[type] = !isOpen(type, n));
+
+  // Alerts flash the buildings they point at, and open their stack.
   $effect(() => {
     const h = $ui.highlight;
     if (!h) return;
+    for (const b of base.buildings) {
+      if (b.uid === h.uid || BUILDINGS[b.type].category === h.category) toggled[b.type] = true;
+    }
     now = performance.now();
     const t = setInterval(() => (now = performance.now()), 250);
     setTimeout(() => cardsEl?.querySelector('.flash')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
@@ -278,23 +289,33 @@
       {#if group.list.length === 1}
         {@render card(group.list[0]!)}
       {:else}
-        {@const gdef = BUILDINGS[group.type]}
-        {@const anyOn = group.list.some((b) => b.enabled)}
-        <div class="stack" class:flash={flashing(-1, gdef.category)}>
-          <div class="stack-head">
-            <strong>{gdef.name} ×{group.list.length}</strong>
-            <span class={`tag cat-${gdef.category}`}>{gdef.category}</span>
-            <span class="total">{groupTotal(group.list)}</span>
-            {#if gdef.powerKw < 0}
-              <button class="all" class:on={anyOn} onclick={() => act((st) => setGroupEnabled(st, base.id, group.type, !anyOn))}>
-                {anyOn ? 'All off' : 'All on'}
-              </button>
-            {/if}
-          </div>
+      {@const gdef = BUILDINGS[group.type]}
+      {@const n = group.list.length}
+      {@const anyOn = group.list.some((b) => b.enabled)}
+      {@const open = isOpen(group.type, n)}
+      {@const broken = group.list.filter((b) => b.broken).length}
+      {@const busy = group.list.filter((b) => b.status !== 'active').length}
+      <div class="stack" class:open class:broken={broken > 0} class:flash={flashing(-1, gdef.category) || group.list.some((b) => flashing(b.uid, ''))}>
+        <div class="stack-head">
+          <button class="name" aria-expanded={open} onclick={() => toggle(group.type, n)}>
+            <span class="chev">{open ? '▾' : '▸'}</span><strong>{gdef.name}{n > 1 ? ` ×${n}` : ''}</strong>
+          </button>
+          <span class={`tag cat-${gdef.category}`}>{gdef.category}</span>
+          <span class="total">{groupTotal(group.list)}</span>
+          {#if broken}<span class="warn">⚠ {broken} broken</span>{/if}
+          {#if busy}<span class="status">{busy} printing</span>{/if}
+          {#if gdef.powerKw < 0}
+            <button class="all" class:on={anyOn} onclick={() => act((st) => setGroupEnabled(st, base.id, group.type, !anyOn))}>
+              {anyOn ? 'All off' : 'All on'}
+            </button>
+          {/if}
+        </div>
+        {#if open}
           <div class="stack-cards">
             {#each group.list as b (b.uid)}{@render card(b)}{/each}
           </div>
-        </div>
+        {/if}
+      </div>
       {/if}
     {/each}
 
@@ -327,7 +348,7 @@
 </section>
 
 <style>
-  .dash { padding: 14px 16px; overflow-y: auto; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(6px); }
+  .dash { flex: 1 1 auto; min-height: 0; padding: 14px 16px; overflow-y: auto; }
   header { display: flex; align-items: flex-start; gap: 16px; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; }
   .sub { font-size: 12px; color: var(--muted); }
@@ -342,7 +363,7 @@
   .housing .status { color: var(--gold); font-size: 11px; }
   .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
   .cmd { color: var(--gold); }
-  .buildings { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .buildings { display: flex; flex-direction: column; gap: 6px; }
   .card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--card); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
   .card.off { opacity: 0.55; }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -365,10 +386,16 @@
   .repair { border-color: var(--red); color: var(--red); }
   .turn-on { margin-left: auto; align-self: center; border-color: var(--teal); color: var(--teal); background: rgba(62, 230, 214, 0.08); font-weight: 600; }
   .turn-on:hover { background: rgba(62, 230, 214, 0.16); }
-  .stack { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: rgba(14, 22, 33, 0.5); }
+  .stack { border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--card); }
+  .stack.open { background: rgba(14, 22, 33, 0.5); }
+  .stack.broken { border-color: var(--red); }
   .stack.flash { animation: flash 1s ease-in-out 4; }
-  .stack-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 2px 4px 6px; font-size: 12px; }
-  .stack-head .total { color: var(--teal); font-variant-numeric: tabular-nums; }
+  .stack-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 0; font-size: 12px; }
+  .stack.open .stack-head { padding-bottom: 6px; }
+  .stack-head .name { display: inline-flex; gap: 6px; align-items: baseline; border: 0; background: none; padding: 2px 0; }
+  .stack-head .name:hover strong { color: var(--teal); }
+  .chev { color: var(--muted); width: 8px; }
+  .stack-head .total { color: var(--teal); font-variant-numeric: tabular-nums; font-size: 11px; }
   .stack-head .all { margin-left: auto; }
   .stack-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
   button.on { border-color: var(--teal); color: var(--teal); }
@@ -377,7 +404,7 @@
   .buyrow .eyebrow { margin-right: 4px; }
   .buyrow .active { border-color: var(--teal); color: var(--teal); }
   .buyrow .hint { margin-left: 8px; font-size: 11px; color: var(--muted); }
-  .add { border-style: dashed; color: var(--teal); align-items: center; justify-content: center; min-height: 60px; font-size: 13px; }
+  .add { align-self: stretch; border-style: dashed; color: var(--teal); align-items: center; justify-content: center; min-height: 60px; font-size: 13px; }
   .buildmenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 10px; }
   .option { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; }
   .option small { color: var(--muted); font-size: 11px; }

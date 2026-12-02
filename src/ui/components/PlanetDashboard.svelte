@@ -44,7 +44,7 @@
 </section>
 
 <style>
-  .dash { padding: 14px 16px; overflow-y: auto; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(6px); }
+  .dash { flex: 1 1 auto; min-height: 0; padding: 14px 16px; overflow-y: auto; }
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
   h2 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; }
   .sub { font-size: 12px; color: var(--muted); }

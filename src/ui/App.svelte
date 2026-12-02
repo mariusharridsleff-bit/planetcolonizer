@@ -13,37 +13,84 @@
   import SettingsPanel from './panels/SettingsPanel.svelte';
   import DashboardsPanel from './dashboards/DashboardsPanel.svelte';
   import { ui } from './game.svelte';
+  import { LAYOUT, getSplit, setSplit } from './prefs';
+
+  /**
+   * Layout (Marius, 02.12): the planet on the left, the detail view (planet, region or base dashboard)
+   * on the right, split by a line you can drag. The station log is a small card in the right column.
+   */
+  let split = $state(getSplit());
+  let stage: HTMLDivElement;
+  let dragging = $state(false);
+
+  function onDown(e: PointerEvent) {
+    dragging = true;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function onMove(e: PointerEvent) {
+    if (!dragging) return;
+    const r = stage.getBoundingClientRect();
+    split = Math.min(LAYOUT.maxSplit, Math.max(LAYOUT.minSplit, (e.clientX - r.left) / r.width));
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    setSplit(split);
+  }
+  /** Double-click: make the detail view big, or go back to the normal split. */
+  function onDouble() {
+    split = split > LAYOUT.bigDetailSplit + 0.02 ? LAYOUT.bigDetailSplit : LAYOUT.defaultSplit;
+    setSplit(split);
+  }
 </script>
 
 <div class="shell">
   <TopBar />
   <div class="main">
     <SideMenu />
-    <div class="center">
-      <PlanetPanel />
-      <AlertBar />
-      <div class="overlay" class:tall={$ui.panel === 'dashboards'}>
-        {#if $ui.panel === 'research'}<ResearchPanel />
-        {:else if $ui.panel === 'regions'}<RegionsPanel />
-        {:else if $ui.panel === 'history'}<HistoryPanel />
-        {:else if $ui.panel === 'settings'}<SettingsPanel />
-        {:else if $ui.panel === 'dashboards'}<DashboardsPanel />
-        {:else if $ui.baseOpen}<DashboardFrame />
-        {/if}
+    <div class="stage" class:dragging bind:this={stage}
+      style={$ui.baseOpen ? `grid-template-columns: ${split}fr 6px ${1 - split}fr` : 'grid-template-columns: 1fr'}>
+      <div class="planet-area">
+        <PlanetPanel />
+        <AlertBar />
       </div>
+      {#if $ui.baseOpen}
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the planet and the detail view"
+          aria-valuenow={Math.round(split * 100)} title="Drag to resize. Double-click to make the detail view big."
+          onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} ondblclick={onDouble}></div>
+        <div class="detail"><DashboardFrame /></div>
+      {/if}
+      {#if $ui.panel !== 'none'}
+        <div class="overlay" class:tall={$ui.panel === 'dashboards'}>
+          {#if $ui.panel === 'research'}<ResearchPanel />
+          {:else if $ui.panel === 'regions'}<RegionsPanel />
+          {:else if $ui.panel === 'history'}<HistoryPanel />
+          {:else if $ui.panel === 'settings'}<SettingsPanel />
+          {:else if $ui.panel === 'dashboards'}<DashboardsPanel />
+          {/if}
+        </div>
+      {/if}
     </div>
-    <ActionPanel />
+    <div class="right">
+      <ActionPanel />
+      <LogPanel />
+    </div>
   </div>
-  <LogPanel />
 </div>
 <SceneCard />
 
 <style>
-  .shell { display: grid; grid-template-rows: auto 1fr 170px; height: 100vh; min-width: 1100px; }
+  .shell { display: grid; grid-template-rows: auto 1fr; height: 100vh; min-width: 1100px; }
   .main { display: grid; grid-template-columns: auto 1fr 300px; min-height: 0; }
-  .center { position: relative; min-height: 0; }
-  .overlay { position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 58%; display: flex; flex-direction: column; z-index: 3; pointer-events: none; }
-  .overlay.tall { top: 48px; max-height: none; }
-  .overlay > :global(*) { pointer-events: auto; }
-  .main > :global(aside) { border-left: 1px solid var(--line); background: var(--panel); }
+  .stage { position: relative; display: grid; min-height: 0; min-width: 0; }
+  .stage.dragging { cursor: col-resize; user-select: none; }
+  .planet-area { position: relative; min-height: 0; min-width: 0; }
+  .splitter { cursor: col-resize; background: var(--line); border-left: 2px solid var(--bg); border-right: 2px solid var(--bg); }
+  .splitter:hover, .stage.dragging .splitter { background: var(--teal); outline: none; }
+  .detail { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
+  .overlay { position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 70%; display: flex; flex-direction: column; z-index: 5; }
+  .overlay.tall { top: 12px; max-height: none; }
+  .right { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
+  .right > :global(aside) { flex: 1 1 auto; min-height: 0; }
 </style>

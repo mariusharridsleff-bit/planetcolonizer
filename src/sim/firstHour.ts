@@ -56,6 +56,8 @@ export interface SimOptions {
   attentive?: boolean;
   /** Label for reports. */
   name?: string;
+  /** Gets the final state (used to make saves for screenshots). */
+  onFinish?: (state: GameState) => void;
   /**
    * An idle player: does nothing between check-ins, then makes a handful of decisions
    * (and clicks) every this many seconds.
@@ -413,6 +415,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
     }
   }
 
+  opts.onFinish?.(state);
   return {
     name: opts.name ?? `${cps} clicks/s`,
     milestones,

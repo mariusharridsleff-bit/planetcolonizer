@@ -4,7 +4,7 @@
   import PlanetDashboard from './PlanetDashboard.svelte';
   import RegionDashboard from './RegionDashboard.svelte';
 
-  /** The floating dashboard. It follows the zoom (orbit → planet, region → region, base → base) unless pinned. */
+  /** The detail view right of the planet. It follows the zoom (orbit → planet, region → region, base → base) unless pinned. */
   const TABS: { id: Dash; label: string }[] = [
     { id: 'planet', label: 'Planet' },
     { id: 'region', label: 'Region' },
@@ -19,7 +19,7 @@
     {/each}
     <button class="pin" class:active={$ui.pinned} title={$ui.pinned ? 'Pinned: stays while you fly around' : 'Follows the zoom level. Click to pin'}
       onclick={() => ui.update((u) => ({ ...u, pinned: !u.pinned }))}>{$ui.pinned ? '📌 Pinned' : 'Pin'}</button>
-    <button class="close" aria-label="Close" onclick={() => ui.update((u) => ({ ...u, baseOpen: false }))}>×</button>
+    <button class="close" aria-label="Hide the detail view" title="Hide the detail view (the Base button in the menu brings it back)" onclick={() => ui.update((u) => ({ ...u, baseOpen: false }))}>×</button>
   </div>
   {#if $ui.dash === 'planet'}<PlanetDashboard />
   {:else if $ui.dash === 'region'}<RegionDashboard />
@@ -27,12 +27,11 @@
 </div>
 
 <style>
-  .frame { display: flex; flex-direction: column; min-height: 0; }
-  .frame > :global(section) { min-height: 0; }
-  .bar { display: flex; gap: 2px; align-self: flex-start; }
-  button { background: var(--panel-glass); color: var(--muted); border: 1px solid var(--line); border-bottom: none; border-radius: 4px 4px 0 0; padding: 4px 10px; font: inherit; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+  .frame { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .bar { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+  button { background: none; color: var(--muted); border: 0; border-right: 1px solid var(--line); padding: 8px 14px; font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
   button:hover { color: var(--text); }
-  button.active { color: var(--teal); border-color: var(--teal); }
-  .pin { margin-left: 8px; }
-  .close { font-size: 14px; line-height: 1; }
+  button.active { color: var(--teal); box-shadow: inset 0 -2px 0 var(--teal); }
+  .pin { margin-left: auto; border-left: 1px solid var(--line); }
+  .close { font-size: 15px; line-height: 1; border-right: 0; }
 </style>
