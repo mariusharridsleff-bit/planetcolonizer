@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
   <!-- domeFoundation: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
-  <ellipse cx="80" cy="99" rx="58" ry="3.5" class="ba-b" style="--c:#9aa4b1"/>
+  <path d="M22 100 V94 H138 V100Z" class="ba-b" style="--c:#9aa4b1"/>
+  <path d="M30 94 V90 M55 94 V88 M80 94 V87 M105 94 V88 M130 94 V90" stroke="#9aa4b1" stroke-width="2"/>
+  <path d="M26 97 H134" stroke="var(--gold)" stroke-opacity=".5" stroke-dasharray="3 5" class="ba-belt ba-slow"/>
+  <circle cx="30" cy="89" r="1.6" fill="var(--gold)" class="ba-blink"/>
+  <circle cx="80" cy="86" r="1.6" fill="var(--gold)" class="ba-blink" style="animation-delay:-1s"/>
+  <circle cx="130" cy="89" r="1.6" fill="var(--gold)" class="ba-blink" style="animation-delay:-2s"/>
+  <path d="M22 99 A58 52 0 0 1 138 99" fill="none" stroke="#dfe7ef" stroke-opacity=".18" stroke-dasharray="2 4"/>
 </svg>

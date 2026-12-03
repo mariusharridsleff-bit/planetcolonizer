@@ -41,3 +41,70 @@ export const EXTRA_ART = {
   dropPod: 'drop-pod',
   conveyor: 'conveyor',
 } as const;
+
+/**
+ * The base scene (Marius, 02.12): a side view with the dome in the middle and buildings around it.
+ * Power and batteries stand behind on the left, homes, labs and storage behind on the right, the
+ * Regolith and metal chains in front on the left (so their conveyors meet), life support in front on
+ * the right. `order` counts outward from the dome. `scale` makes a building bigger or smaller than its row.
+ */
+export type SceneSlot = 'center' | 'backLeft' | 'backRight' | 'frontLeft' | 'frontRight';
+
+export const BUILDING_SCENE: Record<BuildingId, { slot: SceneSlot; order: number; scale?: number }> = {
+  domeFoundation: { slot: 'center', order: 0 },
+  domeFrame: { slot: 'center', order: 0 },
+  domeGlazing: { slot: 'center', order: 0 },
+  pressureDome: { slot: 'center', order: 0 },
+  escapeCapsule: { slot: 'frontRight', order: 0, scale: 0.95 },
+  o2Generator: { slot: 'frontRight', order: 1 },
+  iceExtractor: { slot: 'frontRight', order: 2 },
+  hydroBox: { slot: 'frontRight', order: 3 },
+  greenhouse: { slot: 'frontRight', order: 3, scale: 1.1 },
+  glassKiln: { slot: 'frontLeft', order: 1 },
+  sifter: { slot: 'frontLeft', order: 2 },
+  regolithScraper: { slot: 'frontLeft', order: 3 },
+  workshop: { slot: 'frontLeft', order: 4 },
+  smelter: { slot: 'frontLeft', order: 5 },
+  oreDrill: { slot: 'frontLeft', order: 6 },
+  aluminiumRefinery: { slot: 'frontLeft', order: 7 },
+  bauxiteDrill: { slot: 'frontLeft', order: 8 },
+  solarPanel: { slot: 'backLeft', order: 1 },
+  geothermalTap: { slot: 'backLeft', order: 2 },
+  batteryBank: { slot: 'backLeft', order: 3 },
+  batteryBank2: { slot: 'backLeft', order: 3 },
+  printBay: { slot: 'backLeft', order: 4, scale: 1.2 },
+  bunkPod: { slot: 'backRight', order: 1 },
+  habitatModule: { slot: 'backRight', order: 1, scale: 1.1 },
+  researchLab: { slot: 'backRight', order: 2 },
+  storageDepot: { slot: 'backRight', order: 3, scale: 0.9 },
+};
+
+/** Material flows drawn as conveyor belts when the two buildings stand next to each other. */
+export const CONVEYOR_LINKS: [BuildingId, BuildingId][] = [
+  ['regolithScraper', 'sifter'],
+  ['sifter', 'glassKiln'],
+  ['oreDrill', 'smelter'],
+  ['smelter', 'workshop'],
+  ['bauxiteDrill', 'aluminiumRefinery'],
+  ['iceExtractor', 'o2Generator'],
+];
+
+/** Scene size in drawing units, ground lines per row and how big each row is drawn. */
+export const SCENE = {
+  width: 650,
+  height: 180,
+  /** Ground line (y) and size of the back row, the dome and the front row. */
+  back: { ground: 116, scale: 0.5 },
+  center: { ground: 144, scale: 1.55 },
+  front: { ground: 170, scale: 0.62 },
+  /** A big base is drawn smaller down to this size; past it the scene scrolls sideways instead. */
+  minZoom: 0.8,
+  /** Like buildings drawn side by side; more get a ×N sign (Marius, 02.12). */
+  maxCopies: 5,
+  /** How far each extra copy is moved, as a share of its width (they overlap a little). */
+  copyStep: 0.5,
+  /** Empty margin on each side of a 160-wide drawing, which neighbours may overlap. */
+  sideMargin: 22,
+  /** Space between two groups. */
+  gap: 6,
+} as const;

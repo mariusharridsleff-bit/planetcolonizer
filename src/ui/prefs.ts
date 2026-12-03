@@ -45,3 +45,20 @@ export function setSplit(v: number): void {
     /* private mode: keep it for this session only */
   }
 }
+
+/** The base scene above the building list can be folded away (Marius, 02.12). */
+const BASE_SCENE_KEY = 'planetcolonizer.baseScene';
+let baseSceneOn = read(BASE_SCENE_KEY);
+
+export function isBaseSceneOn(): boolean {
+  return baseSceneOn;
+}
+
+export function setBaseScene(on: boolean): void {
+  baseSceneOn = on;
+  try {
+    localStorage.setItem(BASE_SCENE_KEY, on ? 'on' : 'off');
+  } catch {
+    /* private mode */
+  }
+}

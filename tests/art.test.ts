@@ -56,3 +56,11 @@ describe('art state follows the game', () => {
     expect(stackArtState(['off', 'off'])).toBe('off');
   });
 });
+
+describe('upgrades', () => {
+  it('print as the building they become', async () => {
+    const { artTypeOf } = await import('../src/ui/art/artState');
+    expect(artTypeOf(building({ type: 'hydroBox', status: 'upgrading', upgradeTo: 'greenhouse', timer: 5 }))).toBe('greenhouse');
+    expect(artTypeOf(building({ type: 'hydroBox' }))).toBe('hydroBox');
+  });
+});

@@ -10,7 +10,9 @@
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
-  import { artStateOf, printProgress, stackArtState } from '../art/artState';
+  import BaseScene from '../art/BaseScene.svelte';
+  import { isBaseSceneOn, setBaseScene } from '../prefs';
+  import { artStateOf, artTypeOf, printProgress, stackArtState } from '../art/artState';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
 
   let s = $derived(g.s);
@@ -31,6 +33,23 @@
    * Stacks start closed; a single building is just its card. The choice is kept while the page is open.
    */
   let toggled = $state<Partial<Record<BuildingId, boolean>>>({});
+  /** The building opened from the scene (or a stack's drawing); null shows the whole base. */
+  let selected = $state<BuildingId | null>(null);
+  let sceneOn = $state(isBaseSceneOn());
+  let lastBase = '';
+  $effect(() => {
+    if (base.id !== lastBase) selected = null;
+    lastBase = base.id;
+  });
+  function select(type: BuildingId) {
+    selected = type;
+    toggled[type] = true;
+    if (!sceneOn) toggleScene();
+  }
+  function toggleScene() {
+    sceneOn = !sceneOn;
+    setBaseScene(sceneOn);
+  }
   const isOpen = (type: BuildingId, n: number) => toggled[type] ?? n === 1;
   const toggle = (type: BuildingId, n: number) => (toggled[type] = !isOpen(type, n));
 
@@ -38,6 +57,7 @@
   $effect(() => {
     const h = $ui.highlight;
     if (!h) return;
+    selected = null;
     for (const b of base.buildings) {
       if (b.uid === h.uid || BUILDINGS[b.type].category === h.category) toggled[b.type] = true;
     }
@@ -185,7 +205,7 @@
     <article class="card" class:off={!b.enabled || (b.status === 'active' && !b.powered)} class:broken={b.broken}
       class:flash={flashing(b.uid, def.category)}>
       <div class="row">
-        <span class="thumb"><BuildingArt art={BUILDING_ART[b.type]} category={def.category} state={artState(b)} progress={printProgress(b)} label={def.name} /></span>
+        <button class="thumb" title="Open in the scene" onclick={() => select(b.type)}><BuildingArt art={BUILDING_ART[artTypeOf(b)]} category={def.category} state={artState(b)} progress={printProgress(b)} label={def.name} still /></button>
         <strong class="grow">{def.name}</strong>
         <span class={`tag cat-${def.category}`}>{def.category}</span>
       </div>
@@ -247,6 +267,28 @@
   {/snippet}
 
 <section class="dash">
+  <div class="scene-wrap">
+    {#if sceneOn && selected && groups.some((gr) => gr.type === selected)}
+      {@const sel = groups.find((gr) => gr.type === selected)!}
+      {@const sdef = BUILDINGS[sel.type]}
+      <div class="closeup">
+        <div class="closeup-art">
+          <BuildingArt art={BUILDING_ART[sel.type]} category={sdef.category} state={stackArtState(sel.list.map(artState))}
+            progress={Math.min(...sel.list.map(printProgress))} label={sdef.name} />
+        </div>
+        <div class="closeup-text">
+          <button class="back" onclick={() => (selected = null)}>← {base.name}</button>
+          <div class="eyebrow">{sdef.category}</div>
+          <h3>{sdef.name}{sel.list.length > 1 ? ` ×${sel.list.length}` : ''}</h3>
+          <p>{sdef.description}</p>
+          <span class="total">{groupTotal(sel.list)}</span>
+        </div>
+      </div>
+    {:else if sceneOn}
+      <BaseScene {base} onselect={select} flash={(t) => flashing(-1, BUILDINGS[t].category) || base.buildings.some((b) => b.type === t && flashing(b.uid, ''))} />
+    {/if}
+    <button class="fold" title={sceneOn ? 'Hide the base scene' : 'Show the base scene'} onclick={toggleScene}>{sceneOn ? '▴ Scene' : '▾ Scene'}</button>
+  </div>
   <header>
     <div>
       <div class="eyebrow">Base dashboard</div>
@@ -291,7 +333,10 @@
   </div>
 
   <div class="buildings" bind:this={cardsEl}>
-    {#each groups as group (group.type)}
+    {#if selected}
+      <button class="show-all" onclick={() => (selected = null)}>Show all buildings on {base.name}</button>
+    {/if}
+    {#each groups.filter((gr) => !selected || gr.type === selected) as group (group.type)}
       {#if group.list.length === 1}
         {@render card(group.list[0]!)}
       {:else}
@@ -303,8 +348,8 @@
       {@const busy = group.list.filter((b) => b.status !== 'active').length}
       <div class="stack" class:open class:broken={broken > 0} class:flash={flashing(-1, gdef.category) || group.list.some((b) => flashing(b.uid, ''))}>
         <div class="stack-head">
-          <span class="thumb"><BuildingArt art={BUILDING_ART[group.type]} category={gdef.category} state={stackArtState(group.list.map(artState))}
-            progress={Math.min(...group.list.map(printProgress))} label={gdef.name} /></span>
+          <button class="thumb" title="Open in the scene" onclick={() => select(group.type)}><BuildingArt art={BUILDING_ART[group.type]} category={gdef.category} state={stackArtState(group.list.map(artState))}
+            progress={Math.min(...group.list.map(printProgress))} label={gdef.name} still /></button>
           <button class="name" aria-expanded={open} onclick={() => toggle(group.type, n)}>
             <span class="chev">{open ? '▾' : '▸'}</span><strong>{gdef.name}{n > 1 ? ` ×${n}` : ''}</strong>
           </button>
@@ -378,7 +423,20 @@
   .card > .row { align-items: center; }
   .grow { flex: 1 1 auto; }
   /* Building art (step 2 of the visuals plan): a small live drawing; the big ones come with the base scene. */
-  .thumb { flex: 0 0 auto; width: 56px; border-radius: 3px; overflow: hidden; background: linear-gradient(#0b1320, #2e1813 83%, #4a1d0f 83%); }
+  .thumb { flex: 0 0 auto; width: 56px; padding: 0; border: 1px solid transparent; border-radius: 3px; overflow: hidden; background: linear-gradient(#0b1320, #2e1813 83%, #4a1d0f 83%); }
+  .thumb:hover { border-color: var(--teal); }
+  /* Base scene and close-up (step 4): full width at the top of the detail view. */
+  .scene-wrap { position: relative; margin: -14px -16px 12px; border-bottom: 1px solid var(--line); min-height: 26px; }
+  .fold { position: absolute; right: 8px; top: 6px; z-index: 4; font-size: 10px; padding: 2px 7px; background: rgba(10, 16, 24, 0.8); color: var(--muted); letter-spacing: 0.06em; }
+  .closeup { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; background: linear-gradient(#0b1320, #24140f); }
+  /* The drawing's own ground line is at 100 of 120. */
+  .closeup-art { background: linear-gradient(transparent 83.3%, #4f1f0d 83.3%); }
+  .closeup-text { display: flex; flex-direction: column; gap: 4px; padding: 30px 16px 12px 8px; align-self: start; }
+  .closeup-text h3 { margin: 0; font-family: var(--font-display); font-size: 16px; letter-spacing: 0.06em; }
+  .closeup-text p { margin: 0; font-size: 12px; color: var(--text-dim); }
+  .closeup-text .total { color: var(--teal); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .back { align-self: flex-start; color: var(--teal); margin-bottom: 4px; }
+  .show-all { align-self: flex-start; color: var(--teal); font-size: 11px; }
   .tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; padding: 1px 5px; border-radius: 2px; border: 1px solid currentColor; }
   .io { color: var(--text-dim); }
   .status { color: var(--gold); }

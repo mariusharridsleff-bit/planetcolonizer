@@ -18,8 +18,10 @@
     progress?: number;
     /** Accessible name. */
     label?: string;
+    /** Small copies (list thumbnails) stand still; the scene is where things move. Saves CPU. */
+    still?: boolean;
   }
-  let { art, category, state = 'running', progress = 1, label = '' }: Props = $props();
+  let { art, category, state = 'running', progress = 1, label = '', still = false }: Props = $props();
 
   // Ids inside a drawing (the dome's clip path) must be unique on the page.
   const uid = `ba${nextId++}`;
@@ -30,7 +32,7 @@
   let printTop = $derived((1 - p) * (100 / 120) * 100);
 </script>
 
-<span class={`building-art is-${state}`} style={`--c:${colour}`} role="img" aria-label={label}>
+<span class={`building-art is-${state}`} class:is-still={still} style={`--c:${colour}`} role="img" aria-label={label}>
   {#if state === 'printing'}
     <span class="ba-ghost">{@html svg}</span>
     <span style={`display:block;clip-path:inset(${printTop}% 0 0 0)`}>{@html svg}</span>

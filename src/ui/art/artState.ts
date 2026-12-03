@@ -37,3 +37,8 @@ export function stackArtState(states: ArtState[]): ArtState {
   for (const s of ORDER) if (states.includes(s)) return s;
   return 'off';
 }
+
+/** An upgrade is printed as the building it becomes (Hydro Box → Greenhouse, dome stages). */
+export function artTypeOf(b: PlacedBuilding): PlacedBuilding['type'] {
+  return b.status === 'upgrading' && b.upgradeTo ? b.upgradeTo : b.type;
+}

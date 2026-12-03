@@ -87,7 +87,7 @@ Loaded from Google Fonts in `index.html`.
 ┌──────────────── Top bar: life support │ materials │ power, colonists │ day/night, run time ────────────────┐
 │ Side │                          ┆                                   │ Next goal                        │
 │ menu │   3D planet              ┆  Detail view (Planet / Region /   │ Manual work                      │
-│      │   (always visible,       ┆  Base tabs): scene on top later,  │ Space stations, upgrades         │
+│      │   (always visible,       ┆  Base tabs): base scene on top,   │ Space stations, upgrades         │
 │      │   nothing on top of it)  ┆  base header + stack rows below   │ ┌ Station log (small card) ┐     │
 │      │                          ┆                                   │ └──────────────────────────┘     │
 └──────┴──────────────────────────┴───────────────────────────────────┴──────────────────────────────────┘
@@ -185,6 +185,16 @@ Real units, never abstract letters for physical amounts.
   faster and glowing), idle (nothing to do, or a Solar Panel at night: still), off (grey), brownout
   (flickers, slow) and broken (still, red ⚠). Which drawing a building uses lives in `BUILDING_ART`
   (`src/data/buildingArt.ts`).
+- **Base scene** (`BaseScene.svelte`, top of the base view): the dome in the middle, power and batteries
+  behind on the left, homes, labs and storage behind on the right, the Regolith and metal chains in front
+  on the left, life support in front on the right (`BUILDING_SCENE` in `src/data/buildingArt.ts`). At most
+  5 like buildings are drawn, more get a gold `×N` sign; linked neighbours get a conveyor that runs while
+  they work (`CONVEYOR_LINKS`). A big base is drawn smaller down to 80 %, then scrolls sideways. Night
+  darkens the sky. A drop pod lands by the dome when colonists arrive. `▴ Scene` folds it away (remembered).
+- Click a building in the scene (or the drawing in front of a stack row) for the close-up: a big drawing,
+  name, description and total, and only that stack in the list below. `← Base` goes back.
+- List thumbnails stand still (`still`); the scene and close-up are where things move.
+- The region view shows the Rover driving across while it explores, and the base's dome if there is one.
 - Planet icons (later): flat, glowing line icons in the category colour, readable at 16–24 px.
 
 ## 9. Where things live (docs and assets)
