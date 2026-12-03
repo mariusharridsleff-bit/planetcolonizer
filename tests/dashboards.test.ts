@@ -109,7 +109,7 @@ describe('priorities', () => {
   it('a threshold is kept inside its limits', () => {
     const s = createInitialState(NOW);
     s.research.done.push('colonyAutomation');
-    setAutomationRule(s, 'suppliesBelow', { value: 500 }, NOW);
-    expect(s.automation.rules.suppliesBelow?.value).toBe(90);
+    setAutomationRule(s, 'solarOnDeficit', { value: 500 }, NOW);
+    expect(s.automation.rules.solarOnDeficit?.value).toBe(50);
   });
 });

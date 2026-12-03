@@ -10,6 +10,8 @@ import {
   UPGRADES,
   UPGRADE_ONLY,
   DASHBOARDS,
+  DEPOSIT_RULES,
+  type DepositKind,
   type DashboardId,
   type BuildingCategory,
   type BuildingId,
@@ -252,17 +254,14 @@ export function buildableTypes(state: GameState): BuildingId[] {
   );
 }
 
-export type BuildBlocker = 'locked' | 'unique' | 'housing' | 'region' | 'cost' | null;
+export type BuildBlocker = 'locked' | 'unique' | 'housing' | 'deposit' | 'cost' | null;
 
 export function buildBlocker(state: GameState, base: Base, type: BuildingId): BuildBlocker {
   const def = BUILDINGS[type];
   if (!isBuildingUnlocked(state, type)) return 'locked';
   if (def.unique && base.buildings.some((b) => b.type === type)) return 'unique';
   if (def.beds && roomFor(state, base, type) < 1) return 'housing';
-  if (def.requiresRegionTag) {
-    const region = REGIONS.find((r) => r.id === base.regionId);
-    if (!region?.tags.includes(def.requiresRegionTag)) return 'region';
-  }
+  if (def.deposit && !(base.deposits?.[def.deposit]?.size ?? 0)) return 'deposit';
   if (!canAfford(state, buildingCost(base, type), base)) return 'cost';
   return null;
 }
@@ -378,4 +377,57 @@ export function extruderCost(): ResourceAmounts {
   const out: ResourceAmounts = {};
   for (const id of Object.keys(base) as ResourceId[]) out[id] = Math.ceil((base[id] ?? 0) * SPOOL_EXTRUDER.costMultiplier);
   return out;
+}
+
+// ---------- Deposits (Marius, 03.12) ----------
+
+/**
+ * How fast mines on this deposit work (0.25–1): full speed while the rich top layer lasts, then
+ * slower the more has been taken, and never below the floor. 0 if the base has no such deposit.
+ */
+export function depositFactor(base: Base, kind: DepositKind): number {
+  const d = base.deposits?.[kind];
+  if (!d || d.size <= 0) return 0;
+  const { richShare, floor } = DEPOSIT_RULES;
+  const used = d.mined / d.size;
+  if (used <= richShare) return 1;
+  return Math.max(floor, 1 - ((1 - floor) * (used - richShare)) / (1 - richShare));
+}
+
+/** kg left in a deposit (0 when it is worn down to the floor; mines still work at floor speed). */
+export function depositLeft(base: Base, kind: DepositKind): number {
+  const d = base.deposits?.[kind];
+  return d ? Math.max(0, d.size - d.mined) : 0;
+}
+
+/** "Rich", "Thinning" or "Worn out" for the UI. */
+export function depositStatus(base: Base, kind: DepositKind): 'rich' | 'thinning' | 'worn' {
+  const f = depositFactor(base, kind);
+  return f >= 1 ? 'rich' : f <= DEPOSIT_RULES.floor + 1e-9 ? 'worn' : 'thinning';
+}
+
+/** Degrees between two regions on the globe. */
+function degreesBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const r = Math.PI / 180;
+  const c = Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((a.lon - b.lon) * r);
+  return Math.acos(Math.max(-1, Math.min(1, c))) / r;
+}
+
+/** Rover expedition time to a region: longer the farther it is from your nearest base. */
+export function expeditionSeconds(state: GameState, regionId: string): number {
+  const target = REGIONS.find((r) => r.id === regionId);
+  if (!target) return 0;
+  let nearest = 180;
+  for (const base of state.bases) {
+    const from = REGIONS.find((r) => r.id === base.regionId);
+    if (from) nearest = Math.min(nearest, degreesBetween(from, target));
+  }
+  const e = DEPOSIT_RULES.expedition;
+  return Math.round(e.baseSeconds + nearest * e.secondsPerDegree);
+}
+
+/** Rover survey time near a base: each survey from the same base goes a little farther. */
+export function surveySeconds(base: Base): number {
+  const s = DEPOSIT_RULES.survey;
+  return Math.round(s.tripSeconds * Math.pow(s.tripGrowth, base.surveys ?? 0));
 }

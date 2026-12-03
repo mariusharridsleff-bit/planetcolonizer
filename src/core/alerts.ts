@@ -2,9 +2,10 @@
  * Alerts that point the way: each one says what is wrong and where to fix it.
  * Pure function of the state and the latest telemetry, so it can be tested and used headless.
  */
-import { BALANCE, BUILDINGS, RESOURCES, TECHS, type BuildingCategory, type TechId } from '../data';
+import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSITS, RESOURCES, TECHS, type BuildingCategory, type TechId } from '../data';
 import { REPAIR_COST } from './actions';
-import { hasBuilding, isTechAvailable, rationsSeconds, totalBeds } from './queries';
+import { depositFactor, hasBuilding, isBuildingUnlocked, isTechAvailable, rationsSeconds, totalBeds } from './queries';
+import { arkName, bedsForNextArk } from './systems/arrivals';
 import type { GameState } from './state';
 import type { Telemetry } from './tick';
 
@@ -103,24 +104,48 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
   // Colonists waiting for an answer from you.
   for (const msg of state.log) {
     if (msg.deadline === null || msg.answered !== null || msg.expired) continue;
-    alerts.push({ id: `log-${msg.id}`, level: 'warn', text: `The stations need an answer (${mmss(msg.deadline)})`, target: { panel: 'log' } });
+    alerts.push({ id: `log-${msg.id}`, level: 'warn', text: `Earth needs an answer (${mmss(msg.deadline)})`, target: { panel: 'log' } });
   }
 
-  // Unhappy stations send nobody down.
-  if (state.domeAt !== null && state.stationMorale < BALANCE.stations.noPodsBelow + 5) {
+  // Arks from Earth (Marius, 03.12): beds must be ready before the people land.
+  const a = state.arrivals;
+  const housingBase = state.bases.find((b) => b.id === current) ?? state.bases[0];
+  for (const ark of a.orbit) {
+    const noBeds = totalBeds(state) - state.colonists <= 0;
+    const fix = noBeds ? 'Print housing' : isBuildingUnlocked(state, 'landingPad') ? 'Build a Landing Pad' : 'Research Landing Guidance';
     alerts.push({
-      id: 'stations',
-      level: state.stationMorale < BALANCE.stations.noPodsBelow ? 'danger' : 'warn',
-      text: state.stationMorale < BALANCE.stations.noPodsBelow
-        ? 'The stations are too unhappy to send anyone. Send supplies'
-        : `Station morale is low (${Math.round(state.stationMorale)} %). Send supplies`,
-      target: { panel: 'log' },
+      id: `orbit-${ark.wave}`,
+      level: ark.hold < 180 ? 'danger' : 'warn',
+      text: `${ark.waiting} colonist${ark.waiting === 1 ? '' : 's'} waiting in orbit on ${ark.name} (${mmss(ark.hold)} left). ${fix}`,
+      target: noBeds || !isBuildingUnlocked(state, 'landingPad') ? { baseId: housingBase?.id, category: 'housing' } : { baseId: housingBase?.id, category: 'landing' },
     });
   }
+  if (a.announced && a.nextAt !== null && a.size > 0) {
+    const room = bedsForNextArk(state);
+    if (a.size > room) {
+      alerts.push({
+        id: 'ark-beds',
+        level: 'warn',
+        text: `${arkName(a.wave)} arrives in ${mmss(a.nextAt - state.simSeconds)} with ${a.size}: beds for ${room}. Print housing`,
+        target: { baseId: housingBase?.id, category: 'housing' },
+      });
+    }
+  }
 
-  // Drop pods cannot land without beds.
-  if (state.domeAt !== null && totalBeds(state) - state.colonists < BALANCE.dropPods.minFreeBeds) {
-    alerts.push({ id: 'beds', level: 'info', text: 'No free beds: drop pods cannot land. Print a Bunk Pod', target: { baseId: current, category: 'housing' } });
+  // Deposits running thin: survey nearby, or go where it is richer.
+  for (const base of state.bases) {
+    for (const kind of DEPOSIT_KINDS) {
+      const f = depositFactor(base, kind);
+      if (f <= 0 || f > 0.9) continue;
+      const mine = base.buildings.find((b) => BUILDINGS[b.type].deposit === kind && b.status === 'active');
+      if (!mine) continue;
+      alerts.push({
+        id: `deposit-${base.id}-${kind}`,
+        level: 'info',
+        text: `${DEPOSITS[kind].name} at ${base.name} is running thin (mines at ${Math.round(f * 100)} %). Survey nearby or found a richer base`,
+        target: { baseId: base.id, uid: mine.uid },
+      });
+    }
   }
 
   // Idle hands.

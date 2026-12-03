@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g, ui } from '../game.svelte';
-  import { ACCIDENTS, LOG_MESSAGES } from '../../data';
-  import { answerLog } from '../../core';
+  import { ACCIDENTS } from '../../data';
+  import { answerLog, messageDef } from '../../core';
   import { clock } from '../format';
 
   let s = $derived(g.s);
@@ -15,7 +15,6 @@
   let messages = $derived([...pending, ...(open ? rest : rest.slice(0, COLLAPSED_COUNT))]);
   let hidden = $derived(open ? 0 : Math.max(0, rest.length - COLLAPSED_COUNT));
   let accidents = $derived(s.accidents.map((a) => ({ a, def: ACCIDENTS.find((d) => d.id === a.id)! })));
-  const def = (id: string) => LOG_MESSAGES.find((m) => m.id === id)!;
   let logEl: HTMLElement;
   let flash = $state(false);
   // An alert about a pending message scrolls the log to it and makes it blink.
@@ -30,7 +29,7 @@
 
 <section class="log" class:flash class:open bind:this={logEl}>
   <div class="head">
-    <span class="eyebrow">Station log</span>
+    <span class="eyebrow">Colony log</span>
     {#if rest.length > COLLAPSED_COUNT}
       <button class="toggle" onclick={() => (open = !open)}>{open ? 'Show less ⌃' : `Log (${hidden} more) ⌄`}</button>
     {/if}
@@ -43,7 +42,7 @@
     </div>
   {/each}
   {#each messages as m (m.id)}
-    {@const d = def(m.id)}
+    {@const d = messageDef(m)!}
     <div class="msg" class:dark={d.tone === 'dark'} class:pending={m.deadline !== null && m.answered === null && !m.expired}>
       <span class="time">{clock(m.arrivedAt)}</span>
       <span class="from">{d.from}</span>
@@ -53,7 +52,7 @@
           {#if m.answered !== null}
             <span class="done">You chose: {d.choices[m.answered]?.label}</span>
           {:else if m.expired}
-            <span class="expired">No answer. The stations noticed.</span>
+            <span class="expired">No answer. Earth chose for you.</span>
           {:else}
             {#each d.choices as c, i}
               <button onclick={() => act((st) => answerLog(st, m.id, i))} title={c.hint}>{c.label} <small>{c.hint}</small></button>
@@ -64,7 +63,7 @@
       {/if}
     </div>
   {:else}
-    <div class="empty">No messages yet. The space stations are watching.</div>
+    <div class="empty">No messages yet. Earth is watching.</div>
   {/each}
   </div>
 </section>

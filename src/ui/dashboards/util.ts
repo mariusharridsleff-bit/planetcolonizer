@@ -31,6 +31,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   water: 'Water',
   food: 'Food',
   housing: 'Housing',
+  landing: 'Landing',
   project: 'Dome',
   research: 'Research',
   mine: 'Mining',

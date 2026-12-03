@@ -92,7 +92,7 @@ describe('housing is the only limit on a base', () => {
 });
 
 describe('events wait for the first Pressure Dome', () => {
-  it('no accidents or station messages before the dome, even after an hour', () => {
+  it('no accidents or messages from Earth before the dome, even after an hour', () => {
     const s = createInitialState(NOW);
     s.resources.oxygen = 1e6;
     s.resources.water = 1e6;
@@ -449,37 +449,12 @@ describe('energy and dome tiers (Marius, 29.11)', () => {
   });
 });
 
-import { podInterval, printSlots, sendSupplies } from '../src/core';
+import { printSlots } from '../src/core';
 
-describe('station morale, starting load and printers (Marius, 29.11)', () => {
+describe('starting load and printers (Marius, 29.11)', () => {
   it('the capsule lands with 90 kg Oxygen, 60 L Water and 50 kg Food', () => {
     const s = createInitialState(NOW);
     expect([s.resources.oxygen, s.resources.water, s.resources.food]).toEqual([90, 60, 50]);
-  });
-
-  it('unhappy stations send nobody; happy stations send pods faster and fuller', () => {
-    const s = withDome();
-    s.stationMorale = 20;
-    const base = currentBase(s);
-    s.resources.spool = 40;
-    s.resources.regolith = 1000;
-    buildMany(s, base.id, 'bunkPod', 3, NOW);
-    advance(s, 400, NOW);
-    expect(s.colonists).toBe(0);
-    s.stationMorale = 90;
-    expect(podInterval(s)).toBeLessThan(BALANCE.dropPods.intervalSeconds);
-    s.dropPods.timer = 0.05;
-    tick(s, 0.1, NOW);
-    expect(s.colonists).toBe(BALANCE.dropPods.colonistsPerPod + 1);
-  });
-
-  it('Send supplies costs food and water and raises station morale, with a cooldown', () => {
-    const s = withDome();
-    s.resources.food = 100;
-    s.stationMorale = 50;
-    expect(sendSupplies(s, NOW)).toBe(true);
-    expect(s.stationMorale).toBe(50 + BALANCE.stations.supplies.morale);
-    expect(sendSupplies(s, NOW)).toBe(false);
   });
 
   it('Printer Mk II prints two buildings at once, and a Print Bay adds one more', () => {

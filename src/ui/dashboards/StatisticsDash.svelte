@@ -15,7 +15,7 @@
 
   let views = $derived<View[]>([
     { id: 'colonists', name: 'Colonists', series: [{ key: 'colonists', name: 'Colonists', color: 'var(--cat-housing)' }], format: (v) => num(v, 0) },
-    { id: 'morale', name: 'Morale', series: [{ key: 'morale', name: 'Colony', color: 'var(--teal)' }, { key: 'stationMorale', name: 'Stations', color: 'var(--gold)' }], format: (v) => `${Math.round(v)} %` },
+    { id: 'morale', name: 'Morale', series: [{ key: 'morale', name: 'Colony', color: 'var(--teal)' }, { key: 'earth', name: 'Earth habitability', color: 'var(--gold)' }], format: (v) => `${Math.round(v)} %` },
     { id: 'power', name: 'Power', series: [{ key: 'powerGen', name: 'Made', color: 'var(--cat-power)' }, { key: 'powerUse', name: 'Asked', color: 'var(--cat-research)' }], format: (v) => `${num(v)} kW` },
     { id: 'life', name: 'Life support', series: [{ key: 'oxygen', name: 'Oxygen', color: 'var(--cat-oxygen)' }, { key: 'water', name: 'Water', color: 'var(--cat-water)' }, { key: 'food', name: 'Food', color: 'var(--cat-food)' }], format: (v) => num(v) },
     ...knownResources(g.s, g.made)

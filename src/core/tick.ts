@@ -5,7 +5,8 @@ import { updateAchievements } from './systems/achievements';
 import { updateScenes } from './systems/scenes';
 import { updateAfk } from './systems/afk';
 import { updateAccidents, updateLog } from './systems/events';
-import { updateDropPods, updateLife, updateMorale, clampMorale } from './systems/life';
+import { updateLife, updateMorale, clampMorale } from './systems/life';
+import { updateArrivals } from './systems/arrivals';
 import { updatePower, type PowerReport } from './systems/power';
 import { runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
 import { updateHistory } from './systems/history';
@@ -31,6 +32,8 @@ export interface Telemetry {
   output: Record<number, Rates>;
   /** Research points per second right now. */
   rpPerSecond: number;
+  /** Colonists who landed from an ark this tick (the drop pod picture). */
+  landed: number;
 }
 
 /**
@@ -85,14 +88,14 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   updateRover(state, dt);
   updateLife(state, dt, rates, flows);
   updateMorale(state, dt, rates);
-  updateDropPods(state, dt, rates);
+  const landed = updateArrivals(state, dt);
   updateDaylight(state, day);
   const newAchievements = updateAchievements(state);
   updateScenes(state);
   updateHistory(state, power);
   runAutomation(state, dt, power, day, now);
 
-  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements, flows, runs, output, rpPerSecond: rp / dt };
+  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements, flows, runs, output, rpPerSecond: rp / dt, landed };
 }
 
 /** Counts nights survived without any brownout (for "Lights On"). */

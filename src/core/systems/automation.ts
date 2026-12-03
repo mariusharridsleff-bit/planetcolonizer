@@ -1,5 +1,5 @@
-import { AUTOMATION, AUTOMATION_RULES, BALANCE, BUILDINGS, type AutomationRuleId, type BuildingCategory } from '../../data';
-import { build, repairBuilding, sendSupplies, setWorkers } from '../actions';
+import { AUTOMATION, AUTOMATION_RULES, BUILDINGS, type AutomationRuleId, type BuildingCategory } from '../../data';
+import { build, repairBuilding, setWorkers } from '../actions';
 import { buildBlocker, idleColonists, isTechDone } from '../queries';
 import type { GameState } from '../state';
 import type { PowerReport } from './power';
@@ -58,12 +58,6 @@ export function runAutomation(state: GameState, dt: number, power: Record<string
         const surplus = (p.generationKw - p.requestedKw) / p.requestedKw;
         if (!printing && surplus < share && buildBlocker(state, base, 'solarPanel') === null) build(state, base.id, 'solarPanel', now);
       }
-    }
-
-    if (isRuleOn(state, 'suppliesBelow') && state.stationMorale < ruleValue(state, 'suppliesBelow')) {
-      // Never send the colony's own last reserves up.
-      const { cost } = BALANCE.stations.supplies;
-      if (state.resources.food > (cost.food ?? 0) * 2 && state.resources.water > (cost.water ?? 0) * 2) sendSupplies(state, now);
     }
 
     if (isRuleOn(state, 'idleToWork')) {

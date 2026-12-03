@@ -187,7 +187,7 @@ export interface UiState {
   menuOpen: boolean;
   highlight: Highlight | null;
   buyAmount: BuyAmount;
-  /** Briefly flash the station log (alert pointing at a pending message). */
+  /** Briefly flash the colony log (alert pointing at a pending message). */
   logFlash: number;
   /** The global dashboard on screen. */
   dashTab: DashboardId;

@@ -1,7 +1,8 @@
-import { BALANCE, BUILDINGS, TECHS } from '../../data';
+import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, TECHS, type DepositKind } from '../../data';
 import { rationsFactor, stockOf } from '../queries';
 import type { Base, GameState } from '../state';
-import { emitEvent } from './events';
+import { emitEvent, pushCustomLog } from './events';
+import { startArrivals } from './arrivals';
 
 /** Printing, in-place upgrades, Overdrive timers. One print job at a time per base. */
 export function updateConstruction(state: GameState, dt: number): void {
@@ -47,7 +48,7 @@ function finishBuilding(state: GameState, type: keyof typeof BUILDINGS) {
   if (type === 'pressureDome' && state.domeAt === null) {
     state.domeAt = state.simSeconds;
     state.phase = 2;
-    state.dropPods.timer = 10; // first pod arrives shortly after the dome
+    startArrivals(state); // the first ark is already on its way
     emitEvent(state, 'domeBuilt');
   }
 }
@@ -65,15 +66,53 @@ export function updateResearch(state: GameState, rp: number): void {
   }
 }
 
+/**
+ * The Rover (Marius, 03.12): an expedition explores a region (its big deposits become known), a
+ * survey finds a small deposit near a base and adds it to that base.
+ */
 export function updateRover(state: GameState, dt: number): void {
   const rover = state.rover;
-  if (!rover.targetRegion) return;
+  if (!rover.targetRegion && !rover.surveyBaseId) return;
   rover.remaining -= dt;
-  if (rover.remaining <= 0) {
-    if (!state.exploredRegions.includes(rover.targetRegion)) state.exploredRegions.push(rover.targetRegion);
-    rover.targetRegion = null;
-    rover.remaining = 0;
+  if (rover.remaining > 0) return;
+  if (rover.targetRegion && !state.exploredRegions.includes(rover.targetRegion)) state.exploredRegions.push(rover.targetRegion);
+  if (rover.surveyBaseId) {
+    const base = state.bases.find((b) => b.id === rover.surveyBaseId);
+    if (base) finishSurvey(state, base);
   }
+  state.rover = { targetRegion: null, remaining: 0 };
+}
+
+/** What a survey near this base will find: more of the deposit kind that is most worn down. */
+export function surveyTarget(base: Base): { kind: DepositKind; size: number } | null {
+  let best: DepositKind | null = null;
+  let worst = -1;
+  for (const kind of DEPOSIT_KINDS) {
+    const d = base.deposits?.[kind];
+    if (!d || d.size <= 0) continue;
+    const used = d.mined / d.size;
+    if (used > worst) {
+      worst = used;
+      best = kind;
+    }
+  }
+  if (!best) return null;
+  const n = base.surveys ?? 0;
+  return { kind: best, size: Math.round(DEPOSIT_RULES.survey.size[best] * Math.pow(DEPOSIT_RULES.survey.sizeDecay, n)) };
+}
+
+function finishSurvey(state: GameState, base: Base) {
+  const found = surveyTarget(base);
+  base.surveys = (base.surveys ?? 0) + 1;
+  if (!found) return;
+  const d = (base.deposits[found.kind] ??= { size: 0, mined: 0 });
+  d.size += found.size;
+  pushCustomLog(state, {
+    id: `survey-${base.id}-${base.surveys}`,
+    from: 'Rover',
+    text: `Found a small ${DEPOSITS[found.kind].name} near ${base.name}: ${Math.round(found.size / 1000)} t more to mine there.`,
+    trigger: { kind: 'domeBuilt' },
+  });
 }
 
 export function updateSpoolMaker(state: GameState, base: Base, dt: number, powered: boolean, spoolCap: number): void {

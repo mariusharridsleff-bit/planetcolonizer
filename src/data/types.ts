@@ -1,3 +1,5 @@
+import type { DepositKind } from './arrivals';
+
 /**
  * Content types. All game content (resources, buildings, research, events…) lives in
  * plain data files in this folder, so balancing never requires touching engine code.
@@ -45,6 +47,7 @@ export type BuildingCategory =
   | 'storage'
   | 'factory'
   | 'battery'
+  | 'landing'
   | 'project';
 
 export type UnlockCondition =
@@ -81,8 +84,10 @@ export interface BuildingDef {
   unlock: UnlockCondition;
   /** In-place upgrade target (e.g. Hydro Box -> Greenhouse). */
   upgradesTo?: BuildingId;
-  /** Only buildable in regions with this tag (e.g. Ore Drill in iron-rich regions). */
-  requiresRegionTag?: RegionTag;
+  /** A mine: only buildable on a base with this deposit, and slows down as the deposit runs thin. */
+  deposit?: DepositKind;
+  /** Colonists per minute this building can bring down from an ark in orbit (Landing Pad). */
+  landingPerMinute?: number;
   /** At most one per base. */
   unique?: boolean;
   description: string;
@@ -114,7 +119,9 @@ export type BuildingId =
   | 'bauxiteDrill'
   | 'aluminiumRefinery'
   | 'geothermalTap'
-  | 'printBay';
+  | 'printBay'
+  | 'landingPad'
+  | 'spaceport';
 
 export type TechId =
   | 'roverNavigation'
@@ -129,7 +136,9 @@ export type TechId =
   | 'domeEngineering'
   | 'printerMk2'
   | 'largeFormatPrinter'
-  | 'colonyAutomation';
+  | 'colonyAutomation'
+  | 'landingGuidance'
+  | 'orbitalLogistics';
 
 export interface TechDef {
   id: TechId;
@@ -149,4 +158,6 @@ export interface RegionDef {
   lon: number;
   tags: RegionTag[];
   description: string;
+  /** Deposits (kg) a base founded here starts with. */
+  deposits: Partial<Record<DepositKind, number>>;
 }

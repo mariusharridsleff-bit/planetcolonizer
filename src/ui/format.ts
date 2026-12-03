@@ -1,4 +1,5 @@
 import { RESOURCES, type ResourceId } from '../data';
+import { DEPOSITS, type DepositKind } from '../data';
 
 /** Short numbers: 1 234, 12.3k, 4.56M … (real units are added by `amount`). */
 export function num(n: number, digits = 1): string {
@@ -61,4 +62,12 @@ export function notEnoughText(missing: ResourceId[]): string {
 /** "+2 kg Regolith" style gain text for floating numbers. */
 export function gainText(id: ResourceId, n: number): string {
   return `+${amount(id, n)} ${id === 'spool' ? 'Spool' : RESOURCES[id].name}`;
+}
+
+/** "Regolith 160 t · Bauxite 70 t" for a region's or base's deposits (sizes in kg). */
+export function depositsText(deposits: Partial<Record<DepositKind, number>>): string {
+  return (Object.entries(deposits) as [DepositKind, number][])
+    .filter(([, kg]) => kg > 0)
+    .map(([kind, kg]) => `${DEPOSITS[kind].name.replace(' Deposit', '')} ${num(kg / 1000, 0)} t`)
+    .join(' · ');
 }

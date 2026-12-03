@@ -1,7 +1,7 @@
 import type { GameState } from '../core';
-import { BUILDINGS, RESOURCES, type BuildingId, type ResourceAmounts, type ResourceId } from '../data';
-import { costText } from './format';
-import { amountAt, buildingCost, hasBuilding, missingResources, upgradeCost } from '../core';
+import { ARRIVALS, BUILDINGS, RESOURCES, type BuildingId, type ResourceAmounts, type ResourceId } from '../data';
+import { clock, costText } from './format';
+import { amountAt, arkName, bedsForNextArk, buildingCost, hasBuilding, isBuildingUnlocked, missingResources, upgradeCost } from '../core';
 
 /** The dome stages in order (Balance 01.12): each one is an upgrade of the one before. */
 const DOME_STAGES: BuildingId[] = ['domeFoundation', 'domeFrame', 'domeGlazing', 'pressureDome'];
@@ -67,7 +67,20 @@ export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>
     }
   }
 
-  if (!built('bunkPod')) return { title: 'Make room', text: 'Print a Bunk Pod so the drop pods have beds to fill.' };
+  // The arks from Earth (Marius, 03.12): beds and landing must be ready before people arrive.
+  const a = s.arrivals;
+  const room = bedsForNextArk(s);
+  if (s.domeAt !== null && a.nextAt !== null && a.announced && a.size > room)
+    return {
+      title: `Beds for ${arkName(a.wave)}`,
+      text: `${a.size} colonists arrive in ${clock(a.nextAt - s.simSeconds)} and you have free beds for ${room}. Print Bunk Pods (or bigger housing) before they land, or they wait in orbit and are lost after ${Math.round(ARRIVALS.orbitHoldSeconds / 60)} minutes.`,
+    };
+  const waiting = a.orbit.reduce((n, ark) => n + ark.waiting, 0);
+  if (waiting > 0 && !built('landingPad'))
+    return isBuildingUnlocked(s, 'landingPad')
+      ? { title: 'Land faster', text: `${waiting} colonists are still in orbit: drop pods only bring ${ARRIVALS.podLandingPerMinute} per minute down. Print a Landing Pad.` }
+      : { title: 'Land faster', text: `${waiting} colonists are still in orbit: drop pods only bring ${ARRIVALS.podLandingPerMinute} per minute down. Research Landing Guidance for Landing Pads.` };
+  if (!built('bunkPod')) return { title: 'Make room', text: 'Print a Bunk Pod: the first arks from Earth need beds.' };
   if (!built('researchLab')) return { title: 'Start research', text: 'Print a Research Lab and research Rover Navigation.' };
   if (!s.research.done.includes('roverNavigation'))
     return { title: 'Research', text: 'Research Rover Navigation to explore new regions.' };
@@ -82,7 +95,9 @@ export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>
     };
   if (!s.research.done.includes('geothermal') && s.stats.nightsWithoutBrownout === 0 && s.domeAt !== null && s.simSeconds - s.domeAt > 600)
     return { title: 'Power through the night', text: 'Nights drain your batteries. Build more Battery Banks, and research Geothermal Drilling for power that never sets.' };
-  if (!s.research.done.includes('smelting')) return { title: 'Iron Age', text: 'Research Smelting, then build an Ore Drill and Smelter in an iron-rich region.' };
+  if (!s.research.done.includes('smelting')) return { title: 'Iron Age', text: 'Research Smelting, then build an Ore Drill and Smelter on a base with an Iron Deposit.' };
   if (!hasBuilding(alpha, 'pressureDome')) return { title: 'Finish the dome', text: 'Your first base still needs its Pressure Dome.' };
-  return { title: 'Grow the colony', text: 'Reach 20 colonists and research Steel Metallurgy. (End of the prototype content.)' };
+  if (!s.research.done.includes('landingGuidance'))
+    return { title: 'Prepare for bigger arks', text: `The arks grow with every launch. Research Landing Guidance: Landing Pads bring ${BUILDINGS.landingPad.landingPerMinute} colonists per minute down instead of ${ARRIVALS.podLandingPerMinute}.` };
+  return { title: 'Grow the colony', text: 'Earth keeps sending bigger arks. Keep beds, air, water and food ahead of them, and follow the richest deposits to new bases.' };
 }

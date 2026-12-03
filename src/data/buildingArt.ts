@@ -32,6 +32,8 @@ export const BUILDING_ART: Record<BuildingId, string> = {
   bauxiteDrill: 'bauxite-drill',
   aluminiumRefinery: 'aluminium-refinery',
   batteryBank2: 'battery-bank-2',
+  landingPad: 'landing-pad',
+  spaceport: 'spaceport',
 };
 
 /** Drawings for things that are not buildings: add-ons, vehicles, events and links between buildings. */
@@ -77,6 +79,8 @@ export const BUILDING_SCENE: Record<BuildingId, { slot: SceneSlot; order: number
   habitatModule: { slot: 'backRight', order: 1, scale: 1.1 },
   researchLab: { slot: 'backRight', order: 2 },
   storageDepot: { slot: 'backRight', order: 3, scale: 0.9 },
+  landingPad: { slot: 'backRight', order: 4 },
+  spaceport: { slot: 'backRight', order: 4, scale: 1.2 },
 };
 
 /** Material flows drawn as conveyor belts when the two buildings stand next to each other. */

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { act, g, showDash, ui } from '../game.svelte';
-  import { BALANCE, BUILDINGS, BUILDING_IDS, REGIONS, REGION_TAG_TEXT, type RegionTag } from '../../data';
-  import { canFoundBase, canLaunchRover, foundBase, isTechDone, launchRover, missingResources, travelTo } from '../../core';
-  import { costText, notEnoughText } from '../format';
+  import { BALANCE, BUILDINGS, REGIONS, REGION_TAG_TEXT } from '../../data';
+  import { canFoundBase, canLaunchRover, expeditionSeconds, foundBase, isRoverBusy, isTechDone, launchRover, missingResources, travelTo } from '../../core';
+  import { clock, costText, depositsText, notEnoughText } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
   import { BUILDING_ART, EXTRA_ART } from '../../data';
 
@@ -15,9 +15,8 @@
   const TAG_TEXT = REGION_TAG_TEXT;
   /** The Rover drives across the region while it explores (visuals plan, Marius 02.12). */
   let roverHere = $derived(s.rover.targetRegion === region.id && s.rover.remaining > 0);
-  let roverAt = $derived(roverHere ? Math.min(1, Math.max(0, 1 - s.rover.remaining / BALANCE.rover.tripSeconds)) : 0);
+  let roverAt = $derived(roverHere ? Math.min(1, Math.max(0, 1 - s.rover.remaining / (s.rover.total || 1))) : 0);
   let dome = $derived(base?.buildings.find((b) => BUILDINGS[b.type].category === 'project'));
-  const special = (tag: RegionTag) => BUILDING_IDS.filter((id) => BUILDINGS[id].requiresRegionTag === tag).map((id) => BUILDINGS[id].name);
 </script>
 
 <section class="dash">
@@ -36,9 +35,9 @@
 
   {#if explored}
     <ul class="tags">
+      <li><strong>Deposits:</strong> {depositsText(region.deposits)}</li>
       {#each region.tags as tag}
-        {@const only = special(tag)}
-        <li><strong>{TAG_TEXT[tag]}</strong>{only.length ? ` · only here: ${only.join(', ')}` : ''}</li>
+        <li>{TAG_TEXT[tag]}</li>
       {/each}
     </ul>
   {/if}
@@ -55,15 +54,15 @@
     {:else if !isTechDone(s, 'roverNavigation')}
       <small>Research Rover Navigation to explore.</small>
     {:else if s.rover.targetRegion === region.id}
-      <span class="busy">Rover exploring · {Math.ceil(s.rover.remaining)} s left</span>
+      <span class="busy">Rover exploring · {clock(s.rover.remaining)} left</span>
     {:else}
       {@const missing = missingResources(s, BALANCE.rover.cost)}
       <button disabled={!canLaunchRover(s, region.id) && missing.length === 0} onclick={() => act((st) => launchRover(st, region.id))}>Send Rover</button>
-      <small class="cost">{costText(BALANCE.rover.cost)} · {BALANCE.rover.tripSeconds} s</small>
+      <small class="cost">{costText(BALANCE.rover.cost)} · {clock(expeditionSeconds(s, region.id))} trip{isRoverBusy(s) ? ' · Rover is out' : ''}</small>
       {#if missing.length}<small class="not-enough">{notEnoughText(missing)}</small>{/if}
     {/if}
   </div>
-  <p class="later">Deposits, depth and risk per region open with deeper mining in phase 2–3.</p>
+  <p class="later">Far regions take longer to reach, but their deposits are bigger. Mines slow down as a deposit runs thin.</p>
 </section>
 
 <style>

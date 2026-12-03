@@ -81,41 +81,8 @@ export const BALANCE = {
      * it is back at this share of its capacity (or the sun covers the demand). Stops flicker.
      */
     brownoutRestartBatteryShare: 0.5,
-    /** Ignoring the stations hurts (Marius, 29.11): morale, and the next pods come late and half empty. */
+    /** Ignoring a message hurts (Marius, 29.11): the worst choice is made for you, and morale drops. */
     onIgnoredMessage: -20,
-  },
-
-  /**
-   * Morale on the space stations (Marius, 29.11): unhappy people do not move down to Mars.
-   * It drifts down as Earth gets worse; helping the stations raises it.
-   */
-  stations: {
-    startMorale: 60,
-    /**
-     * Per minute from phase 2 (after the first dome). Marius, 29.11: 1 %/min. Turn this down if
-     * keeping the stations happy takes too much of the player's attention.
-     */
-    decayPerMinute: 1,
-    /** Below this, no drop pods come at all. */
-    noPodsBelow: 30,
-    /** At or above this, every drop pod carries one extra colonist. */
-    bonusColonistAt: 75,
-    onIgnoredMessage: -15,
-    /** "Send supplies" from phase 2: what it costs, what it gives, and how often. */
-    supplies: { cost: { food: 15, water: 20 }, morale: 6, cooldownSeconds: 60 },
-  },
-
-  dropPods: {
-    /** At 60 % station morale. Happier stations send pods more often (×(1.6 − morale)). */
-    intervalSeconds: 90,
-    colonistsPerPod: 2,
-    minFreeBeds: 2,
-    /** A pod only comes if life support lasts at least this long (or is rising). */
-    minReserveSeconds: 300,
-    /** After an ignored message, this many pods only carry one colonist. */
-    penaltyPods: 3,
-    /** After an ignored message the next drop pod is delayed by this long. */
-    ignoredDelaySeconds: 180,
   },
 
   daylight: {
@@ -142,7 +109,7 @@ export const BALANCE = {
 
   /**
    * Nothing happens to you before the first Pressure Dome (Marius, 29.11): accidents and
-   * station messages wait until at least this long after the dome is done.
+   * messages from Earth wait until at least this long after the dome is done.
    */
   eventsAfterDomeSeconds: 60,
   /**
@@ -153,7 +120,8 @@ export const BALANCE = {
 
   research: { rpPerResearcher: 0.5 },
 
-  rover: { tripSeconds: 90, cost: { spool: 6, regolith: 50 } },
+  /** Expedition cost; the trip time depends on the distance (DEPOSIT_RULES.expedition). */
+  rover: { cost: { spool: 6, regolith: 50 } },
   newBaseKit: {
     cost: { spool: 15, regolith: 200, water: 30, oxygen: 20 },
     /** Materials the kit lands with, so a base without transport can start building. */

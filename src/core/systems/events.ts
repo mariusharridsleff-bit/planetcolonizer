@@ -13,16 +13,34 @@ import {
   type LogMessageDef,
 } from '../../data';
 import { isDay, stockOf, storageCap } from '../queries';
+import { deferArk, earthHabitability, limitArk } from './arrivals';
 import { nextRandom, pickRandom } from '../rng';
 import type { ActiveAccident, Base, GameState, PlacedBuilding } from '../state';
 import { clampMorale } from './life';
 
 export type GameEvent = 'domeBuilt';
 
-// ---------- Log messages from the space stations ----------
+// ---------- Log messages from Earth and the arks ----------
 
 export function logDef(id: string): LogMessageDef | undefined {
   return LOG_MESSAGES.find((m) => m.id === id);
+}
+
+/** The text and choices of a message in the log: made by the engine (arks), or from LOG_MESSAGES. */
+export function messageDef(msg: { id: string; custom?: LogMessageDef }): LogMessageDef | undefined {
+  return msg.custom ?? logDef(msg.id);
+}
+
+/** Puts an engine-made message in the log (ark announcements, lost arks). */
+export function pushCustomLog(state: GameState, def: LogMessageDef): void {
+  state.log.push({
+    id: def.id,
+    arrivedAt: state.simSeconds,
+    deadline: def.choices?.length ? BALANCE.logChoiceDeadlineSeconds : null,
+    answered: null,
+    expired: false,
+    custom: def,
+  });
 }
 
 function pushLog(state: GameState, def: LogMessageDef) {
@@ -50,7 +68,7 @@ export function applyLogEffects(state: GameState, effects: LogEffect[]): void {
       case 'resources':
         for (const id of RESOURCE_IDS) {
           const d = e.amounts[id];
-          // Cargo from the stations lands at the first base.
+          // Cargo from Earth lands at the first base.
           if (!d) continue;
           const home = state.bases[0];
           const store = stockOf(state, home, id);
@@ -60,11 +78,14 @@ export function applyLogEffects(state: GameState, effects: LogEffect[]): void {
       case 'morale':
         state.morale = clampMorale(state.morale + e.delta);
         break;
-      case 'nextPodSize':
-        state.dropPods.nextPodSize = e.colonists;
+      case 'arkExtra':
+        state.arrivals.size += e.colonists;
         break;
-      case 'stationMorale':
-        state.stationMorale = clampMorale(state.stationMorale + e.delta);
+      case 'arkLimit':
+        limitArk(state, e.wave, e.size);
+        break;
+      case 'arkDefer':
+        deferArk(state, e.wave);
         break;
     }
   }
@@ -81,25 +102,25 @@ export function eventTime(state: GameState, seconds: number): number | null {
 
 export function updateLog(state: GameState, dt: number): void {
   for (const def of LOG_MESSAGES) {
-    if (def.trigger.kind !== 'runTime' || state.firedLog.includes(def.id)) continue;
-    const at = eventTime(state, def.trigger.seconds);
-    if (at !== null && state.simSeconds >= at) {
-      pushLog(state, def);
+    if (state.firedLog.includes(def.id)) continue;
+    if (def.trigger.kind === 'runTime') {
+      const at = eventTime(state, def.trigger.seconds);
+      if (at !== null && state.simSeconds >= at) pushLog(state, def);
+    } else if (def.trigger.kind === 'earthBelow') {
+      // News from Earth waits for the dome too: before it you are alone.
+      if (state.domeAt !== null && state.simSeconds >= state.domeAt + BALANCE.eventsAfterDomeSeconds && earthHabitability(state) < def.trigger.percent) pushLog(state, def);
     }
   }
   for (const msg of state.log) {
     if (msg.deadline === null || msg.answered !== null || msg.expired) continue;
     msg.deadline -= dt;
     if (msg.deadline <= 0) {
-      // Absence is punished: the worst choice, plus lower morale and smaller drop pods.
-      const def = logDef(msg.id);
+      // Absence is punished: the worst choice is made for you, and morale drops.
+      const def = messageDef(msg);
       msg.expired = true;
       msg.deadline = 0;
       if (def?.choices && def.worst !== undefined) applyLogEffects(state, def.choices[def.worst]!.effects);
       state.morale = clampMorale(state.morale + BALANCE.morale.onIgnoredMessage);
-      state.dropPods.penaltyPods += BALANCE.dropPods.penaltyPods;
-      state.dropPods.timer += BALANCE.dropPods.ignoredDelaySeconds;
-      state.stationMorale = clampMorale(state.stationMorale + BALANCE.stations.onIgnoredMessage);
     }
   }
 }

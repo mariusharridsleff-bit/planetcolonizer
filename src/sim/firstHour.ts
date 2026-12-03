@@ -27,7 +27,9 @@ import {
   repairBuilding,
   setWorkers,
   toggleBuilding,
-  sendSupplies,
+  bedsForNextArk,
+  roomFor,
+  isBuildingUnlocked,
   buildingCost,
   amountAt,
   amountTotal,
@@ -50,7 +52,7 @@ export interface SimOptions {
   minutes?: number;
   seed?: number;
   /**
-   * An attentive player answers the stations, repairs faults and uses the On/Off switches.
+   * An attentive player answers Earth, repairs faults and uses the On/Off switches.
    * A careless one only clicks and builds (default: attentive).
    */
   attentive?: boolean;
@@ -65,6 +67,8 @@ export interface SimOptions {
   checkInSeconds?: number;
   /** Called after every tick (for debugging balance in tests). */
   probe?: (state: GameState, t: Telemetry) => void;
+  /** Extra decisions after the scripted plan (the long-run player in sim/longRun.ts). */
+  extra?: (state: GameState, t: Telemetry | null, now: number) => void;
 }
 
 export interface Milestone {
@@ -84,7 +88,7 @@ export interface SimResult {
   /** kg of Regolith that came from clicking. */
   manualRegolith: number;
   builtTypes: BuildingId[];
-  /** Station messages that ran out without an answer. */
+  /** Messages from Earth that ran out without an answer. */
   deadLogs: number;
   final: {
     colonists: number;
@@ -146,7 +150,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'storageDepot', 'glassKiln', 'domeFoundation', 'sifter', 'glassKiln', 'batteryBank', 'glassKiln', 'bunkPod', 'researchLab', 'solarPanel', 'bunkPod', 'geothermalTap', 'geothermalTap'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'bauxiteDrill', 'aluminiumRefinery', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
-const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'printerMk2', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
+const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'printerMk2', 'landingGuidance', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle', 'kilnInsulation'];
 /** Who gets idle colonists first. */
 const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
@@ -172,7 +176,7 @@ function nextInPlan(state: GameState, baseIndex: number): BuildingId | null {
   const seen = new Map<BuildingId, number>();
   for (const id of planFor(state, baseIndex)) {
     // Buildings that need another region (e.g. Bauxite Drill) are skipped where they can't stand.
-    if (buildBlocker(state, base, id) === 'region') continue;
+    if (buildBlocker(state, base, id) === 'deposit') continue;
     seen.set(id, (seen.get(id) ?? 0) + 1);
     if ((have.get(id) ?? 0) < seen.get(id)!) return id;
   }
@@ -213,7 +217,7 @@ function lifeLow(state: GameState, t: Telemetry | null): boolean {
 /** One decision of the scripted player. Returns true if it used its click. */
 function decide(state: GameState, t: Telemetry | null, now: number, attentive = true): boolean {
   if (attentive) {
-    // Answer the stations right away.
+    // Answer Earth right away.
     for (const msg of state.log) {
       if (msg.deadline !== null && msg.answered === null && !msg.expired) answerLog(state, msg.id, LOG_ANSWER[msg.id] ?? 0, now);
     }
@@ -222,8 +226,15 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
     manageGrid(state, t, now);
   }
 
-  // Keep the stations happy so colonists keep coming.
-  if (attentive && state.stationMorale < 65 && state.resources.food > 40 && state.resources.water > 60) sendSupplies(state, now);
+  // Get beds ready before the next ark lands, and land the people in orbit faster.
+  const ark = state.arrivals;
+  if (ark.announced && ark.size > bedsForNextArk(state)) {
+    const home = state.bases.find((b) => roomFor(state, b, 'bunkPod') > 0 && buildBlocker(state, b, 'bunkPod') === null);
+    if (home && !home.buildings.some((b) => b.type === 'bunkPod' && b.status === 'printing')) build(state, home.id, 'bunkPod', now);
+  }
+  if (ark.orbit.length && isBuildingUnlocked(state, 'landingPad') && !state.bases.some((b) => b.buildings.some((x) => x.type === 'landingPad'))) {
+    if (buildBlocker(state, state.bases[0]!, 'landingPad') === null) build(state, state.bases[0]!.id, 'landingPad', now);
+  }
 
   // Breathe.
   if (lifeLow(state, t) && isClickUnlocked(state, 'electrolyze')) {
@@ -371,7 +382,10 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
       // Idle: a short visit every few minutes, otherwise hands off.
       clickTimer = 0;
       if (Math.floor(state.simSeconds / opts.checkInSeconds) !== Math.floor((state.simSeconds + dt) / opts.checkInSeconds)) {
-        for (let k = 0; k < 10; k++) decide(state, t, now, opts.attentive ?? true);
+        for (let k = 0; k < 10; k++) {
+          decide(state, t, now, opts.attentive ?? true);
+          opts.extra?.(state, t, now);
+        }
       }
     }
     while (!opts.checkInSeconds && clickTimer >= clickEvery) {
@@ -379,6 +393,7 @@ export function simulateFirstHour(opts: SimOptions = {}): SimResult {
       const before = amountTotal(state, 'regolith');
       const clicksBefore = state.stats.clicks;
       decide(state, t, now, opts.attentive ?? true);
+      opts.extra?.(state, t, now);
       // Regolith that came straight from a Mine Regolith click.
       if (state.stats.clicks > clicksBefore) manualRegolith += Math.max(0, amountTotal(state, 'regolith') - before);
     }

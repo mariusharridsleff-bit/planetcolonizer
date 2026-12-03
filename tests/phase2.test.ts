@@ -18,16 +18,17 @@ describe('phase 2', () => {
   it('finishing the Pressure Dome starts phase 2 and sends the first log message', () => {
     const s = domeState();
     expect(s.phase).toBe(2);
-    expect(s.log.map((m) => m.id)).toContain('firstPod');
+    expect(s.log.map((m) => m.id)).toContain('firstArk');
   });
 
-  it('drop pods only come when there are free beds', () => {
+  it('colonists from the first ark only land into free beds', () => {
     const s = domeState();
     advance(s, 20, NOW);
     expect(s.colonists).toBe(0);
     Object.assign(s.resources, { spool: 10, regolith: 200 });
     expect(build(s, 'alpha', 'bunkPod', NOW)).toBe(true);
-    advance(s, 100, NOW);
+    // Ark 1 reaches orbit 90 s after the dome; drop pods bring 3 a minute down.
+    advance(s, 120, NOW);
     expect(s.colonists).toBe(2);
     expect(s.achievements).toContain('notAlone');
   });
@@ -43,15 +44,16 @@ describe('phase 2', () => {
 
   it('an unanswered log choice applies the worst option and the absence penalty', () => {
     const s = domeState();
-    // The plan had it at 20 min with the dome at 15: now it comes 5 min after the dome.
-    s.simSeconds = s.domeAt! + 5 * 60 - 1;
+    // The plan had it at 35 min with the dome at 15: now it comes 20 min after the dome.
+    s.simSeconds = s.domeAt! + 20 * 60 - 1;
     advance(s, 2, NOW);
-    expect(s.log.find((m) => m.id === 'waterRequest')).toBeTruthy();
+    expect(s.log.find((m) => m.id === 'cargoRoom')).toBeTruthy();
     const morale = s.morale;
+    const spools = s.resources.spool;
     advance(s, 121, NOW);
-    const msg = s.log.find((m) => m.id === 'waterRequest')!;
+    const msg = s.log.find((m) => m.id === 'cargoRoom')!;
     expect(msg.expired).toBe(true);
-    expect(s.dropPods.penaltyPods).toBe(3);
+    expect(s.resources.spool).toBeGreaterThan(spools); // worst choice: Spools
     expect(s.morale).toBeLessThan(morale - 14);
   });
 
@@ -60,7 +62,7 @@ describe('phase 2', () => {
     s.simSeconds = s.domeAt! + 20 * 60;
     advance(s, 0.1, NOW);
     const spools = s.resources.spool;
-    expect(answerLog(s, 'cargoPod', 0, NOW)).toBe(true);
+    expect(answerLog(s, 'cargoRoom', 0, NOW)).toBe(true);
     expect(s.resources.spool).toBe(Math.min(spools + 10, 40));
     expect(currentBase(s).name).toBe('Base Alpha');
   });

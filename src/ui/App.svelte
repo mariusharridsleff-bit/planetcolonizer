@@ -17,7 +17,7 @@
 
   /**
    * Layout (Marius, 02.12): the planet on the left, the detail view (planet, region or base dashboard)
-   * on the right, split by a line you can drag. The station log is a small card in the right column.
+   * on the right, split by a line you can drag. The colony log is a small card in the right column.
    */
   let split = $state(getSplit());
   let stage: HTMLDivElement;

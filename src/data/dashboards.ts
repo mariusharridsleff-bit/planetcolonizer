@@ -34,10 +34,10 @@ export interface DashboardDef {
 export const DASHBOARDS: DashboardDef[] = [
   { id: 'resources', name: 'Resources', description: 'Every material: stock, cap, made and used per second, trend and time to full or empty.', unlock: { phase: 1 } },
   { id: 'statistics', name: 'Statistics', description: 'Your run over time: graphs, totals and records.', unlock: { phase: 1 } },
-  { id: 'extraction', name: 'Extraction', description: 'Mines and drills per region: output, depth, risk and what is left.', unlock: { phase: 2 } },
+  { id: 'extraction', name: 'Extraction', description: 'Deposits and mines per base: output, how rich each deposit still is, and what is left.', unlock: { phase: 2 } },
   { id: 'life', name: 'Food & Life', description: 'Oxygen, water and food: made against used per colonist, reserves in sols.', unlock: { phase: 2 } },
   { id: 'energy', name: 'Energy', description: 'Power per source and building, batteries, the day and night curve, brownout order.', unlock: { phase: 2 } },
-  { id: 'colonists', name: 'Colonists', description: 'Jobs, idle hands, morale, housing and the drop pods.', unlock: { phase: 2 } },
+  { id: 'colonists', name: 'Colonists', description: 'Jobs, idle hands, morale, housing, and the arks from Earth.', unlock: { phase: 2 } },
   { id: 'safety', name: 'Safety', description: 'Risk per base, active accidents, repairs and shields.', unlock: { phase: 2 } },
   { id: 'priorities', name: 'Priorities', description: 'Drag to choose what keeps power first; automation rules from the Data & AI branch.', unlock: { phase: 2 } },
   { id: 'factories', name: 'Factories', description: 'Every production chain, bottlenecks in red, and the print queue.', unlock: { phase: 3 } },
@@ -61,7 +61,7 @@ export const TERRAFORMING_METERS = [
  * Automation rules (design doc ch. 12, "Regler"). They open with the Colony Automation research
  * (the Data & AI branch). `value` is the player-set threshold, if the rule has one.
  */
-export type AutomationRuleId = 'solarOnDeficit' | 'labsOffInBrownout' | 'suppliesBelow' | 'autoRepair' | 'idleToWork';
+export type AutomationRuleId = 'solarOnDeficit' | 'labsOffInBrownout' | 'autoRepair' | 'idleToWork';
 
 export interface AutomationRuleDef {
   id: AutomationRuleId;
@@ -74,7 +74,6 @@ export interface AutomationRuleDef {
 export const AUTOMATION_RULES: AutomationRuleDef[] = [
   { id: 'solarOnDeficit', name: 'More sun', text: 'Print a Solar Panel when a base’s daytime surplus is under {value}', value: { default: 10, min: 0, max: 50, step: 5, unit: '%' } },
   { id: 'labsOffInBrownout', name: 'Save the grid', text: 'Switch Research Labs off during a brownout, and on again when it is over' },
-  { id: 'suppliesBelow', name: 'Keep the stations happy', text: 'Send supplies when station morale is under {value}', value: { default: 60, min: 30, max: 90, step: 5, unit: '%' } },
   { id: 'autoRepair', name: 'Auto repair', text: 'Repair broken buildings right away (1 Spool each)' },
   { id: 'idleToWork', name: 'No idle hands', text: 'Put idle colonists to work: oxygen, water and food first' },
 ];

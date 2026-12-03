@@ -8,6 +8,7 @@ import {
   type AutomationRuleId,
   ACCIDENTS,
   BALANCE,
+  DEPOSIT_RULES,
   SPOOL_EXTRUDER,
   BUILDINGS,
   CLICK_ACTIONS,
@@ -27,6 +28,8 @@ import {
   canAfford,
   buildingCost,
   domeCapacity,
+  expeditionSeconds,
+  surveySeconds,
   plannedBeds,
   upgradeExtraBeds,
   extruderCost,
@@ -48,7 +51,8 @@ import {
 import { createBase, newBuilding, type Base, type GameState } from './state';
 import { markActive } from './systems/afk';
 import { addProduced } from './systems/production';
-import { applyLogEffects, logDef } from './systems/events';
+import { applyLogEffects, messageDef } from './systems/events';
+import { surveyTarget } from './systems/progress';
 
 const BASE_NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu'];
 
@@ -301,21 +305,44 @@ export function travelTo(state: GameState, baseId: string, now = Date.now()): bo
   return true;
 }
 
+/** True while the Rover is out (on an expedition or a survey). */
+export function isRoverBusy(state: GameState): boolean {
+  return state.rover.targetRegion !== null || !!state.rover.surveyBaseId;
+}
+
 export function canLaunchRover(state: GameState, regionId: string): boolean {
   return (
     isTechDone(state, 'roverNavigation') &&
-    state.rover.targetRegion === null &&
+    !isRoverBusy(state) &&
     !state.exploredRegions.includes(regionId) &&
     REGIONS.some((r) => r.id === regionId) &&
     canAfford(state, BALANCE.rover.cost)
   );
 }
 
+/** Expedition: the farther the region from your nearest base, the longer the trip (and the bigger the deposits). */
 export function launchRover(state: GameState, regionId: string, now = Date.now()): boolean {
   if (!canLaunchRover(state, regionId)) return false;
   markActive(state, now);
   pay(state, BALANCE.rover.cost);
-  state.rover = { targetRegion: regionId, remaining: BALANCE.rover.tripSeconds };
+  const trip = expeditionSeconds(state, regionId);
+  state.rover = { targetRegion: regionId, remaining: trip, total: trip };
+  return true;
+}
+
+/** Survey nearby (Marius, 03.12): the Rover looks for a small deposit close to this base. */
+export function canSurvey(state: GameState, baseId: string): boolean {
+  const base = getBase(state, baseId);
+  return !!base && isTechDone(state, 'roverNavigation') && !isRoverBusy(state) && surveyTarget(base) !== null && canAfford(state, DEPOSIT_RULES.survey.cost, base);
+}
+
+export function launchSurvey(state: GameState, baseId: string, now = Date.now()): boolean {
+  if (!canSurvey(state, baseId)) return false;
+  const base = getBase(state, baseId)!;
+  markActive(state, now);
+  pay(state, DEPOSIT_RULES.survey.cost, base);
+  const trip = surveySeconds(base);
+  state.rover = { targetRegion: null, remaining: trip, total: trip, surveyBaseId: baseId };
   return true;
 }
 
@@ -354,19 +381,6 @@ export function startResearch(state: GameState, tech: TechId, now = Date.now()):
   markActive(state, now);
   state.research.active = tech;
   state.research.progressRp = 0;
-  return true;
-}
-
-// ---------- Space stations ----------
-
-/** Phase 2: send food and water up to the stations. Raises station morale. */
-export function sendSupplies(state: GameState, now = Date.now()): boolean {
-  const s = BALANCE.stations.supplies;
-  if (state.domeAt === null || state.suppliesCooldown > 0 || !canAfford(state, s.cost)) return false;
-  markActive(state, now);
-  pay(state, s.cost);
-  state.stationMorale = Math.min(100, state.stationMorale + s.morale);
-  state.suppliesCooldown = s.cooldownSeconds;
   return true;
 }
 
@@ -418,7 +432,7 @@ export function dismissScene(state: GameState): boolean {
 
 export function answerLog(state: GameState, msgId: string, choice: number, now = Date.now()): boolean {
   const msg = state.log.find((m) => m.id === msgId);
-  const def = logDef(msgId);
+  const def = msg && messageDef(msg);
   if (!msg || !def?.choices || msg.answered !== null || msg.expired) return false;
   const c = def.choices[choice];
   if (!c) return false;

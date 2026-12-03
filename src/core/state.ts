@@ -1,5 +1,7 @@
 import {
+  ARRIVALS,
   BALANCE,
+  REGIONS,
   RESOURCE_IDS,
   RESOURCES,
   START_REGION,
@@ -7,13 +9,15 @@ import {
   type AchievementId,
   type AutomationRuleId,
   type BuildingId,
+  type DepositKind,
+  type LogMessageDef,
   type ResourceId,
   type TechId,
   type UpgradeId,
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Phases 3-6 come later; dashboards for them already know which phase they open in. */
 export type Phase = 1 | 2 | 3 | 4 | 5 | 6;
@@ -71,6 +75,24 @@ export interface Base {
   brownoutEpisode?: boolean;
   /** Seconds the grid has been fine since the last brownout tick. */
   powerOkFor?: number;
+  /** Deposits this base mines (kg): how big, and how much has been taken (Marius, 03.12). */
+  deposits: Partial<Record<DepositKind, Deposit>>;
+  /** How many times the Rover has surveyed near this base (each survey finds less). */
+  surveys?: number;
+}
+
+export interface Deposit {
+  size: number;
+  mined: number;
+}
+
+/** An ark from Earth that is in orbit, bringing its people down as fast as landing allows. */
+export interface ArkInOrbit {
+  wave: number;
+  name: string;
+  waiting: number;
+  /** Seconds before it cannot wait any more. */
+  hold: number;
 }
 
 export interface ActiveLogMessage {
@@ -81,6 +103,8 @@ export interface ActiveLogMessage {
   deadline: number | null;
   answered: number | null;
   expired: boolean;
+  /** A message made by the engine with live numbers (ark announcements), instead of one from LOG_MESSAGES. */
+  custom?: LogMessageDef;
 }
 
 export interface ActiveAccident {
@@ -90,7 +114,7 @@ export interface ActiveAccident {
   remaining: number;
   /** Set once the instant part of the effect has been applied. */
   hit?: boolean;
-  /** What happened, for the station log (e.g. "Solar Panel destroyed at Base Alpha"). */
+  /** What happened, for the colony log (e.g. "Solar Panel destroyed at Base Alpha"). */
   outcome?: string;
   /** Where it happened, for the pulsing marker on the planet: a base, or a region (Rover). */
   baseId?: string;
@@ -111,10 +135,6 @@ export interface GameState {
   resources: Record<ResourceId, number>;
   colonists: number;
   morale: number;
-  /** Morale up on the space stations (0-100). Unhappy people do not move down. */
-  stationMorale: number;
-  /** Seconds until "Send supplies" can be used again. */
-  suppliesCooldown: number;
 
   bases: Base[];
   /** The base the Commander is standing on (gets the Commander bonus). */
@@ -132,13 +152,31 @@ export interface GameState {
     progressRp: number;
   };
 
-  rover: { targetRegion: string | null; remaining: number };
+  /**
+   * The Rover: on an expedition to a region (targetRegion), or surveying near a base (surveyBaseId).
+   * `total` is the whole trip time, for the progress bar.
+   */
+  rover: { targetRegion: string | null; remaining: number; total?: number; surveyBaseId?: string };
 
   /** simSeconds when the first Pressure Dome was finished (drives the day/night clock), or null. */
   domeAt: number | null;
   daylight: { wasDay: boolean; nightClean: boolean };
 
-  dropPods: { timer: number; penaltyPods: number; nextPodSize: number | null };
+  /**
+   * Arks from Earth (Marius, 03.12). `wave` is the number of the next ark, `nextAt` the run second
+   * it arrives (null before the first dome), `size` its colonists. `announced` once Earth has told you.
+   * Arrived arks wait in `orbit` while their people land (`landingCredit` = colonists ready to come down).
+   */
+  arrivals: {
+    wave: number;
+    nextAt: number | null;
+    size: number;
+    announced: boolean;
+    /** Colonists from a deferred ark, added to the next one. */
+    carry: number;
+    orbit: ArkInOrbit[];
+    landingCredit: number;
+  };
   deathTimers: Record<'oxygen' | 'water' | 'food', number>;
   /** Emergency Rations in kg (BALANCE.rations). Eaten when Food is empty. */
   rations: number;
@@ -181,6 +219,10 @@ export interface GameState {
     produced: Partial<Record<ResourceId, number>>;
     colonistsArrived: number;
     colonistsDied: number;
+    /** Colonists who were still on an ark when it could not wait any more. */
+    colonistsLost: number;
+    /** Colonists you asked Earth not to send (they stayed behind). */
+    leftBehind: number;
     nightsWithoutBrownout: number;
     stormsSurvived: number;
     meteorsSeen: number;
@@ -198,9 +240,18 @@ export function createBase(id: string, name: string, regionId: string): Base {
     buildings: [],
     batteryKj: 0,
     // The capsule (Spool Maker) is switched off last: without Spools nothing can be built at all.
-    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery'],
+    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'landing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery'],
     brownout: false,
+    deposits: regionDeposits(regionId),
   };
+}
+
+/** The deposits a base founded in this region starts with. */
+export function regionDeposits(regionId: string): Partial<Record<DepositKind, Deposit>> {
+  const region = REGIONS.find((r) => r.id === regionId);
+  const out: Partial<Record<DepositKind, Deposit>> = {};
+  for (const [kind, size] of Object.entries(region?.deposits ?? {}) as [DepositKind, number][]) out[kind] = { size, mined: 0 };
+  return out;
 }
 
 export function newBuilding(state: GameState, type: BuildingId, printing: boolean, timer = 0): PlacedBuilding {
@@ -228,8 +279,6 @@ export function createInitialState(now = Date.now()): GameState {
     resources,
     colonists: 0,
     morale: BALANCE.morale.start,
-    stationMorale: BALANCE.stations.startMorale,
-    suppliesCooldown: 0,
     bases: [],
     currentBaseId: 'alpha',
     exploredRegions: [START_REGION],
@@ -240,7 +289,7 @@ export function createInitialState(now = Date.now()): GameState {
     rover: { targetRegion: null, remaining: 0 },
     domeAt: null,
     daylight: { wasDay: true, nightClean: true },
-    dropPods: { timer: BALANCE.dropPods.intervalSeconds, penaltyPods: 0, nextPodSize: null },
+    arrivals: { wave: 1, nextAt: null, size: ARRIVALS.firstSize, announced: false, carry: 0, orbit: [], landingCredit: 0 },
     deathTimers: { oxygen: 0, water: 0, food: 0 },
     rations: BALANCE.rations.start,
     onRations: false,
@@ -261,6 +310,8 @@ export function createInitialState(now = Date.now()): GameState {
       produced: {},
       colonistsArrived: 0,
       colonistsDied: 0,
+      colonistsLost: 0,
+      leftBehind: 0,
       nightsWithoutBrownout: 0,
       stormsSurvived: 0,
       meteorsSeen: 0,

@@ -2,9 +2,10 @@ import { HISTORY, RESOURCE_IDS } from '../../data';
 import { amountTotal } from '../queries';
 import type { GameState } from '../state';
 import type { PowerReport } from './power';
+import { earthHabitability } from './arrivals';
 
 /** The series the Statistics dashboard can draw. Resource series use the resource id. */
-export const HISTORY_EXTRA = ['colonists', 'morale', 'stationMorale', 'powerGen', 'powerUse', 'died', 'rp'] as const;
+export const HISTORY_EXTRA = ['colonists', 'morale', 'earth', 'powerGen', 'powerUse', 'died', 'rp'] as const;
 
 /** Records one sample every `history.every` seconds (pure, runs headless too). */
 export function updateHistory(state: GameState, power: Record<string, PowerReport>): void {
@@ -17,7 +18,7 @@ export function updateHistory(state: GameState, power: Record<string, PowerRepor
   const reports = Object.values(power);
   row.colonists = state.colonists;
   row.morale = state.morale;
-  row.stationMorale = state.stationMorale;
+  row.earth = earthHabitability(state);
   row.powerGen = reports.reduce((s, p) => s + p.generationKw, 0);
   row.powerUse = reports.reduce((s, p) => s + p.requestedKw, 0);
   row.died = state.stats.colonistsDied;

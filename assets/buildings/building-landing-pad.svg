@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- landingPad: 160×120, ground at y=100. A sintered pad with beacon masts; a pod comes down on it. Classes from src/ui/art/buildingArt.css. -->
+  <path class="ba-d" d="M18 100 L30 92 H130 L142 100z"/>
+  <path d="M44 96h72" stroke="var(--gold)" stroke-opacity=".55" stroke-dasharray="6 5"/>
+  <circle cx="80" cy="96" r="3" fill="none" stroke="var(--gold)" stroke-opacity=".7"/>
+  <rect x="24" y="58" width="4" height="36" class="ba-m"/><rect x="132" y="58" width="4" height="36" class="ba-m"/>
+  <circle cx="26" cy="56" r="3" fill="#ff8a5c" class="ba-blink"/><circle cx="134" cy="56" r="3" fill="#ff8a5c" class="ba-blink"/>
+  <g class="ba-descend"><path class="ba-b" d="M70 66 L72 50 Q80 42 88 50 L90 66z"/><rect x="74" y="54" width="12" height="5" class="ba-gl"/>
+  <path class="ba-l" d="M72 66 l-4 8 M88 66 l4 8"/><path d="M76 68 l4 8 l4 -8z" fill="#ffd27a" class="ba-flicker"/></g>
+</svg>

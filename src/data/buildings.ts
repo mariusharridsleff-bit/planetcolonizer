@@ -24,13 +24,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   regolithScraper: {
     id: 'regolithScraper', name: 'Regolith Scraper', category: 'mine',
     costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 0.6 }, workerSlots: 2,
-    printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    printSeconds: 15, deposit: 'regolith', unlock: { kind: 'built', building: 'solarPanel' },
     description: 'Scrapes regolith from the surface (0.6 kg/s). Mine T1.',
   },
   iceExtractor: {
     id: 'iceExtractor', name: 'Ice Extractor', category: 'water',
     costGrowth: 1.12, cost: { spool: 3, regolith: 60 }, powerKw: -2, outputs: { water: 0.3 }, workerSlots: 2,
-    printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    printSeconds: 15, deposit: 'ice', unlock: { kind: 'built', building: 'solarPanel' },
     description: 'Digs and melts ice into drinking water. Water T1.',
   },
   o2Generator: {
@@ -101,8 +101,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   oreDrill: {
     id: 'oreDrill', name: 'Ore Drill', category: 'mine',
     costGrowth: 1.1, cost: { spool: 4, regolith: 60 }, powerKw: -2, outputs: { ironOre: 0.5 }, workerSlots: 2,
-    printSeconds: 20, requiresRegionTag: 'ironRich', unlock: { kind: 'research', tech: 'smelting' },
-    description: 'Drills iron ore. Iron-rich regions only. Mine T1.',
+    printSeconds: 20, deposit: 'iron', unlock: { kind: 'research', tech: 'smelting' },
+    description: 'Drills iron ore from an Iron Deposit. Mine T1.',
   },
   smelter: {
     id: 'smelter', name: 'Smelter', category: 'factory',
@@ -143,6 +143,20 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: 'One more 3D printer on this base: one more building printed at the same time.',
   },
 
+  // ---- Landing (Marius, 03.12): arks from Earth wait in orbit until their people can come down ----
+  landingPad: {
+    id: 'landingPad', name: 'Landing Pad', category: 'landing',
+    costGrowth: 1.2, cost: { spool: 8, regolith: 250, glass: 40 }, powerKw: -1, landingPerMinute: 15, workerSlots: 0, printSeconds: 30,
+    upgradesTo: 'spaceport', unlock: { kind: 'research', tech: 'landingGuidance' },
+    description: 'A sintered pad with guidance beacons: 15 colonists per minute can land from an ark in orbit.',
+  },
+  spaceport: {
+    id: 'spaceport', name: 'Spaceport', category: 'landing',
+    cost: { spool: 40, regolith: 900, glass: 200, iron: 150, aluminium: 100 }, powerKw: -4, landingPerMinute: 150, workerSlots: 0, printSeconds: 60,
+    unlock: { kind: 'research', tech: 'orbitalLogistics' },
+    description: 'Upgrade of Landing Pad. Shuttles, cranes and a terminal: 150 colonists per minute.',
+  },
+
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
@@ -159,8 +173,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   bauxiteDrill: {
     id: 'bauxiteDrill', name: 'Bauxite Drill', category: 'mine',
     costGrowth: 1.10, cost: { spool: 4, regolith: 60, glass: 10 }, powerKw: -2, outputs: { aluminiumOre: 0.4 }, workerSlots: 2,
-    printSeconds: 20, requiresRegionTag: 'aluminiumRich', unlock: { kind: 'research', tech: 'smelting' },
-    description: 'Drills aluminium ore. Aluminium-rich regions only.',
+    printSeconds: 20, deposit: 'bauxite', unlock: { kind: 'research', tech: 'smelting' },
+    description: 'Drills aluminium ore from a Bauxite Deposit.',
   },
   aluminiumRefinery: {
     id: 'aluminiumRefinery', name: 'Aluminium Refinery', category: 'factory',

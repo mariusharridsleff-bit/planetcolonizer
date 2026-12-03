@@ -31,7 +31,7 @@ export const SCENES: SceneDef[] = [
     id: 'landing', eyebrow: 'Chapter 1 · Acidalia Planitia', title: 'Alone on Mars', image: 'landing', trigger: { kind: 'start' },
     text: [
       'The capsule is down. The parachutes lie in the red dust like spilled paint, and the radio hisses with the voices of people very far away.',
-      'Earth is still there, for now. The space stations are full. Somebody has to make this place livable, and today that somebody is you.',
+      'Three years after the impact, Earth is still there, for now. The skies are grey and the harvests fail. Somebody has to make this place livable before the arks come, and today that somebody is you.',
       'Start small: dig, print, breathe.',
     ],
   },
@@ -39,7 +39,7 @@ export const SCENES: SceneDef[] = [
     id: 'dome', eyebrow: 'Chapter 2 · Outpost', title: 'A roof over the sky', image: 'dome', trigger: { kind: 'built', building: 'pressureDome' },
     text: [
       'The last pane clicks into place and the pumps fill the dome with air you made yourself.',
-      'Up on the stations, people crowd around a grainy picture of a glowing bubble on a red plain. The first drop pod is already being loaded.',
+      'On Earth, people crowd around a grainy picture of a glowing bubble on a red plain. The first ark is already on its way.',
       'From now on the sun sets. Keep the lights on.',
     ],
   },
@@ -54,7 +54,7 @@ export const SCENES: SceneDef[] = [
     id: 'secondBase', eyebrow: 'Chapter 3 · Network', title: 'Two lights on the map', image: 'secondBase', trigger: { kind: 'bases', count: 2 },
     text: [
       'From orbit you can now see two small lights on Mars instead of one.',
-      'It is still nothing. But it is twice as much nothing as yesterday, and the stations have started calling it a colony.',
+      'It is still nothing. But it is twice as much nothing as yesterday, and Earth has started calling it a colony.',
     ],
   },
   // Terraforming (phase 5). Structure only, so the moments are ready when the planet can change.

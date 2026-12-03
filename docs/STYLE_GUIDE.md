@@ -60,6 +60,7 @@ Don't use teal or gold for decoration.
 | mine | `#c1440e` Mars rust | factory | `#d06b9b` pink |
 | water | `#3b9ede` blue | project | `#ffffff` white |
 | oxygen | `#3ee6d6` teal | food | `#6cc56c` green |
+| landing | `#ffb07a` peach | | |
 
 Exotic substances get their own signature colour when they arrive (suggestion: Aserith violet
 crystal, Vyrelium cold silver-blue, Pyronth plasma orange, Sylvex bio-green). Add them to this
@@ -87,8 +88,8 @@ Loaded from Google Fonts in `index.html`.
 ┌──────────────── Top bar: life support │ materials │ power, colonists │ day/night, run time ────────────────┐
 │ Side │                          ┆                                   │ Next goal                        │
 │ menu │   3D planet              ┆  Detail view (Planet / Region /   │ Manual work                      │
-│      │   (always visible,       ┆  Base tabs): base scene on top,   │ Space stations, upgrades         │
-│      │   nothing on top of it)  ┆  base header + stack rows below   │ ┌ Station log (small card) ┐     │
+│      │   (always visible,       ┆  Base tabs): base scene on top,   │ Earth & arks, upgrades           │
+│      │   nothing on top of it)  ┆  base header + stack rows below   │ ┌ Colony log (small card) ┐      │
 │      │                          ┆                                   │ └──────────────────────────┘     │
 └──────┴──────────────────────────┴───────────────────────────────────┴──────────────────────────────────┘
 ```
@@ -96,7 +97,7 @@ Loaded from Google Fonts in `index.html`.
 - Planet left, detail view right (Marius, 02.12). Default split 45/55, drag the line between them
   (25–75 %), double-click it to make the detail view big; the split is remembered in the browser
   (`LAYOUT` in `src/ui/prefs.ts`). × in the tab bar hides the detail view, the Base menu button brings it back.
-- The station log is a small card at the bottom of the right column: messages that need an answer
+- The colony log is a small card at the bottom of the right column: messages that need an answer
   come first (gold border and countdown), then the 3 newest; `Log (N more) ⌄` opens the rest.
 - Spacing steps: 4, 6, 8, 12, 14, 16 px. Panel padding 14 px.
 - Radius: 2 px tags, 3–4 px buttons and cards, 6 px floating panels. Nothing rounder.
@@ -135,8 +136,9 @@ New components reuse these before inventing a look.
 ## 6. Writing and naming (in-game text)
 
 - **All in-game text is English.** Docs for Marius and the progress report are Norwegian.
-- Voice: short, practical, a little dry. Station log messages are from people on dying Earth
-  and the space stations: human and specific, never jokey about the collapse.
+- Voice: short, practical, a little dry. Colony log messages are from people on dying Earth
+  (Exodus Command, Earth Relay) and the arks on their way: human and specific, never jokey about
+  the collapse. Arks have names (Ark Ceres, Ark Kestrel…).
 - Buttons are verbs: Mine Regolith, Dig Ice, Melt Ice, Print, Research, Assign.
 - **Names are Title Case** for resources, buildings, research and regions: Composite Spool,
   Regolith Scraper, Hydro Box, Pressure Dome, Habitat Module.

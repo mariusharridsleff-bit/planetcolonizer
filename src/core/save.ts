@@ -1,4 +1,4 @@
-import { createInitialState, SAVE_VERSION, type GameState } from './state';
+import { createInitialState, regionDeposits, SAVE_VERSION, type GameState } from './state';
 import { markScenesSeen } from './systems/scenes';
 
 export const SAVE_KEY = 'planetcolonizer.save';
@@ -23,6 +23,29 @@ export function migrate(raw: unknown): GameState {
   if (data.version < 5 && Array.isArray(data.bases)) {
     for (const base of data.bases) {
       if (Array.isArray(base.powerPriority)) base.powerPriority = ['core', ...base.powerPriority.filter((c) => c !== 'core')];
+    }
+  }
+  // v7 (Marius, 03.12): no more space stations. Drop pods became arks from Earth, every base got
+  // deposits from its region, and Landing Pads got their own place in the brownout order.
+  if (data.version < 7) {
+    const old = data as Record<string, unknown>;
+    delete old.stationMorale;
+    delete old.suppliesCooldown;
+    delete old.dropPods;
+    if (Array.isArray(data.bases)) {
+      for (const base of data.bases) {
+        base.deposits ??= regionDeposits(base.regionId);
+        if (Array.isArray(base.powerPriority) && !base.powerPriority.includes('landing')) {
+          const at = base.powerPriority.indexOf('housing');
+          base.powerPriority.splice(at === -1 ? base.powerPriority.length : at + 1, 0, 'landing');
+        }
+      }
+    }
+    if (data.automation?.rules) delete (data.automation.rules as Record<string, unknown>).suppliesBelow;
+    if (Array.isArray(data.log)) data.log = data.log.filter((m) => !['firstPod', 'waterRequest', 'failedHarvest', 'cargoPod', 'familyOfFive', 'hab1Failing'].includes(m.id));
+    // A run that already has its dome gets its first ark right away.
+    if (typeof data.domeAt === 'number') {
+      data.arrivals = { wave: 1, nextAt: (data.simSeconds ?? 0) + 90, size: 2, announced: false, carry: 0, orbit: [], landingCredit: 0 };
     }
   }
   const from = data.version;

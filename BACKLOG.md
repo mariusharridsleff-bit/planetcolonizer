@@ -3,21 +3,32 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## 💡 Kommende features (ideer)
+- [x] Nytt narrativ (Marius 03.12): asteroidenedslag og klimakatastrofer, jorda blir ubeboelig, ingen romstasjoner. Kolonister kommer i arker fra jorda som varsles på forhånd og vokser over mange timer (ca. 45 etter 1 t, 300 etter 3 t, 4 300 etter 8 t, 24 000 etter 12 t). Senger, livsgrunnlag og landing må være klare før de lander; uten seng venter de i bane i 10 min og går så tapt. Valg når du ikke er klar: «Send all», «Only N», «Next ark». Earth-panel med beboelighet som synker (laget 03.12).
+- [x] Landing som flaskehals: dropp-kapsler 3/min, Landing Pad +15/min (Landing Guidance), Spaceport +150/min (Orbital Logistics) (laget 03.12).
+- [x] Deposits som driver for nye baser (Marius 03.12): hver base har deposits fra regionen (tonn), gruvene går for fullt de første 40 % og så stadig saktere ned til 25 %. Roveren: «Survey nearby» finner små deposits nær en base, ekspedisjoner til fjerne regioner tar lengre tid og har større deposits (laget 03.12).
+- [ ] SENERE: Mass Driver Terminal (landing trinn 3) og større boligtrinn før arkene passerer ca. 1 500 kolonister (etter 5–6 timer). Uten dem må spilleren velge «Only N».
+- [ ] SENERE: flere baseplasser enn én per region (i dag 8 regioner = maks 8 baser), f.eks. flere sites per region som Roveren finner, så det alltid finnes en ny deposit å dra til.
+- [ ] VURDER (Marius): skal kolonister som ikke får landet gå tapt (nå), eller heller snu/bli igjen på jorda?
+- [x] Visuals for alt som kan bygges: animerte 2D-tegninger (SVG + CSS), basepanorama rundt domen med transportbånd, egen byggvisning, printeanimasjon, Drop Pod og Rover (laget 02.–03.12).
+- [ ] SENERE: små ikoner for byggene på selve planeten (fra visuals-forslaget). Forslag godkjent (Marius 02.12): https://claude.ai/artifact/XiXgk4VGhQj2GF2c2yeEG3
+- [x] Ny layout: planeten til venstre, detaljvindu til høyre med dra-bar skillelinje, liten Station log i høyre kolonne, kompakte stabelrader (Marius 02.12, laget 02.12).
 - [x] Emergency Rations: 60 kg nødrasjoner som spises når maten er tom (1 kg dekker 4 kg mat). Mens du lever på dem går alt i halv fart og manuelt arbeid gir 50 %; matbygg går i full fart så du kommer deg ut. Fylles opp igjen av overskuddsmat (Marius 02.12).
+- [x] Tydelig gul «Reset game»-knapp i Settings med advarsel om at all progress forsvinner (Marius 02.12, laget 02.12).
+- [ ] SENERE (når innlogging kommer): spillet lever videre på kontoen i stedet for bare i nettleseren. Vurder en reset som tar deg tilbake til starten av siste rebirth i stedet for helt fra start (Marius 02.12).
 - [x] Planeten roterer halvparten så fort (bare visuelt, dag og natt har sin egen klokke) (Marius 29.11).
 - [ ] SENERE: Planetary Power Grid, solfelt rundt hele planeten koblet i et nett så solenergien går hele døgnet. Et langt prosjekt, sammen med SMR/MSR og annen energiteknologi (Marius 29.11).
-- [x] Moral på romstasjonene styrer Drop Pods, med Send supplies fra fase 2 (Marius 29.11).
+- [x] ~~Moral på romstasjonene styrer Drop Pods, med Send supplies fra fase 2 (Marius 29.11).~~ Erstattet av arker fra jorda 03.12.
 - [x] Større startlast: 90 kg O₂, 60 L vann, 50 kg mat (Marius 29.11).
 - [x] Printer-teknologi: Printer Mk II, Print Bay, Large-Format Printer (Marius 29.11).
-- [x] Stasjonsmoralen synker 1 % per minutt fra fase 2 (Marius 29.11). Konstant: `BALANCE.stations.decayPerMinute`.
-- [ ] FØLG MED: skru ned stasjonsmoralens fall hvis det tar for mye fokus å holde stasjonene happy (Marius 29.11).
+- [x] ~~Stasjonsmoralen synker 1 % per minutt fra fase 2 (Marius 29.11).~~ Fjernet 03.12 (ingen romstasjoner).
+- [x] ~~FØLG MED: skru ned stasjonsmoralens fall (Marius 29.11).~~ Utgår 03.12, stasjonene finnes ikke lenger.
 - [x] Geothermal Tap (+4 kW dag og natt), utbyggbare batterier og Grand Dome (200 kolonister) (Marius 29.11).
 - [ ] Energi senere: SMR i fase 3, fusjonsreaktor(er) i fase 5, flere batteritrinn (Marius 29.11).
 - [ ] Domer mot 1 milliard: SuperDome (titusenvis, fase 4, egne rør for vann, mat og strøm) og Arcology/Megacity (millioner, fase 6) (Marius 29.11).
 - [x] Plass-systemet fjernet: bare kolonistkapasitet i domen begrenser en base (40 på Alpha, 30 ellers). Bygg blir dyrere per ekstra bygg av samme type (Marius 29.11).
 - [x] Nye materialer: Silica → Glass (Sifter, Glass Kiln) og Aluminium Ore → Aluminium (Bauxite Drill i noen regioner, Aluminium Refinery) (Marius 29.11).
 - [x] Fem nye milde ulykker: Frozen Pipe, Seal Leak, Sand Clog, Rover Stuck, Spool Jam (Marius 29.11).
-- [ ] Bygg som står rundt domen, vist i 3D på planeten (ikke laget ennå).
+- [~] Bygg som står rundt domen: vises nå i basescenen (03.12). På selve planeten kommer de som små ikoner senere.
 - [x] Hver base har eget materiallager til «Inter-Base Transport» er forsket. Målet vises rett etter ny base. Oxygen/Water/Food er felles hele tiden (Marius 29.11).
 - [x] Ikoner på hvert punkt i hamburgermenyen (Marius 29.11).
 - [x] Battery Bank II: oppgradering til 2 × pris, ingen ekstra plass, 6 000 kJ (Marius 29.11).
@@ -35,27 +46,27 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Kjøp flere: ×1, ×5, ×10, ×25, ×100, ×500 og Max i byggmenyen (29.11).
 - [x] Dashbord som følger zoomnivået: Planet (bane), Region og Base (29.11). Terraforming kommer inn i Planet-dashbordet i fase 5.
 - [x] Feste et dashbord (Pin) så det blir stående mens du flyr rundt (29.11).
-- [ ] Ulykker som pulserende markører på planeten (klikk flyr kameraet dit).
-- [ ] Baseikoner med nøkkeltall på planeten.
+- [x] Ulykker som pulserende markører på planeten (klikk flyr kameraet dit) (01.12).
+- [x] Baseikoner med nøkkeltall på planeten (01.12).
 - [x] Balanseringssimulator for den første timen: `npm run sim`, rapport i `docs/SIM_REPORT.md` (29.11).
 - [x] Klikkfølelse: tall som spretter, puls, rist ved nei, lyd (kan slås av i Settings) (29.11). Grafikk/animasjon av selve byggene gjenstår.
-- [ ] Første inntrykk og kapittelscener (tekst og bilde) ved milepæler: første kolonist, første regn, første fugl.
+- [x] Første inntrykk og kapittelscener (tekst og bilde) ved milepæler: landing, dome, første kolonist, andre base (01.12). Første regn og første fugl er klare og vises når terraforming kommer.
 
 ### Globale dashbord (designdokumentet kap. 12)
-- [ ] Ressursoversikt: beholdning, grense, produksjon/forbruk, trend og tid til fullt/tomt.
-- [ ] Utvinning (fase 2): gruver per region, dybde, risiko, gjenværende forekomst.
-- [ ] Mat og liv (fase 2): produksjon mot forbruk per kolonist, reserver i dager.
-- [ ] Energi (fase 2): per kilde og bygg, batterier, dag/natt-kurve, prioritetsliste for brownout.
-- [ ] Kolonister (fase 2): fordeling på jobber, ledige hender, trivsel, boliger.
-- [ ] Sikkerhet og beredskap (fase 2): risiko per base, skjold, reparasjoner.
-- [ ] Fabrikker og produksjon (fase 3): kjeder, flaskehalser i rødt, byggekø.
-- [ ] Kart og regioner (fase 4), Terraforming (fase 5), Rom og asteroidebelte (fase 5).
-- [ ] Statistikk med grafer over tid.
-- [ ] Prioriteringer med dra og slipp, og enkle automatiseringsregler (Data og AI-grenen).
+- [x] Ressursoversikt: beholdning, grense, produksjon/forbruk, trend og tid til fullt/tomt (01.12).
+- [x] Utvinning (fase 2): gruver per region, dybde, risiko, gjenværende forekomst (01.12; dybde og forekomst får ekte tall når gruvedybde kommer).
+- [x] Mat og liv (fase 2): produksjon mot forbruk per kolonist, reserver i dager (sols) (01.12).
+- [x] Energi (fase 2): per kilde og bygg, batterier, dag/natt-kurve, prioritetsliste for brownout (01.12).
+- [x] Kolonister (fase 2): fordeling på jobber, ledige hender, trivsel, boliger (01.12).
+- [x] Sikkerhet og beredskap (fase 2): risiko per base, skjold, reparasjoner (01.12; skjold kommer med senere forskning).
+- [x] Fabrikker og produksjon (fase 3): kjeder, flaskehalser i rødt, byggekø (01.12, åpnes i fase 3).
+- [x] Kart og regioner (fase 4), Terraforming (fase 5), Rom og asteroidebelte (fase 5): struktur ferdig og skjult til fasen (01.12). Innholdet fylles når fasene bygges.
+- [x] Statistikk med grafer over tid (01.12).
+- [x] Prioriteringer med dra og slipp, og enkle automatiseringsregler (Data og AI-grenen, forskningen Colony Automation) (01.12).
 
 ### Senere faser og systemer
 - [ ] Fase 3 Industri, fase 4 Koloni-nettverk, fase 5 Terraforming, fase 6 Megabyer med egne ressurser, bygg og tallskala (tonn → Mt → Gt).
-- [ ] Gruvedybde, forekomster som tømmes, sjeldne stoffer (palladium, platina, helium-3).
+- [~] Forekomster som tynnes ut: laget 03.12 (deposits). Gruvedybde og sjeldne stoffer (palladium, platina, helium-3) gjenstår.
 - [ ] Eksotiske stoffer: Aserith, Vyrelium, Pyronth, Sylvex, og Stoffkodeks i History.
 - [ ] Energisystemet videre (reaktorer, fusjon), fullt teknologitre som zoombart nettverk.
 - [ ] Terraforming-målere som påvirker hverandre, og planeten som endrer farge, is, skyer og bylys.
@@ -67,19 +78,21 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [ ] En test feilet én gang av fire under deploy på laptopen 02.12 og gikk grønt ellers (trolig tidsgrensen i simulatortesten). Finn testen og gjør den stabil.
 - [x] Maten gikk tom rett etter domen, og det var uklart hvordan man lager mer. Hydro Box gir nå 0,04 kg/s (var 0,02), Greenhouse 0,08 (var 0,06), mat varsler 5 min før, og målet «Grow more food» sier hva du skal gjøre (Marius 02.12).
 - [x] Maskiner som ble satt til å jobbe hardere (arbeidere, Overdrive), produserte mer uten å trekke mer strøm. Nå følger strømforbruket effekten (Marius 29.11).
 - [x] Spool Maker ble slått av først ved strømbrudd, så en spiller kunne sitte fast i fase 1 uten Spools. Nå mister kapselen strømmen sist (funnet av simulatoren, 29.11).
 - [x] Fase 1 tar nå 33 min (aktiv) og 42 min (avslappet). Regolith, Glass og domen er strammet inn (Marius 29.11).
-- [ ] Balanse: Regolith står fortsatt fullt 37 av 60 min hos den aktive spilleren (Glass er flaskehalsen).
-- [ ] Fase 1 trenger flere små delmål mellom Spool Extruder og domen (12–13 min uten nytt mål).
+- [x] Balanse: Regolith står fortsatt fullt 37 av 60 min hos den aktive spilleren (Glass er flaskehalsen). Nå under 10 min (01.12).
+- [x] Fase 1 trenger flere små delmål mellom Spool Extruder og domen (12–13 min uten nytt mål). Domen i fire trinn, Storage Depot, Battery Bank og Glassblower/Kiln Insulation (01.12).
 - [x] Idle gir ikke progresjon: idle-spillere kommer ikke gjennom fase 1 på en time, de bygger bare opp lager (Marius 29.11).
 - [x] Romstasjonene ber ikke om noe i fase 1. Å ignorere dem gir −20 % trivsel, 3 halvtomme Drop Pods og 3 min forsinkelse (Marius 29.11).
-- [ ] Balanse: strømbrudd i 33–42 av 60 min. Glass Kiln og Aluminium Refinery trekker mye.
-- [ ] Balanse: Storage Depot bygges aldri, og livsgrunnlaget er ingen trussel etter fase 1.
-- [ ] Balanse: to pauser på 7 min mellom mål midt i timen.
+- [x] Balanse: strømbrudd i 33–42 av 60 min. Nå 11 min (01.12).
+- [x] Balanse: Storage Depot bygges aldri, og livsgrunnlaget er ingen trussel etter fase 1. Depot trengs nå for domen, og livsgrunnlaget går ned mot 1–5 % (01.12).
+- [x] Balanse: to pauser på 7 min mellom mål midt i timen (01.12). Igjen: 6 min Glassblower → Dome Glazing, 9 min Steel → Iron Tools (fase 2).
 - [x] Klikk på en ikke-grunnlagt region hoppet ut igjen etter ca. 1 s (kameraet fløy feil fordi planeten roterer). Fikset (Marius 29.11).
 - [x] Strømtallene viser nå hele behovet, også under strømbrudd (Marius 29.11).
+- [ ] Print Bay bygges aldri i simulatoren (01.12). Trengs den før fase 3?
 - [x] Strømbrudd blinket så mye at det så ut som en glitch. Bygg holdes av til batteriet er 50 % ladet, og varselet pulserer bare tre ganger (Marius 29.11).
 - [x] Raten for Oxygen/Water/Food vekslet mellom grønt og rødt ved fullt lager. Nå glattet, og fullt lager viser grønn «±0/s» (Marius 29.11).
 - [x] Earth Relay-meldingen «failed harvest in the southern belt» kunne leses som asteroidebeltet. Skrevet om til kornavlinger i Sør-Europa (29.11).

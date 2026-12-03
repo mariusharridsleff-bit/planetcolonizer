@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- spaceport: 160×120, ground at y=100. Two pads, a terminal with windows, a control tower and a shuttle coming down. Classes from src/ui/art/buildingArt.css. -->
+  <path class="ba-d" d="M4 100 L12 94 H74 L80 100z"/><path class="ba-d" d="M80 100 L86 94 H148 L156 100z"/>
+  <path d="M18 97h52M92 97h52" stroke="var(--gold)" stroke-opacity=".55" stroke-dasharray="6 5"/>
+  <path class="ba-b" d="M60 100 V80 Q80 70 100 80 V100z"/>
+  <rect x="66" y="84" width="6" height="5" class="ba-gl"/><rect x="77" y="82" width="6" height="5" class="ba-gl"/><rect x="88" y="84" width="6" height="5" class="ba-gl"/>
+  <rect x="112" y="46" width="6" height="48" class="ba-m"/><path class="ba-b" d="M106 40 H124 L121 50 H109z"/><rect x="110" y="42" width="10" height="4" class="ba-gl ba-glow"/>
+  <circle cx="115" cy="36" r="2.5" fill="#ff8a5c" class="ba-blink"/>
+  <g class="ba-descend"><path class="ba-b" d="M30 74 L32 54 Q40 44 48 54 L50 74z"/><path class="ba-l" d="M32 74 l-4 8 M48 74 l4 8"/><path d="M36 76 l4 9 l4 -9z" fill="#ffd27a" class="ba-flicker"/></g>
+  <g class="ba-crane"><path class="ba-l" d="M134 94 V60 H148"/><g class="ba-bob"><line x1="146" y1="60" x2="146" y2="72" stroke="#9aa4b1"/><rect x="141" y="72" width="10" height="8" class="ba-b"/></g></g>
+</svg>

@@ -12,3 +12,4 @@ export * from './addons';
 export * from './scenes';
 export * from './dashboards';
 export * from './buildingArt';
+export * from './arrivals';

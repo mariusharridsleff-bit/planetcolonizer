@@ -2,8 +2,8 @@
   import Modal from './Modal.svelte';
   import { act, g } from '../game.svelte';
   import { BALANCE, REGIONS } from '../../data';
-  import { canFoundBase, canLaunchRover, foundBase, isTechDone, launchRover, missingResources } from '../../core';
-  import { costText, notEnoughText } from '../format';
+  import { canFoundBase, canLaunchRover, expeditionSeconds, foundBase, isRoverBusy, isTechDone, launchRover, missingResources } from '../../core';
+  import { clock, costText, depositsText, notEnoughText } from '../format';
 
   let s = $derived(g.s);
   let roverReady = $derived(isTechDone(s, 'roverNavigation'));
@@ -11,12 +11,14 @@
 
 <Modal title="Regions">
   <p class="hint">
-    New bases can only be founded in regions explored by Rover.
-    Rover: {costText(BALANCE.rover.cost)}, {BALANCE.rover.tripSeconds} s per trip.
+    New bases can only be founded in regions explored by Rover. Far regions take longer to reach but have bigger deposits.
+    Rover: {costText(BALANCE.rover.cost)} per expedition.
     New Base Kit: {costText(BALANCE.newBaseKit.cost)}.
   </p>
   {#if s.rover.targetRegion}
-    <p class="busy">Rover is exploring {REGIONS.find((r) => r.id === s.rover.targetRegion)?.name} · {Math.ceil(s.rover.remaining)} s left</p>
+    <p class="busy">Rover is exploring {REGIONS.find((r) => r.id === s.rover.targetRegion)?.name} · {clock(s.rover.remaining)} left</p>
+  {:else if s.rover.surveyBaseId}
+    <p class="busy">Rover is surveying near {s.bases.find((b) => b.id === s.rover.surveyBaseId)?.name} · {clock(s.rover.remaining)} left</p>
   {/if}
   <table>
     <tbody>
@@ -25,7 +27,7 @@
         {@const base = s.bases.find((b) => b.regionId === r.id)}
         <tr>
           <td><strong>{r.name}</strong><br /><small>{explored ? r.description : 'Unexplored'}</small></td>
-          <td><small>{explored ? r.tags.join(', ') : '?'}</small></td>
+          <td><small>{explored ? depositsText(r.deposits) : `? · ${clock(expeditionSeconds(s, r.id))} trip`}</small></td>
           <td class="act">
             {#if base}
               <span class="ok">{base.name}</span>
@@ -38,7 +40,7 @@
               <button disabled={!roverReady || !canLaunchRover(s, r.id)} onclick={() => act((st) => launchRover(st, r.id))}>
                 {roverReady ? 'Send Rover' : 'Needs Rover Navigation'}
               </button>
-              {#if roverReady && !s.rover.targetRegion && missing.length}<br /><small class="not-enough">{notEnoughText(missing)}</small>{/if}
+              {#if roverReady && !isRoverBusy(s) && missing.length}<br /><small class="not-enough">{notEnoughText(missing)}</small>{/if}
             {/if}
           </td>
         </tr>

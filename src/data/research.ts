@@ -2,7 +2,7 @@ import type { TechDef, TechId } from './types';
 
 /** Source: "Planetcolonizer – Den første timen", chapter 7. */
 export const TECHS: Record<TechId, TechDef> = {
-  roverNavigation: { id: 'roverNavigation', name: 'Rover Navigation', costRp: 50, requires: [], description: 'Unlocks the Rover and region exploration.' },
+  roverNavigation: { id: 'roverNavigation', name: 'Rover Navigation', costRp: 50, requires: [], description: 'Unlocks the Rover: survey near a base for small deposits, or explore far regions for big ones.' },
   overdrive: { id: 'overdrive', name: 'Overdrive', costRp: 60, requires: [], description: 'Click a building for double speed for 10 s.' },
   smelting: { id: 'smelting', name: 'Smelting', costRp: 100, requires: ['roverNavigation'], description: 'Unlocks Ore Drill, Smelter, Bauxite Drill and Aluminium Refinery.' },
   toolMaking: { id: 'toolMaking', name: 'Tool Making', costRp: 150, requires: ['smelting'], description: 'Unlocks Workshop and Iron Tools.' },
@@ -19,6 +19,9 @@ export const TECHS: Record<TechId, TechDef> = {
   largeFormatPrinter: { id: 'largeFormatPrinter', name: 'Large-Format Printer', costRp: 250, requires: ['printerMk2'], description: 'Prints the big structures: the Grand Dome now, SMRs and SuperDomes later.' },
   // Data & AI branch (design doc ch. 9 and 12): simple automation rules.
   colonyAutomation: { id: 'colonyAutomation', name: 'Colony Automation', costRp: 150, requires: ['roverNavigation'], description: 'Data & AI: simple rules that run the colony for you (Priorities dashboard).' },
+  // The exodus (Marius, 03.12): arks wait in orbit, and landing capacity is a bottleneck.
+  landingGuidance: { id: 'landingGuidance', name: 'Landing Guidance', costRp: 120, requires: [], description: 'Landing Pad: guided landings for 15 colonists per minute instead of 3 in drop pods.' },
+  orbitalLogistics: { id: 'orbitalLogistics', name: 'Orbital Logistics', costRp: 600, requires: ['landingGuidance', 'smelting'], description: 'Upgrade Landing Pads to Spaceports: 150 colonists per minute.' },
   steelMetallurgy: { id: 'steelMetallurgy', name: 'Steel Metallurgy', costRp: 500, requires: ['toolMaking'], description: 'Steel, and the start of phase 3.' },
 };
 

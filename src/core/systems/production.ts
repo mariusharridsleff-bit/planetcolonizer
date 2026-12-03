@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
-import { extruderKgPerSpool, rationsFactor, stockOf, upgradeBoost } from '../queries';
+import { depositFactor, extruderKgPerSpool, rationsFactor, stockOf, upgradeBoost } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -72,7 +72,10 @@ export function runBuildings(
     const def = BUILDINGS[b.type];
     // Emergency Rations: half speed, except food buildings (the way out).
     const rations = rationsFactor(state, def.category);
-    const eff = efficiencyOf(b, toolFraction, commanderHere, upgradeBoost(state, b.type)) * multiplier * rations;
+    // Mines slow down as their deposit runs thin (Marius, 03.12).
+    const deposit = def.deposit ? base.deposits?.[def.deposit] : undefined;
+    const thin = def.deposit ? depositFactor(base, def.deposit) : 1;
+    const eff = efficiencyOf(b, toolFraction, commanderHere, upgradeBoost(state, b.type)) * multiplier * rations * thin;
 
     if (def.rpPerWorker) {
       const researchers = b.workers + (commanderHere ? 1 : 0);
@@ -90,6 +93,7 @@ export function runBuildings(
     const spools = stockOf(state, base, 'spool');
     if (b.extruder && b.extruderOn && spools.spool < caps.spool) {
       const kg = (def.outputs.regolith ?? 0) * eff * dt;
+      if (deposit) deposit.mined += kg;
       const perSpool = extruderKgPerSpool(state);
       b.extruderKg = (b.extruderKg ?? 0) + kg;
       rates.spool = (rates.spool ?? 0) + kg / perSpool / dt;
@@ -122,6 +126,7 @@ export function runBuildings(
       const before = store[id];
       store[id] = Math.min(caps[id], before + perSec * eff * dt * ratio);
       const gained = store[id] - before;
+      if (deposit) deposit.mined += gained;
       addProduced(state, id, gained);
       rates[id] = (rates[id] ?? 0) + gained / dt;
       if (flows) add(flows.made, id, gained / dt);

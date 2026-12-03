@@ -37,7 +37,7 @@ export interface AccidentDef {
   hint: string;
 }
 
-/** How long an instant accident (fault, meteor) stays visible in the station log. */
+/** How long an instant accident (fault, meteor) stays visible in the colony log. */
 export const ACCIDENT_NOTICE_SECONDS = 20;
 
 export const ACCIDENTS: AccidentDef[] = [

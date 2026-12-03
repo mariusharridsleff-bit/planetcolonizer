@@ -1,11 +1,12 @@
 <script lang="ts">
   import { act, g, ui, type BuyAmount } from '../game.svelte';
-  import { BALANCE, BUILDINGS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, type BuildingId, type ResourceId } from '../../data';
+  import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, type BuildingId, type ResourceId } from '../../data';
   import {
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
+    canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
     buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
@@ -19,13 +20,14 @@
   let base = $derived(currentBase(s));
   let region = $derived(REGIONS.find((r) => r.id === base.regionId));
   let capacity = $derived(domeCapacity(s, base));
+  let kinds = $derived(DEPOSIT_KINDS.filter((k) => (base.deposits?.[k]?.size ?? 0) > 0));
   let types = $derived(buildableTypes(s));
   let power = $derived(g.t?.power[base.id]);
   let showBuild = $state(false);
   let now = $state(performance.now());
   let cardsEl: HTMLDivElement | undefined = $state();
 
-  const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', housing: 'The dome is full', region: 'Wrong region' } as const;
+  const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', housing: 'The dome is full', deposit: 'No deposit for it here' } as const;
   const AMOUNTS: BuyAmount[] = [...BALANCE.buyAmounts, 'max'];
 
   /**
@@ -293,7 +295,7 @@
     <div>
       <div class="eyebrow">Base dashboard</div>
       <h2>{base.name}</h2>
-      <div class="sub">{region?.name} · {region?.tags.join(', ')}</div>
+      <div class="sub">{region?.name}</div>
     </div>
     {#if s.bases.length > 1}
       <div class="travel">
@@ -324,6 +326,34 @@
       <span class="housing-text">No Pressure Dome yet: nobody can live here but you.</span>
     {/if}
   </div>
+
+  <!-- Deposits (Marius, 03.12): mines slow down as they run thin; the Rover finds small ones nearby. -->
+  {#if kinds.length}
+    <div class="deposits">
+      {#each kinds as kind}
+        {@const d = base.deposits[kind]!}
+        {@const status = depositStatus(base, kind)}
+        <span class="deposit" title={`${DEPOSITS[kind].name}: ${num(d.mined / 1000, 1)} of ${num(d.size / 1000, 1)} t mined. Mines here work at ${Math.round(depositFactor(base, kind) * 100)} %.`}>
+          <span class="dname">{DEPOSITS[kind].name}</span>
+          <span class="bar"><span class={status} style={`width:${Math.max(0, 100 - (d.mined / d.size) * 100)}%`}></span></span>
+          <span class={`dstat ${status}`}>{num(depositLeft(base, kind) / 1000, 1)} t · {status === 'rich' ? 'rich' : `${Math.round(depositFactor(base, kind) * 100)} % speed`}</span>
+        </span>
+      {/each}
+      {#if isTechDone(s, 'roverNavigation')}
+        {@const found = surveyTarget(base)}
+        {#if s.rover.surveyBaseId === base.id}
+          <span class="status">Rover surveying nearby · {Math.ceil(s.rover.remaining)} s</span>
+        {:else if isRoverBusy(s)}
+          <small class="dim">Rover is out.</small>
+        {:else if found}
+          {@const missing = missingResources(s, DEPOSIT_RULES.survey.cost, base)}
+          <button class:short={missing.length > 0} disabled={!canSurvey(s, base.id) && missing.length === 0} title={`Looks for a small ${DEPOSITS[found.kind].name} near this base (about ${Math.round(found.size / 1000)} t). Each survey here takes longer and finds less.`} onclick={(e) => (act((st) => launchSurvey(st, base.id)) ? sfx.build() : fail(e))}>Survey nearby</button>
+          <small class="cost">{costText(DEPOSIT_RULES.survey.cost)} · {surveySeconds(base)} s</small>
+          {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
+        {/if}
+      {/if}
+    </div>
+  {/if}
 
   <div class="meta">
     <span class:warn={base.brownoutEpisode}>Power {num(power?.generationKw ?? 0)} kW in / {num(power?.requestedKw ?? 0)} kW needed{base.brownoutEpisode ? ' · BROWNOUT, recharging battery' : ''}</span>
@@ -479,6 +509,18 @@
   .option { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; }
   .option small { color: var(--muted); font-size: 11px; }
   .option .cost { color: var(--gold); }
+  .deposits { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 4px 0 6px; font-size: 11.5px; }
+  .deposit { display: inline-flex; align-items: center; gap: 6px; }
+  .deposit .dname { color: var(--text-dim); }
+  .deposit .bar { width: 60px; height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; display: inline-block; }
+  .deposit .bar span { display: block; height: 100%; background: var(--cat-mine); }
+  .deposit .bar span.thinning { background: var(--gold); }
+  .deposit .bar span.worn { background: var(--red); }
+  .dstat { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+  .dstat.thinning { color: var(--gold); }
+  .dstat.worn { color: var(--red); }
+  .deposits button { font-size: 11px; padding: 2px 8px; }
+  .deposits .dim { color: var(--muted); }
   /* Category colours for tags. */
   .cat-empty { opacity: 0.4; }
   .cat-core { background: #9aa4b1; color: #9aa4b1; }
@@ -489,10 +531,11 @@
   .cat-oxygen { background: #3ee6d6; color: #3ee6d6; }
   .cat-food { background: #6cc56c; color: #6cc56c; }
   .cat-housing { background: #b58cf0; color: #b58cf0; }
+  .cat-landing { background: #ffb07a; color: #ffb07a; }
   .cat-research { background: #5a7cff; color: #8aa0ff; }
   .cat-storage { background: #8d8d8d; color: #b5b5b5; }
   .cat-factory { background: #d06b9b; color: #e88ab6; }
   .cat-project { background: #ffffff; color: #ffffff; }
   .tag.cat-core, .tag.cat-power, .tag.cat-battery, .tag.cat-mine, .tag.cat-water, .tag.cat-oxygen, .tag.cat-food,
-  .tag.cat-housing, .tag.cat-research, .tag.cat-storage, .tag.cat-factory, .tag.cat-project { background: transparent; }
+  .tag.cat-housing, .tag.cat-landing, .tag.cat-research, .tag.cat-storage, .tag.cat-factory, .tag.cat-project { background: transparent; }
 </style>
