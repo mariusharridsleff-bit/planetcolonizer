@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    // Some tests run minutes of game time; slow laptops and CI runners went past the 5 s default (02.12).
+    testTimeout: 30_000,
   },
 });
