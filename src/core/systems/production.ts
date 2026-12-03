@@ -18,11 +18,11 @@ function add(r: Rates, id: ResourceId, v: number) {
 }
 
 /** Efficiency from staffing: 0 workers 50 %, each tooled worker +50 %, untooled +25 %, Commander +50 %. */
-export function staffingEfficiency(workers: number, toolFraction: number, commanderHere: boolean): number {
+export function staffingEfficiency(workers: number, toolFraction: number, commanderHere: boolean, base: number = BALANCE.workers.baseEfficiency): number {
   const w = BALANCE.workers;
   const tooled = workers * toolFraction;
   const untooled = workers - tooled;
-  return w.baseEfficiency + tooled * w.perWorkerWithTools + untooled * w.perWorkerWithoutTools + (commanderHere ? w.commanderBonus : 0);
+  return base + tooled * w.perWorkerWithTools + untooled * w.perWorkerWithoutTools + (commanderHere ? w.commanderBonus : 0);
 }
 
 /** Share of a base's workers that have Iron Tools right now (read only, no wear). */
@@ -141,7 +141,8 @@ export function efficiencyOf(b: PlacedBuilding, toolFraction: number, commanderH
   const def = BUILDINGS[b.type];
   if (def.workerSlots === 0) return 1;
   const boost = b.boost > 0 ? BALANCE.overdrive.multiplier : 1;
-  return staffingEfficiency(b.workers, toolFraction, commanderHere) * boost * upgrade;
+  const base = BALANCE.workers.baseEfficiencyByCategory[def.category] ?? BALANCE.workers.baseEfficiency;
+  return staffingEfficiency(b.workers, toolFraction, commanderHere, base) * boost * upgrade;
 }
 
 export { addProduced };

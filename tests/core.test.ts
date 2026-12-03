@@ -40,7 +40,7 @@ describe('start of a run', () => {
 });
 
 describe('buildings', () => {
-  it('prints a Solar Panel, then a Regolith Scraper produces 0.6 kg/s with the Commander there', () => {
+  it('prints a Solar Panel, then a Regolith Scraper produces 0.8 kg/s with the Commander there', () => {
     const s = createInitialState(NOW);
     s.resources.regolith = 100;
     expect(build(s, 'alpha', 'solarPanel', NOW)).toBe(true);
@@ -54,11 +54,11 @@ describe('buildings', () => {
     const before = s.resources.regolith;
     advance(s, 10, NOW);
     // 50 % base + 50 % Commander = 100 %, times morale 70 % (~1.04).
-    expect(s.resources.regolith - before).toBeGreaterThan(5.7);
-    expect(s.resources.regolith - before).toBeLessThan(6.6);
+    expect(s.resources.regolith - before).toBeGreaterThan(7.6);
+    expect(s.resources.regolith - before).toBeLessThan(8.8);
   });
 
-  it('has no plot limit, but every extra Solar Panel costs 15 % more', () => {
+  it('has no plot limit, but every extra Solar Panel costs 12 % more', () => {
     const s = createInitialState(NOW);
     const base = currentBase(s);
     let built = 0;
@@ -69,7 +69,7 @@ describe('buildings', () => {
       if (build(s, 'alpha', 'solarPanel', NOW)) built++;
     }
     expect(built).toBe(30);
-    expect(buildingCost(base, 'solarPanel').regolith).toBe(Math.ceil(20 * Math.pow(1.15, 30)));
+    expect(buildingCost(base, 'solarPanel').regolith).toBe(Math.ceil(20 * Math.pow(1.12, 30)));
   });
 
   it('cannot assign workers you do not have', () => {

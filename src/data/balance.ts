@@ -21,7 +21,7 @@ export const BALANCE = {
     { level: 1, name: 'Pressure Dome', capacity: 30, startBaseCapacity: 40 },
     {
       level: 2, name: 'Grand Dome', capacity: 1000, startBaseCapacity: 1200,
-      cost: { spool: 40, regolith: 400, glass: 200, iron: 80, aluminium: 60 },
+      cost: { spool: 40, regolith: 250, glass: 150, iron: 80, aluminium: 60 },
       seconds: 60, techs: ['domeEngineering', 'largeFormatPrinter'],
     },
     // Marius, 03.12: best case about ten times more colonists every hour. Each tier holds ten times
@@ -72,6 +72,11 @@ export const BALANCE = {
   workers: {
     /** Efficiency of a building with nobody working there. */
     baseEfficiency: 0.5,
+    /**
+     * Marius, 03.12 (better a little too easy than too hard): life support runs mostly on its own,
+     * so keeping everyone alive does not take half the colony's workers.
+     */
+    baseEfficiencyByCategory: { oxygen: 0.8, water: 0.8, food: 0.8 } as Partial<Record<string, number>>,
     perWorkerWithTools: 0.5,
     perWorkerWithoutTools: 0.25,
     /** The Commander counts as one tooled worker in every building on the base they stand on. */

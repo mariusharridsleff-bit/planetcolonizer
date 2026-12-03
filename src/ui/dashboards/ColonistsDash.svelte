@@ -63,7 +63,7 @@
         <tr><td>Idle</td><td class="n" class:warn={idle > 0}>{idle}</td><td></td></tr>
       </tbody>
     </table>
-    <p class="note">Assign workers on each building's card in the base view. Each worker adds 50 % with Iron Tools, 25 % without.</p>
+    <p class="note">Assign workers on each building's card in the base view. Each worker adds 50 % with Iron Tools, 25 % without. Buildings run at 50 % with nobody there (life support at 80 %).</p>
   </div>
   <div>
     <h4>Housing per base</h4>

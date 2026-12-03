@@ -19,14 +19,14 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   // ---- Phase 1: Survival ----
   solarPanel: {
     id: 'solarPanel', name: 'Solar Panel', category: 'power',
-    costGrowth: 1.15, cost: { spool: 1, regolith: 20, glass: 4 }, powerKw: 3, solar: true, workerSlots: 0, printSeconds: 10,
+    costGrowth: 1.12, cost: { spool: 1, regolith: 20, glass: 4 }, powerKw: 3, solar: true, workerSlots: 0, printSeconds: 10,
     unlock: { kind: 'start' }, description: '+3 kW in daylight.',
   },
   regolithScraper: {
     id: 'regolithScraper', name: 'Regolith Scraper', category: 'mine',
-    costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 0.6 }, workerSlots: 2,
+    costGrowth: 1.12, cost: { spool: 3, regolith: 40 }, powerKw: -1, outputs: { regolith: 0.8 }, workerSlots: 2,
     printSeconds: 15, deposit: 'regolith', unlock: { kind: 'built', building: 'solarPanel' },
-    description: 'Scrapes regolith from the surface (0.6 kg/s). Mine T1.',
+    description: 'Scrapes regolith from the surface (0.8 kg/s). Mine T1.',
   },
   iceExtractor: {
     id: 'iceExtractor', name: 'Ice Extractor', category: 'water',
@@ -36,7 +36,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   o2Generator: {
     id: 'o2Generator', name: 'O₂ Generator', category: 'oxygen',
-    costGrowth: 1.12, cost: { spool: 2, regolith: 40 }, powerKw: -2, inputs: { water: 0.2 }, outputs: { oxygen: 0.18 },
+    costGrowth: 1.12, cost: { spool: 2, regolith: 40 }, powerKw: -2, inputs: { water: 0.12 }, outputs: { oxygen: 0.18 },
     workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
     description: 'Splits water into oxygen. Oxygen T1.',
   },
@@ -132,7 +132,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   geothermalTap: {
     id: 'geothermalTap', name: 'Geothermal Tap', category: 'power',
     // Balance 03.12 (long run): at +15 % each, power was the wall at about 50 colonists.
-    costGrowth: 1.08, cost: { spool: 6, regolith: 150, glass: 30 }, powerKw: 4, workerSlots: 0, printSeconds: 30,
+    costGrowth: 1.08, cost: { spool: 6, regolith: 150 }, powerKw: 4, workerSlots: 0, printSeconds: 30,
     unlock: { kind: 'research', tech: 'geothermal' },
     description: '+4 kW day and night from a heat exchanger in the ground.',
   },
@@ -307,9 +307,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
-    costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 0.6 }, outputs: { silica: 0.2 },
+    costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 0.4 }, outputs: { silica: 0.2 },
     workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
-    description: 'Sifts Silica out of Regolith (3 kg Regolith → 1 kg Silica).',
+    description: 'Sifts Silica out of Regolith (2 kg Regolith → 1 kg Silica).',
   },
   glassKiln: {
     id: 'glassKiln', name: 'Glass Kiln', category: 'factory',
