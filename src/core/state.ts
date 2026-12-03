@@ -17,7 +17,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** Phases 3-6 come later; dashboards for them already know which phase they open in. */
 export type Phase = 1 | 2 | 3 | 4 | 5 | 6;
@@ -91,8 +91,11 @@ export interface ArkInOrbit {
   wave: number;
   name: string;
   waiting: number;
-  /** Seconds before it cannot wait any more. */
-  hold: number;
+  /**
+   * Food, water and air left on board, in person-seconds (Marius, 03.12: the arks are a backlog in
+   * orbit with dwindling supplies). Everyone waiting uses 1 per second; at 0 they are lost.
+   */
+  supplies: number;
 }
 
 export interface ActiveLogMessage {
@@ -176,6 +179,8 @@ export interface GameState {
     carry: number;
     orbit: ArkInOrbit[];
     landingCredit: number;
+    /** Colonists Earth has sent so far (arks stop when Earth's population has left). */
+    sent?: number;
   };
   deathTimers: Record<'oxygen' | 'water' | 'food', number>;
   /** Emergency Rations in kg (BALANCE.rations). Eaten when Food is empty. */

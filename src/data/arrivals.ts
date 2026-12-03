@@ -4,9 +4,11 @@
  * handful of people, then hundreds, then tens of thousands. Earth tells you ahead of time; beds,
  * landing capacity and life support have to be ready before an ark arrives.
  *
- * Long horizon (Marius, 03.12): this is a game for many hours, not 30–40 minutes. The schedule
- * below takes Base Alpha to a few hundred colonists in the first hours, the colony to thousands
- * after 6–10 hours and tens of thousands after 12–16 hours.
+ * Pacing (Marius, 03.12): a game for many hours, not 30–40 minutes. In the best case (a good,
+ * active player) the colony passes 1 000 colonists after about two hours and then grows about
+ * tenfold every hour, to 1 billion after about eight. The schedule below is Earth's launch
+ * capacity, i.e. that best case. A player who is behind gets smaller arks (see `readyShare`), so the
+ * run takes longer instead of every ark being lost.
  */
 
 /** One stretch of the ark schedule: from `fromWave` on, sizes grow by `growth` per ark. */
@@ -23,21 +25,31 @@ export const ARRIVALS = {
   /** Size of ark 1. Later arks: size × growth per ark (rounded). */
   firstSize: 2,
   stages: [
-    { fromWave: 1, gapMinutes: 6, growth: 1.17 },
-    { fromWave: 11, gapMinutes: 10, growth: 1.17 },
-    { fromWave: 21, gapMinutes: 15, growth: 1.17 },
-    { fromWave: 31, gapMinutes: 20, growth: 1.15 },
-    { fromWave: 51, gapMinutes: 25, growth: 1.1 },
+    // From the dome to about 1 000 colonists in 70 minutes (two hours into the run).
+    { fromWave: 1, gapMinutes: 4, growth: 1.32 },
+    // Then ten times more every hour: 10 arks an hour, each 10^(1/10) ≈ 1.26 × the one before.
+    { fromWave: 19, gapMinutes: 6, growth: 1.259 },
   ] as ArkStage[],
+  /**
+   * Earth only fills an ark for people you can take in: at most this many times the beds that will
+   * be free when it arrives (counting housing being printed and domes being expanded), and never
+   * fewer than `minAdaptiveSize`. A player who is ready gets the full schedule.
+   */
+  readyShare: 2,
+  minAdaptiveSize: 10,
+  /** People left on Earth who can still be evacuated. When they have all left, no more arks come. */
+  earthPopulation: 1_500_000_000,
   /** Earth announces an ark this long before it lands (at most; the first arks come sooner). */
   leadSeconds: 6 * 60,
   /** Share of the gap used as warning time when the gap is short. */
   leadShareOfGap: 0.75,
   /**
-   * An ark that arrives waits in orbit while its people come down. After this long it cannot wait
-   * any more, and whoever is still on board is lost (Marius: if nothing is ready they die).
+   * An ark that arrives waits in orbit, a backlog of people waiting to come down, with dwindling
+   * supplies (Marius, 03.12). It brings this many seconds of food, water and air per person. Everyone
+   * still on board uses them up, so the more people land, the longer the rest can wait. When they
+   * run out, whoever is still on board is lost.
    */
-  orbitHoldSeconds: 10 * 60,
+  orbitSupplySeconds: 15 * 60,
   /** Colonists per minute that can land with no landing infrastructure (small drop pods at the dome). */
   podLandingPerMinute: 3,
   /** Morale per colonist lost in orbit, and the most one ark can cost. */

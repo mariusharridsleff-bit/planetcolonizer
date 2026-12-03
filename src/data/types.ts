@@ -1,4 +1,5 @@
 import type { DepositKind } from './arrivals';
+import type { GenHousingId, GenTechId } from './generations';
 
 /**
  * Content types. All game content (resources, buildings, research, events…) lives in
@@ -18,7 +19,9 @@ export type ResourceId =
   | 'silica'
   | 'glass'
   | 'aluminiumOre'
-  | 'aluminium';
+  | 'aluminium'
+  | 'steel'
+  | 'aserith';
 
 export type ResourceAmounts = Partial<Record<ResourceId, number>>;
 
@@ -121,7 +124,33 @@ export type BuildingId =
   | 'geothermalTap'
   | 'printBay'
   | 'landingPad'
-  | 'spaceport';
+  | 'spaceport'
+  // Phase 3, the City (Steel)
+  | 'steelMill'
+  | 'regolithExcavator'
+  | 'deepOreDrill'
+  | 'bauxiteExcavator'
+  | 'arcFurnace'
+  | 'silicaPlant'
+  | 'floatGlassLine'
+  | 'aluminiumWorks'
+  | 'spoolWorks'
+  | 'electrolysisPlant'
+  | 'deepIceMine'
+  | 'farmDome'
+  | 'habitatBlock'
+  | 'siloComplex'
+  | 'researchInstitute'
+  | 'smr'
+  // Phase 4, the Metropolis (Aserith)
+  | 'aserithFoundry'
+  | 'atmosphereProcessor'
+  | 'aquiferTap'
+  | 'verticalFarm'
+  | 'arcologyTower'
+  | 'fusionReactor'
+  | 'skyhook'
+  | GenHousingId;
 
 export type TechId =
   | 'roverNavigation'
@@ -138,7 +167,24 @@ export type TechId =
   | 'largeFormatPrinter'
   | 'colonyAutomation'
   | 'landingGuidance'
-  | 'orbitalLogistics';
+  | 'orbitalLogistics'
+  | 'heavyIndustry'
+  | 'advancedLifeSupport'
+  | 'agriDomes'
+  | 'highDensityHousing'
+  | 'industrialLogistics'
+  | 'advancedResearch'
+  | 'fission'
+  | 'superDomes'
+  | 'closedLoopAir'
+  | 'waterReclamation'
+  | 'groundRadar'
+  | 'aserithSynthesis'
+  | 'planetaryLifeSupport'
+  | 'fusion'
+  | 'arcologies'
+  | 'skyhookTech'
+  | GenTechId;
 
 export interface TechDef {
   id: TechId;
@@ -146,6 +192,14 @@ export interface TechDef {
   costRp: number;
   requires: TechId[];
   description: string;
+  /** Life support use per colonist is multiplied by this once researched (recycling). */
+  consumption?: Partial<Record<'oxygen' | 'water' | 'food', number>>;
+  /** Rover surveys find this many times more once researched. */
+  surveyMultiplier?: number;
+  /** Every building of these kinds works this many times harder once researched (generations). */
+  boost?: Partial<Record<BuildingCategory, number>>;
+  /** Researching this starts a new phase. */
+  startsPhase?: 3 | 4;
 }
 
 export type RegionTag = 'ironRich' | 'iceRich' | 'aluminiumRich' | 'flat' | 'dusty';

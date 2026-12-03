@@ -1,4 +1,5 @@
 import type { TechDef, TechId } from './types';
+import { GEN_TECHS } from './generations';
 
 /** Source: "Planetcolonizer – Den første timen", chapter 7. */
 export const TECHS: Record<TechId, TechDef> = {
@@ -13,7 +14,7 @@ export const TECHS: Record<TechId, TechDef> = {
   // Marius, 29.11: energy that also works at night.
   geothermal: { id: 'geothermal', name: 'Geothermal Drilling', costRp: 120, requires: ['roverNavigation'], description: 'Geothermal Tap: a heat exchanger deep in the ground. Power day and night.' },
   // Marius, 29.11: 30-40 colonists per dome is only the start.
-  domeEngineering: { id: 'domeEngineering', name: 'Dome Engineering', costRp: 300, requires: ['habitatModules'], description: 'Expand a Pressure Dome into a Grand Dome that houses 200 colonists.' },
+  domeEngineering: { id: 'domeEngineering', name: 'Dome Engineering', costRp: 300, requires: ['habitatModules'], description: 'Expand a Pressure Dome into a Grand Dome that houses 1 000 colonists (1 200 at Alpha).' },
   // Printer technology (Marius, 29.11).
   printerMk2: { id: 'printerMk2', name: 'Printer Mk II', costRp: 100, requires: [], description: 'Prints 50 % faster and two buildings at a time. Unlocks the Print Bay.' },
   largeFormatPrinter: { id: 'largeFormatPrinter', name: 'Large-Format Printer', costRp: 250, requires: ['printerMk2'], description: 'Prints the big structures: the Grand Dome now, SMRs and SuperDomes later.' },
@@ -22,7 +23,27 @@ export const TECHS: Record<TechId, TechDef> = {
   // The exodus (Marius, 03.12): arks wait in orbit, and landing capacity is a bottleneck.
   landingGuidance: { id: 'landingGuidance', name: 'Landing Guidance', costRp: 120, requires: [], description: 'Landing Pad: guided landings for 15 colonists per minute instead of 3 in drop pods.' },
   orbitalLogistics: { id: 'orbitalLogistics', name: 'Orbital Logistics', costRp: 600, requires: ['landingGuidance', 'smelting'], description: 'Upgrade Landing Pads to Spaceports: 150 colonists per minute.' },
-  steelMetallurgy: { id: 'steelMetallurgy', name: 'Steel Metallurgy', costRp: 500, requires: ['toolMaking'], description: 'Steel, and the start of phase 3.' },
+  // ---- Phase 3, the City (Marius, 03.12: content for many hours, Alpha to thousands) ----
+  steelMetallurgy: { id: 'steelMetallurgy', name: 'Steel Metallurgy', costRp: 500, requires: ['toolMaking'], startsPhase: 3, description: 'Steel Mill: iron and regolith become Steel. Starts phase 3, the City.' },
+  heavyIndustry: { id: 'heavyIndustry', name: 'Heavy Industry', costRp: 1500, requires: ['steelMetallurgy'], description: 'Tier 2 mines and factories: Regolith Excavator, Deep Ore Drill, Bauxite Excavator, Arc Furnace, Silica Plant, Float Glass Line, Aluminium Works and Spool Works.' },
+  industrialLogistics: { id: 'industrialLogistics', name: 'Industrial Logistics', costRp: 1000, requires: ['steelMetallurgy'], description: 'Silo Complex: +3 000 to every storage cap on a base.' },
+  advancedResearch: { id: 'advancedResearch', name: 'Advanced Research', costRp: 1200, requires: ['steelMetallurgy'], description: 'Upgrade Research Labs to Research Institutes (8 researchers, 3× faster each).' },
+  advancedLifeSupport: { id: 'advancedLifeSupport', name: 'Advanced Life Support', costRp: 1500, requires: ['steelMetallurgy'], description: 'Electrolysis Plant and Deep Ice Mine: oxygen and water for hundreds.' },
+  agriDomes: { id: 'agriDomes', name: 'Agricultural Domes', costRp: 1200, requires: ['steelMetallurgy', 'hydroponics2'], description: 'Farm Dome: food for over a hundred people each.' },
+  highDensityHousing: { id: 'highDensityHousing', name: 'High-Density Housing', costRp: 2000, requires: ['steelMetallurgy', 'habitatModules'], description: 'Habitat Block: 500 beds.' },
+  fission: { id: 'fission', name: 'Fission Power', costRp: 3000, requires: ['steelMetallurgy', 'geothermal'], description: 'Small Modular Reactor: +150 kW day and night.' },
+  groundRadar: { id: 'groundRadar', name: 'Ground-Penetrating Radar', costRp: 2500, requires: ['heavyIndustry'], surveyMultiplier: 4, description: 'The Rover sees deep under the surface: surveys find 4× bigger deposits.' },
+  superDomes: { id: 'superDomes', name: 'SuperDomes', costRp: 5000, requires: ['highDensityHousing', 'domeEngineering', 'largeFormatPrinter'], description: 'Expand a Grand Dome into a SuperDome for 10 000 colonists.' },
+  closedLoopAir: { id: 'closedLoopAir', name: 'Closed-Loop Air', costRp: 4000, requires: ['advancedLifeSupport'], consumption: { oxygen: 0.6 }, description: 'Scrubbers win back the oxygen in exhaled air: everyone uses 40 % less oxygen.' },
+  waterReclamation: { id: 'waterReclamation', name: 'Water Reclamation', costRp: 4000, requires: ['advancedLifeSupport'], consumption: { water: 0.5 }, description: 'Grey water is cleaned and used again: everyone uses half as much water.' },
+  // ---- Phase 4, the Metropolis (Aserith) ----
+  aserithSynthesis: { id: 'aserithSynthesis', name: 'Aserith Synthesis', costRp: 10000, requires: ['heavyIndustry', 'fission'], startsPhase: 4, description: 'Aserith Foundry: a light, hard ceramic-metal lattice for the biggest structures. Starts phase 4, the Metropolis.' },
+  planetaryLifeSupport: { id: 'planetaryLifeSupport', name: 'Planetary Life Support', costRp: 20000, requires: ['aserithSynthesis', 'closedLoopAir'], description: 'Atmosphere Processor, Aquifer Tap and Vertical Farm: life support for tens of thousands.' },
+  fusion: { id: 'fusion', name: 'Fusion Power', costRp: 25000, requires: ['aserithSynthesis'], description: 'Fusion Reactor: +2 000 kW.' },
+  arcologies: { id: 'arcologies', name: 'Arcologies', costRp: 30000, requires: ['aserithSynthesis', 'superDomes'], description: 'Arcology Tower (5 000 beds), and expanding a SuperDome into an Arcology Dome for 100 000.' },
+  skyhookTech: { id: 'skyhookTech', name: 'Skyhook', costRp: 30000, requires: ['aserithSynthesis', 'orbitalLogistics'], description: 'Skyhook Terminal: 2 500 colonists per minute come down from orbit.' },
+  // Generations 5–8 (Marius, 03.12: about ten times more colonists every hour, to 1 billion).
+  ...GEN_TECHS,
 };
 
 export const TECH_IDS = Object.keys(TECHS) as TechId[];

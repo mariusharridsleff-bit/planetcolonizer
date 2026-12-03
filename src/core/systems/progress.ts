@@ -61,6 +61,8 @@ export function updateResearch(state: GameState, rp: number): void {
   if (r.progressRp >= cost) {
     r.done.push(r.active);
     if (r.active === 'interBaseTransport') poolStocks(state);
+    const phase = TECHS[r.active].startsPhase;
+    if (phase && state.phase < phase) state.phase = phase;
     r.active = null;
     r.progressRp = 0;
   }
@@ -84,7 +86,7 @@ export function updateRover(state: GameState, dt: number): void {
 }
 
 /** What a survey near this base will find: more of the deposit kind that is most worn down. */
-export function surveyTarget(base: Base): { kind: DepositKind; size: number } | null {
+export function surveyTarget(base: Base, state?: GameState): { kind: DepositKind; size: number } | null {
   let best: DepositKind | null = null;
   let worst = -1;
   for (const kind of DEPOSIT_KINDS) {
@@ -98,11 +100,14 @@ export function surveyTarget(base: Base): { kind: DepositKind; size: number } | 
   }
   if (!best) return null;
   const n = base.surveys ?? 0;
-  return { kind: best, size: Math.round(DEPOSIT_RULES.survey.size[best] * Math.pow(DEPOSIT_RULES.survey.sizeDecay, n)) };
+  // Ground-Penetrating Radar and later techs see deeper: surveys find more.
+  let mult = 1;
+  for (const id of state?.research.done ?? []) mult *= TECHS[id].surveyMultiplier ?? 1;
+  return { kind: best, size: Math.round(DEPOSIT_RULES.survey.size[best] * Math.pow(DEPOSIT_RULES.survey.sizeDecay, n) * mult) };
 }
 
 function finishSurvey(state: GameState, base: Base) {
-  const found = surveyTarget(base);
+  const found = surveyTarget(base, state);
   base.surveys = (base.surveys ?? 0) + 1;
   if (!found) return;
   const d = (base.deposits[found.kind] ??= { size: 0, mined: 0 });

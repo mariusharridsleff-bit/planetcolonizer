@@ -4,8 +4,8 @@
  */
 import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSITS, RESOURCES, TECHS, type BuildingCategory, type TechId } from '../data';
 import { REPAIR_COST } from './actions';
-import { depositFactor, hasBuilding, isBuildingUnlocked, isTechAvailable, rationsSeconds, totalBeds } from './queries';
-import { arkName, bedsForNextArk } from './systems/arrivals';
+import { consumptionPerColonist, depositFactor, hasBuilding, hasResearchBuilding, isBuildingUnlocked, isTechAvailable, rationsSeconds, totalBeds } from './queries';
+import { arkName, bedsForNextArk, orbitSecondsLeft } from './systems/arrivals';
 import type { GameState } from './state';
 import type { Telemetry } from './tick';
 
@@ -90,7 +90,7 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
   for (const life of LIFE) {
     if (life.id === 'food' && state.onRations) continue;
     const amount = state.resources[life.id];
-    const rate = t?.rates[life.id] ?? -BALANCE.consumptionPerColonist[life.id] * people;
+    const rate = t?.rates[life.id] ?? -consumptionPerColonist(state, life.id) * people;
     const name = RESOURCES[life.id].name;
     const warnAt = life.id === 'food' ? BALANCE.alerts.foodWarningSeconds : BALANCE.alerts.lifeWarningSeconds;
     if (amount <= 0 && state.colonists > 0) {
@@ -115,8 +115,8 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
     const fix = noBeds ? 'Print housing' : isBuildingUnlocked(state, 'landingPad') ? 'Build a Landing Pad' : 'Research Landing Guidance';
     alerts.push({
       id: `orbit-${ark.wave}`,
-      level: ark.hold < 180 ? 'danger' : 'warn',
-      text: `${ark.waiting} colonist${ark.waiting === 1 ? '' : 's'} waiting in orbit on ${ark.name} (${mmss(ark.hold)} left). ${fix}`,
+      level: orbitSecondsLeft(ark) < 180 ? 'danger' : 'warn',
+      text: `${ark.waiting} colonist${ark.waiting === 1 ? '' : 's'} waiting in orbit on ${ark.name} (supplies for ${mmss(orbitSecondsLeft(ark))}). ${fix}`,
       target: noBeds || !isBuildingUnlocked(state, 'landingPad') ? { baseId: housingBase?.id, category: 'housing' } : { baseId: housingBase?.id, category: 'landing' },
     });
   }
@@ -161,7 +161,7 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
   }
 
   // Research lab with nothing to do.
-  const hasLab = state.bases.some((b) => hasBuilding(b, 'researchLab'));
+  const hasLab = hasResearchBuilding(state);
   if (hasLab && !state.research.active && (Object.keys(TECHS) as TechId[]).some((id) => isTechAvailable(state, id))) {
     alerts.push({ id: 'research', level: 'info', text: 'Research Lab is idle. Pick a technology', target: { panel: 'research' } });
   }

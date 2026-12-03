@@ -18,6 +18,10 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
   glass: { id: 'glass', name: 'Glass', unit: 'kg', kind: 'refined', baseCap: 200, start: 20 },
   aluminiumOre: { id: 'aluminiumOre', name: 'Aluminium Ore', unit: 'kg', kind: 'raw', baseCap: 300, start: 0 },
   aluminium: { id: 'aluminium', name: 'Aluminium', unit: 'kg', kind: 'refined', baseCap: 200, start: 0 },
+  // Phase 3 (the City) and phase 4 (the Metropolis), Marius 03.12: content for many hours.
+  steel: { id: 'steel', name: 'Steel', unit: 'kg', kind: 'refined', baseCap: 500, start: 0 },
+  /** Invented material: a ceramic-metal lattice grown from aluminium and silica. Light, hard and clear. */
+  aserith: { id: 'aserith', name: 'Aserith', unit: 'kg', kind: 'refined', baseCap: 100, start: 0 },
 };
 
 export const RESOURCE_IDS = Object.keys(RESOURCES) as ResourceId[];

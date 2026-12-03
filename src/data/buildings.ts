@@ -1,4 +1,5 @@
 import type { BuildingDef, BuildingId } from './types';
+import { GEN_HOUSING } from './generations';
 
 /**
  * Source: "Planetcolonizer – Den første timen", chapter 4.
@@ -89,7 +90,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   researchLab: {
     id: 'researchLab', name: 'Research Lab', category: 'research',
-    costGrowth: 1.07, cost: { spool: 5, regolith: 100 }, powerKw: -3, rpPerWorker: 0.5, workerSlots: 4, printSeconds: 20,
+    costGrowth: 1.07, cost: { spool: 5, regolith: 100 }, powerKw: -3, rpPerWorker: 0.5, workerSlots: 4, printSeconds: 20, upgradesTo: 'researchInstitute',
     unlock: { kind: 'built', building: 'pressureDome' }, description: '0.5 RP/s per researcher, up to 4.',
   },
   storageDepot: {
@@ -124,13 +125,14 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   habitatModule: {
     id: 'habitatModule', name: 'Habitat Module', category: 'housing',
-    cost: { spool: 6, iron: 40, aluminium: 30, regolith: 100 }, powerKw: -2, beds: 25, workerSlots: 0, printSeconds: 20,
-    unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 25 beds. Housing T2.',
+    cost: { spool: 6, iron: 40, aluminium: 30, regolith: 100 }, powerKw: -2, beds: 50, workerSlots: 0, printSeconds: 20,
+    unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 50 beds. Housing T2.',
   },
   // ---- Energy beyond the sun (Marius, 29.11): Solar -> Geothermal -> SMR -> fusion (later phases) ----
   geothermalTap: {
     id: 'geothermalTap', name: 'Geothermal Tap', category: 'power',
-    costGrowth: 1.15, cost: { spool: 6, regolith: 150, glass: 30 }, powerKw: 4, workerSlots: 0, printSeconds: 30,
+    // Balance 03.12 (long run): at +15 % each, power was the wall at about 50 colonists.
+    costGrowth: 1.08, cost: { spool: 6, regolith: 150, glass: 30 }, powerKw: 4, workerSlots: 0, printSeconds: 30,
     unlock: { kind: 'research', tech: 'geothermal' },
     description: '+4 kW day and night from a heat exchanger in the ground.',
   },
@@ -155,6 +157,151 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     cost: { spool: 40, regolith: 900, glass: 200, iron: 150, aluminium: 100 }, powerKw: -4, landingPerMinute: 150, workerSlots: 0, printSeconds: 60,
     unlock: { kind: 'research', tech: 'orbitalLogistics' },
     description: 'Upgrade of Landing Pad. Shuttles, cranes and a terminal: 150 colonists per minute.',
+  },
+
+  // ---- Phase 3, the City (Marius, 03.12: Alpha grows to thousands before new bases) ----
+  // Steel opens the big buildings. Each tier makes 5-10× more than the one before, so a base of
+  // thousands needs tens of buildings, not hundreds (cost growth stays bearable).
+  steelMill: {
+    id: 'steelMill', name: 'Steel Mill', category: 'factory',
+    costGrowth: 1.08, cost: { spool: 10, iron: 60, regolith: 200, glass: 20 }, powerKw: -6,
+    inputs: { iron: 0.5, regolith: 0.3 }, outputs: { steel: 0.25 }, workerSlots: 3, printSeconds: 30,
+    unlock: { kind: 'research', tech: 'steelMetallurgy' },
+    description: 'Iron and carbon from the regolith become Steel (0.25 kg/s). The start of the City.',
+  },
+  regolithExcavator: {
+    id: 'regolithExcavator', name: 'Regolith Excavator', category: 'mine',
+    costGrowth: 1.08, cost: { spool: 10, steel: 30, regolith: 150 }, powerKw: -6, outputs: { regolith: 5 }, workerSlots: 3,
+    printSeconds: 30, deposit: 'regolith', unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'A bucket-wheel excavator: 5 kg/s of regolith. Mine T2.',
+  },
+  deepOreDrill: {
+    id: 'deepOreDrill', name: 'Deep Ore Drill', category: 'mine',
+    costGrowth: 1.08, cost: { spool: 10, steel: 40, regolith: 150 }, powerKw: -8, outputs: { ironOre: 4 }, workerSlots: 3,
+    printSeconds: 30, deposit: 'iron', unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'Drills deep into an Iron Deposit: 4 kg/s of iron ore. Mine T2.',
+  },
+  bauxiteExcavator: {
+    id: 'bauxiteExcavator', name: 'Bauxite Excavator', category: 'mine',
+    costGrowth: 1.08, cost: { spool: 10, steel: 40, regolith: 150 }, powerKw: -8, outputs: { aluminiumOre: 3 }, workerSlots: 3,
+    printSeconds: 30, deposit: 'bauxite', unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'Strip-mines a Bauxite Deposit: 3 kg/s of aluminium ore. Mine T2.',
+  },
+  arcFurnace: {
+    id: 'arcFurnace', name: 'Arc Furnace', category: 'factory',
+    costGrowth: 1.08, cost: { spool: 12, steel: 50, glass: 20 }, powerKw: -15, inputs: { ironOre: 4 }, outputs: { iron: 2 },
+    workerSlots: 3, printSeconds: 30, unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'Melts iron ore with an electric arc: 2 kg/s of iron. Factory T2.',
+  },
+  silicaPlant: {
+    id: 'silicaPlant', name: 'Silica Plant', category: 'factory',
+    costGrowth: 1.08, cost: { spool: 10, steel: 30, regolith: 150 }, powerKw: -6, inputs: { regolith: 6 }, outputs: { silica: 2 },
+    workerSlots: 3, printSeconds: 30, unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'Washes and sorts regolith: 2 kg/s of Silica. Factory T2.',
+  },
+  floatGlassLine: {
+    id: 'floatGlassLine', name: 'Float Glass Line', category: 'factory',
+    costGrowth: 1.08, cost: { spool: 12, steel: 40, regolith: 200 }, powerKw: -12, inputs: { silica: 2 }, outputs: { glass: 1 },
+    workerSlots: 3, printSeconds: 30, unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'Molten glass floated on a tin bath: 1 kg/s of Glass. Factory T2.',
+  },
+  aluminiumWorks: {
+    id: 'aluminiumWorks', name: 'Aluminium Works', category: 'factory',
+    costGrowth: 1.08, cost: { spool: 12, steel: 50, glass: 30 }, powerKw: -25, inputs: { aluminiumOre: 3 }, outputs: { aluminium: 1.5 },
+    workerSlots: 3, printSeconds: 30, unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'A line of electrolysis cells: 1.5 kg/s of Aluminium. Needs a lot of power. Factory T2.',
+  },
+  spoolWorks: {
+    id: 'spoolWorks', name: 'Spool Works', category: 'factory',
+    costGrowth: 1.08, cost: { spool: 10, steel: 40, regolith: 200 }, powerKw: -8, inputs: { regolith: 5 }, outputs: { spool: 0.4 },
+    workerSlots: 3, printSeconds: 30, unlock: { kind: 'research', tech: 'heavyIndustry' },
+    description: 'A row of extruders fed straight from the regolith piles: 0.4 Composite Spools per second.',
+  },
+  electrolysisPlant: {
+    id: 'electrolysisPlant', name: 'Electrolysis Plant', category: 'oxygen',
+    costGrowth: 1.08, cost: { spool: 10, steel: 40, aluminium: 20, glass: 20 }, powerKw: -15, inputs: { water: 2.2 }, outputs: { oxygen: 2 },
+    workerSlots: 3, printSeconds: 30, unlock: { kind: 'research', tech: 'advancedLifeSupport' },
+    description: 'Splits water into oxygen at scale: 2 kg/s, enough for about 65 people. Oxygen T2.',
+  },
+  deepIceMine: {
+    id: 'deepIceMine', name: 'Deep Ice Mine', category: 'water',
+    costGrowth: 1.08, cost: { spool: 10, steel: 40, regolith: 200 }, powerKw: -10, outputs: { water: 3 }, workerSlots: 3,
+    printSeconds: 30, deposit: 'ice', unlock: { kind: 'research', tech: 'advancedLifeSupport' },
+    description: 'Mines and melts buried ice: 3 L/s of water. Water T2.',
+  },
+  farmDome: {
+    id: 'farmDome', name: 'Farm Dome', category: 'food',
+    costGrowth: 1.08, cost: { spool: 10, steel: 30, glass: 100, water: 100 }, powerKw: -6, inputs: { water: 0.5 }, outputs: { food: 0.8 },
+    workerSlots: 4, printSeconds: 30, unlock: { kind: 'research', tech: 'agriDomes' },
+    description: 'A glass dome of fields under grow lights: 0.8 kg/s of food, enough for about 110 people. Food T3.',
+  },
+  habitatBlock: {
+    id: 'habitatBlock', name: 'Habitat Block', category: 'housing',
+    costGrowth: 1.06, cost: { spool: 15, steel: 60, glass: 80, regolith: 200 }, powerKw: -4, beds: 500, workerSlots: 0, printSeconds: 40,
+    unlock: { kind: 'research', tech: 'highDensityHousing' },
+    description: '500 beds in a steel-framed block, built under the dome. Housing T3.',
+  },
+  siloComplex: {
+    id: 'siloComplex', name: 'Silo Complex', category: 'storage',
+    costGrowth: 1.2, cost: { spool: 10, steel: 80, regolith: 300 }, powerKw: -1, storageBonus: 3000, workerSlots: 0, printSeconds: 40,
+    unlock: { kind: 'research', tech: 'industrialLogistics' },
+    description: '+3 000 to every storage cap on this base.',
+  },
+  researchInstitute: {
+    id: 'researchInstitute', name: 'Research Institute', category: 'research',
+    cost: { spool: 20, steel: 60, glass: 60, regolith: 200 }, powerKw: -8, rpPerWorker: 1.5, workerSlots: 8, printSeconds: 40,
+    unlock: { kind: 'research', tech: 'advancedResearch' },
+    description: 'Upgrade of Research Lab. 1.5 RP/s per researcher, up to 8.',
+  },
+  smr: {
+    id: 'smr', name: 'Small Modular Reactor', category: 'power',
+    costGrowth: 1.15, cost: { spool: 20, steel: 120, aluminium: 60, glass: 40 }, powerKw: 150, workerSlots: 0, printSeconds: 60,
+    unlock: { kind: 'research', tech: 'fission' },
+    description: '+150 kW day and night from a sealed fission core.',
+  },
+
+  // ---- Phase 4, the Metropolis (Aserith): tens of thousands per base ----
+  aserithFoundry: {
+    id: 'aserithFoundry', name: 'Aserith Foundry', category: 'factory',
+    costGrowth: 1.1, cost: { spool: 20, steel: 150, aluminium: 100, glass: 100 }, powerKw: -40, inputs: { aluminium: 0.4, silica: 0.6 }, outputs: { aserith: 0.1 },
+    workerSlots: 4, printSeconds: 60, unlock: { kind: 'research', tech: 'aserithSynthesis' },
+    description: 'Grows Aserith, a light ceramic-metal lattice, from aluminium and silica (0.1 kg/s). The start of the Metropolis.',
+  },
+  atmosphereProcessor: {
+    id: 'atmosphereProcessor', name: 'Atmosphere Processor', category: 'oxygen',
+    costGrowth: 1.08, cost: { spool: 20, steel: 150, aserith: 20, glass: 60 }, powerKw: -80, outputs: { oxygen: 20 }, workerSlots: 4,
+    printSeconds: 60, unlock: { kind: 'research', tech: 'planetaryLifeSupport' },
+    description: 'Pulls oxygen out of the CO₂ air of Mars: 20 kg/s, no water needed. Oxygen T3.',
+  },
+  aquiferTap: {
+    id: 'aquiferTap', name: 'Aquifer Tap', category: 'water',
+    costGrowth: 1.08, cost: { spool: 20, steel: 150, aserith: 20, regolith: 300 }, powerKw: -50, outputs: { water: 25 }, workerSlots: 4,
+    printSeconds: 60, unlock: { kind: 'research', tech: 'planetaryLifeSupport' },
+    description: 'Drills kilometres down to a brine aquifer and cleans it: 25 L/s. Water T3.',
+  },
+  verticalFarm: {
+    id: 'verticalFarm', name: 'Vertical Farm', category: 'food',
+    costGrowth: 1.08, cost: { spool: 20, steel: 120, aserith: 15, glass: 150 }, powerKw: -50, inputs: { water: 4 }, outputs: { food: 8 },
+    workerSlots: 6, printSeconds: 60, unlock: { kind: 'research', tech: 'planetaryLifeSupport' },
+    description: 'Thirty floors of crops: 8 kg/s of food, enough for over a thousand people. Food T4.',
+  },
+  arcologyTower: {
+    id: 'arcologyTower', name: 'Arcology Tower', category: 'housing',
+    costGrowth: 1.06, cost: { spool: 30, steel: 400, aserith: 40, glass: 200 }, powerKw: -25, beds: 5000, workerSlots: 0, printSeconds: 120,
+    unlock: { kind: 'research', tech: 'arcologies' },
+    description: 'A city in one tower: 5 000 beds, shops, schools and parks. Housing T4.',
+  },
+  fusionReactor: {
+    id: 'fusionReactor', name: 'Fusion Reactor', category: 'power',
+    costGrowth: 1.2, cost: { spool: 40, steel: 400, aserith: 60, aluminium: 200 }, powerKw: 2000, workerSlots: 0, printSeconds: 180,
+    unlock: { kind: 'research', tech: 'fusion' },
+    description: '+2 000 kW from a compact fusion torus, enough for a whole city.',
+  },
+  skyhook: {
+    id: 'skyhook', name: 'Skyhook Terminal', category: 'landing',
+    costGrowth: 1.3, cost: { spool: 40, steel: 400, aserith: 80, aluminium: 200 }, powerKw: -60, landingPerMinute: 2500, workerSlots: 0, printSeconds: 180,
+    unlock: { kind: 'research', tech: 'skyhookTech' },
+    description: 'A rotating tether catches shuttles from orbit: 2 500 colonists per minute.',
   },
 
   // ---- New materials (Marius, 29.11) ----
@@ -189,6 +336,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     cost: { spool: 12, regolith: 240, aluminium: 25 }, powerKw: 0, batteryKj: 6000, workerSlots: 0, printSeconds: 20,
     unlock: { kind: 'built', building: 'batteryBank' }, description: 'Upgrade of Battery Bank. Stores 6 000 kJ.',
   },
+  // Generations 5–8: housing with ten times the beds each (src/data/generations.ts).
+  ...GEN_HOUSING,
 };
 
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];

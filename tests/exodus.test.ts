@@ -17,6 +17,7 @@ import {
   landingPerMinute,
   launchSurvey,
   migrate,
+  orbitSecondsLeft,
   tick,
   type GameState,
 } from '../src/core';
@@ -42,7 +43,8 @@ function domeState(bunkPods = 0): GameState {
 }
 
 describe('arks from Earth (Marius, 03.12)', () => {
-  it('the schedule grows over many hours, not minutes', () => {
+  it('best case: about 1 000 two hours into the run, then about ten times more every hour (Marius, 03.12)', () => {
+    // Hours after the dome, which a good player finishes after about 45 minutes.
     let t = ARRIVALS.firstAfterDomeSeconds;
     let total = 0;
     let wave = 1;
@@ -54,12 +56,23 @@ describe('arks from Earth (Marius, 03.12)', () => {
       }
       return total;
     };
-    // Hundreds at Alpha in the first hours, thousands after 6–10 h, tens of thousands after 12–16 h.
-    expect(at(1)).toBeLessThan(60);
-    expect(at(3)).toBeGreaterThan(150);
-    expect(at(3)).toBeLessThan(800);
-    expect(at(8)).toBeGreaterThan(1500);
-    expect(at(16)).toBeGreaterThan(10_000);
+    expect(at(1.25)).toBeGreaterThan(800);
+    expect(at(1.25)).toBeLessThan(2000);
+    const h3 = at(2.25);
+    expect(h3).toBeGreaterThan(5_000);
+    expect(at(3.25) / h3).toBeGreaterThan(7);
+    expect(at(3.25) / h3).toBeLessThan(13);
+    expect(at(7.25)).toBeGreaterThan(500_000_000);
+  });
+
+  it('a player who is behind gets a smaller ark, not one that is lost', () => {
+    const s = domeState(1); // 4 beds
+    s.arrivals.wave = 30;
+    s.arrivals.size = arkSize(30);
+    s.arrivals.announced = false;
+    s.arrivals.nextAt = s.simSeconds + 60;
+    tick(s, 0.1, NOW);
+    expect(s.arrivals.size).toBe(ARRIVALS.minAdaptiveSize);
   });
 
   it('the first ark is announced with the dome and lands into free beds', () => {
@@ -71,24 +84,39 @@ describe('arks from Earth (Marius, 03.12)', () => {
     expect(s.stats.colonistsArrived).toBe(ARRIVALS.firstSize);
   });
 
-  it('people with no bed wait in orbit and are lost when the ark cannot wait any more', () => {
+  it('people with no bed wait in orbit and are lost when the ark runs out of supplies', () => {
     const s = domeState(0);
     advance(s, ARRIVALS.firstAfterDomeSeconds + 5, NOW);
     expect(s.colonists).toBe(0);
     expect(s.arrivals.orbit[0]?.waiting).toBe(ARRIVALS.firstSize);
     expect(getAlerts(s, null).some((a) => a.id.startsWith('orbit-'))).toBe(true);
     const morale = s.morale;
-    advance(s, ARRIVALS.orbitHoldSeconds, NOW);
+    advance(s, ARRIVALS.orbitSupplySeconds, NOW);
     expect(s.arrivals.orbit.some((a) => a.wave === 1)).toBe(false);
     expect(s.stats.colonistsLost).toBe(ARRIVALS.firstSize);
     expect(s.morale).toBeLessThan(morale);
     expect(s.log.some((m) => m.custom?.tone === 'dark' && m.custom.text.includes('never made it down'))).toBe(true);
   });
 
+  it('the supplies on board last longer when some of the people have landed (Marius, 03.12)', () => {
+    const s = domeState(1); // 4 beds
+    s.arrivals.nextAt = s.simSeconds + 1e6;
+    s.arrivals.announced = true;
+    s.arrivals.orbit.push({ wave: 99, name: 'Ark Test', waiting: 8, supplies: 8 * ARRIVALS.orbitSupplySeconds });
+    expect(orbitSecondsLeft(s.arrivals.orbit[0]!)).toBeCloseTo(ARRIVALS.orbitSupplySeconds);
+    advance(s, 120, NOW); // 4 land into the beds, 4 stay on board
+    const ark = s.arrivals.orbit[0]!;
+    expect(ark.waiting).toBe(4);
+    expect(orbitSecondsLeft(ark)).toBeGreaterThan(ARRIVALS.orbitSupplySeconds);
+    advance(s, orbitSecondsLeft(ark) + 1, NOW);
+    expect(s.arrivals.orbit).toHaveLength(0);
+    expect(s.stats.colonistsLost).toBe(4);
+  });
+
   it('landing is limited by drop pods until Landing Pads are built', () => {
     const s = domeState(4);
     expect(landingPerMinute(s)).toBe(ARRIVALS.podLandingPerMinute);
-    s.arrivals.orbit.push({ wave: 99, name: 'Ark Test', waiting: 12, hold: 600 });
+    s.arrivals.orbit.push({ wave: 99, name: 'Ark Test', waiting: 12, supplies: 12 * 600 });
     advance(s, 60, NOW);
     expect(s.colonists).toBe(ARRIVALS.podLandingPerMinute);
     s.research.done.push('landingGuidance');
@@ -224,5 +252,14 @@ describe('saves from before the exodus', () => {
     expect(m.bases[0]!.deposits.regolith?.size).toBe(REGIONS[0]!.deposits.regolith);
     expect(m.bases[0]!.powerPriority).toContain('landing');
     expect(m.arrivals.nextAt).not.toBeNull();
+  });
+
+  it('a v7 save turns the time an ark can wait into supplies on board', () => {
+    const s = domeState();
+    const old = JSON.parse(JSON.stringify({ ...s, version: 7 }));
+    old.arrivals.orbit = [{ wave: 3, name: 'Ark Meridian', waiting: 5, hold: 200 }];
+    const m = migrate(old);
+    expect(m.arrivals.orbit[0]!.supplies).toBe(1000);
+    expect('hold' in m.arrivals.orbit[0]!).toBe(false);
   });
 });

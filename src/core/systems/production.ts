@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
-import { depositFactor, extruderKgPerSpool, rationsFactor, stockOf, upgradeBoost } from '../queries';
+import { categoryBoost, depositFactor, extruderKgPerSpool, rationsFactor, stockOf, upgradeBoost } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
 export type Rates = Partial<Record<ResourceId, number>>;
@@ -79,7 +79,7 @@ export function runBuildings(
 
     if (def.rpPerWorker) {
       const researchers = b.workers + (commanderHere ? 1 : 0);
-      rp += researchers * def.rpPerWorker * multiplier * rations * dt;
+      rp += researchers * def.rpPerWorker * categoryBoost(state, 'research') * multiplier * rations * dt;
       continue;
     }
     if (!def.outputs) continue;

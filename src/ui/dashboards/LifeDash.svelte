@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BALANCE, BUILDINGS, type BuildingCategory } from '../../data';
-  import { amountTotal } from '../../core';
+  import { amountTotal, consumptionPerColonist } from '../../core';
   import { g } from '../game.svelte';
   import { amount, clock, num, rate } from '../format';
   import LineChart from './LineChart.svelte';
@@ -12,7 +12,7 @@
   let people = $derived(g.s.colonists + 1);
   let rows = $derived(
     LIFE.map((id) => {
-      const per = BALANCE.consumptionPerColonist[id];
+      const per = consumptionPerColonist(g.s, id);
       const made = g.made[id] ?? 0;
       const usedAll = g.used[id] ?? 0;
       const byPeople = per * people;

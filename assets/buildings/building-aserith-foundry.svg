@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- aserithFoundry: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-b" d="M20 100 V52 h56 V100z"/>
+  <path class="ba-gl" d="M80 100 V44 Q110 30 140 44 V100z"/>
+  <path d="M110 92 l-10 -16 10 -16 10 16z" fill="#7fe3d0" class="ba-shimmer"/>
+  <path d="M96 92 l-5 -8 5 -8 5 8z M124 92 l-5 -8 5 -8 5 8z" fill="#7fe3d0" opacity=".7" class="ba-shimmer" style="animation-delay:-0.8s"/>
+  <rect x="28" y="62" width="40" height="12" rx="2" fill="#ff8a3a" class="ba-glow"/>
+  <path d="M68 68 H80" stroke="var(--metal-hi)" stroke-width="3"/>
+  <rect x="34" y="40" width="9" height="12" class="ba-m"/><circle cx="38" cy="38" r="3.5" fill="#6c7c8d" class="ba-steam"/>
+  <rect x="28" y="84" width="40" height="10" class="ba-d"/>
+</svg>

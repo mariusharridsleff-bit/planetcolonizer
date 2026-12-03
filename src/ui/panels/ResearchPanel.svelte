@@ -2,10 +2,10 @@
   import Modal from './Modal.svelte';
   import { act, g } from '../game.svelte';
   import { TECHS, TECH_IDS } from '../../data';
-  import { hasBuilding, isTechAvailable, isTechDone, startResearch } from '../../core';
+  import { hasResearchBuilding, isTechAvailable, isTechDone, startResearch } from '../../core';
 
   let s = $derived(g.s);
-  let hasLab = $derived(s.bases.some((b) => hasBuilding(b, 'researchLab')));
+  let hasLab = $derived(hasResearchBuilding(s));
 </script>
 
 <Modal title="Research">

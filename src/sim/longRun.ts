@@ -1,156 +1,510 @@
 /**
  * Long-run pacing check (Marius, 03.12: "this should be playable for many hours, not 30–40 minutes").
- * The first-hour player from firstHour.ts plays on, and a simple growth player is added on top:
- * it keeps life support ahead of the arks, prints housing before they land, expands domes,
- * surveys thin deposits and founds new bases at the biggest deposits it has found.
+ * The first-hour player from firstHour.ts plays the first 75 minutes. Then a growth player takes
+ * over. It is data-driven: it always builds the best building it has unlocked for a job, so new
+ * tiers in src/data are picked up without changes here. Each decision round it:
+ * - researches (housing, life support and landing first),
+ * - keeps oxygen, water and food ahead of everyone here, in orbit and on the next ark,
+ * - keeps every base's power above demand day and night,
+ * - keeps the materials that buildings cost flowing (with their input chains),
+ * - puts idle colonists to work and keeps the labs staffed,
+ * - prints housing before arks land, expands domes, adds landing capacity,
+ * - surveys thin deposits, and founds new bases when every dome is full.
  *
- * It only uses the public engine (src/core). Run with `npm run sim` (writes docs/SIM_LONG_REPORT.md).
+ * It only uses the public engine (src/core). Run with `npm run sim:long` (writes docs/SIM_LONG_REPORT.md).
  */
-import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSITS, REGIONS, TECH_IDS, type BuildingId, type DepositKind } from '../data';
+import { BALANCE, BUILDINGS, BUILDING_IDS, GENERATIONS, SPOOL_EXTRUDER, genTechId, type GenRole, DEPOSIT_KINDS, DEPOSITS, REGIONS, TECHS, TECH_IDS, UPGRADE_ONLY, type BuildingCategory, type BuildingId, type DepositKind, type ResourceAmounts, type ResourceId, type TechId } from '../data';
 import {
+  amountAt,
+  answerLog,
   arkName,
   bedsForNextArk,
   build,
   buildBlocker,
+  buildingCost,
+  canAfford,
   canFoundBase,
   canLaunchRover,
   canSurvey,
+  consumptionPerColonist,
   depositFactor,
   domeCapacity,
+  domeTierMissingTechs,
   earthHabitability,
   expandDome,
   expeditionSeconds,
   foundBase,
   idleColonists,
-  setWorkers,
   isBuildingUnlocked,
+  isPooled,
   isRoverBusy,
   isTechAvailable,
-  isTechDone,
   landingPerMinute,
   launchRover,
   launchSurvey,
   nextDomeTier,
   plannedBeds,
+  repairBuilding,
   roomFor,
+  setWorkers,
   startResearch,
+  storageCap,
+  tick,
+  totalBeds,
+  toggleExtruder,
+  toggleBuilding,
+  turnOnAll,
+  buyExtruder,
+  isExtruderUnlocked,
   upgradeBuilding,
   upgradeCost,
-  canAfford,
   waitingInOrbit,
   type Base,
   type GameState,
   type Telemetry,
 } from '../core';
-import { simulateFirstHour, type SimOptions } from './firstHour';
+import { simulateFirstHour } from './firstHour';
 
-const anyLabPrinting = (state: GameState) => state.bases.some((b) => b.buildings.some((x) => x.type === 'researchLab' && x.status !== 'active'));
-const printing = (base: Base, type: BuildingId) => base.buildings.some((b) => (b.type === type || b.upgradeTo === type) && b.status !== 'active');
+const LIFE = ['oxygen', 'water', 'food'] as const;
+type Life = (typeof LIFE)[number];
+const LIFE_CATEGORY: Record<Life, BuildingCategory> = { oxygen: 'oxygen', water: 'water', food: 'food' };
 
-/** The base that mines `kind` best right now (richest deposit), if any can build there. */
-function bestBaseFor(state: GameState, type: BuildingId): Base | undefined {
-  const kind = BUILDINGS[type].deposit;
-  const ok = state.bases.filter((b) => buildBlocker(state, b, type) === null && !printing(b, type));
-  if (!kind) return ok[0];
-  return ok.sort((a, b) => depositFactor(b, kind) - depositFactor(a, kind))[0];
+/** Research that matters most for growth comes first; the rest by price. */
+const RESEARCH_FIRST: TechId[] = [
+  'roverNavigation', 'geothermal', 'landingGuidance', 'interBaseTransport', 'smelting', 'printerMk2', 'habitatModules', 'toolMaking',
+  'hydroponics2', 'domeEngineering', 'largeFormatPrinter', 'steelMetallurgy', 'industrialLogistics', 'heavyIndustry', 'advancedResearch',
+  'advancedLifeSupport', 'agriDomes', 'highDensityHousing', 'orbitalLogistics', 'fission', 'superDomes', 'closedLoopAir', 'waterReclamation',
+  'groundRadar', 'aserithSynthesis', 'planetaryLifeSupport', 'fusion', 'arcologies', 'skyhookTech',
+  // Each generation: computing first, power before the machines that need it.
+  ...GENERATIONS.flatMap((g) => (['computing', 'energy', 'industry', 'habitation', 'lifeSupport', 'orbital'] as GenRole[]).map((r) => genTechId(g.gen, r))),
+];
+
+const printingAt = (base: Base, type: BuildingId) => base.buildings.some((b) => (b.type === type || b.upgradeTo === type) && b.status !== 'active');
+const printingAnywhere = (state: GameState, type: BuildingId) => state.bases.some((b) => printingAt(b, type));
+const busyPrinting = (base: Base) => base.buildings.filter((b) => b.status !== 'active').length;
+const stockAt = (state: GameState, id: ResourceId, base: Base) => amountAt(state, id, base);
+
+/** What one of `type` does for `id` per second (positive = makes it). */
+function outputOf(type: BuildingId, id: ResourceId): number {
+  return BUILDINGS[type].outputs?.[id] ?? 0;
 }
 
-/** One growth decision, at most every 2 s of game time; at most one growth print every 15 s. */
-let nextAt = 0;
-let nextGrowth = 0;
-function grow(state: GameState, base: Base | undefined, type: BuildingId, now: number): boolean {
-  if (!base || state.simSeconds < nextGrowth) return false;
-  if (!build(state, base.id, type, now)) return false;
-  nextGrowth = state.simSeconds + 15;
+/** Unlocked, buildable-from-scratch buildings that make `id`, best first. */
+function producersOf(state: GameState, id: ResourceId, category?: BuildingCategory): BuildingId[] {
+  return BUILDING_IDS.filter((t) => !UPGRADE_ONLY.has(t) && outputOf(t, id) > 0 && (!category || BUILDINGS[t].category === category) && isBuildingUnlocked(state, t)).sort(
+    (a, b) => outputOf(b, id) - outputOf(a, id),
+  );
+}
+
+/**
+ * Builds the best producer of `id` it can afford somewhere, if none of that kind is printing.
+ * Older tiers are only built when the best one cannot be built anywhere (no deposit).
+ */
+function buildProducer(state: GameState, id: ResourceId, now: number, category?: BuildingCategory): boolean {
+  // Producers we have that stand still for lack of power: power first, not more producers.
+  for (const base of state.bases) {
+    if (base.buildings.some((b) => b.status === 'active' && b.enabled && !b.powered && outputOf(b.type, id) > 0)) {
+      wantPower.add(base.id);
+      return false;
+    }
+  }
+  const short = (tele?.rates[id] ?? 0) <= 0;
+  let waitFor: { base: Base; type: BuildingId } | null = null;
+  for (const type of producersOf(state, id, category)) {
+    if (printingAnywhere(state, type)) return false;
+    const kind = BUILDINGS[type].deposit;
+    const bases = state.bases
+      .filter((b) => b.buildings.some((x) => x.type === 'pressureDome') || b === state.bases[0])
+      .filter((b) => !kind || (b.deposits[kind]?.size ?? 0) > 0)
+      .sort((a, b) => (kind ? depositFactor(b, kind) - depositFactor(a, kind) : 0) || (spare[b.id] ?? 0) - (spare[a.id] ?? 0));
+    if (!bases.length) {
+      // No base has this deposit: a reason to found one where it is.
+      if (kind) needDeposit.add(kind);
+      continue; // try an older tier
+    }
+    for (const base of bases) {
+      // Only where the power is there for it; otherwise ask for more power at that base first.
+      if (!hasPowerFor(base, type)) {
+        wantPower.add(base.id);
+        continue;
+      }
+      if (buildBlocker(state, base, type) === null && place(state, base.id, type, now)) {
+        spare[base.id] = (spare[base.id] ?? 0) + BUILDINGS[type].powerKw;
+        return true;
+      }
+    }
+    // The best tier is possible but not affordable yet: make sure its inputs come, and wait for it,
+    // unless we are running dry, then an older tier that can be built now will do.
+    waitFor ??= { base: bases[0]!, type };
+    void short; // an older tier that can be built now is better than waiting
+  }
+  if (waitFor) feedCost(state, buildingCost(waitFor.base, waitFor.type), now);
+  return false;
+}
+
+/** Telemetry of the last tick, spare kW per base (day, with what is printing), bases that need power. */
+let tele: Telemetry | null = null;
+let spare: Record<string, number> = {};
+const wantPower = new Set<string>();
+const needDeposit = new Set<DepositKind>();
+const hasPowerFor = (base: Base, type: BuildingId) => BUILDINGS[type].powerKw >= 0 || (spare[base.id] ?? 0) >= -BUILDINGS[type].powerKw;
+
+/**
+ * While saving up for housing, builds that would eat a material it is short of wait, unless they
+ * make one of those materials.
+ */
+let savingShort: ResourceId[] = [];
+function place(state: GameState, baseId: string, type: BuildingId, now: number): boolean {
+  const def = BUILDINGS[type];
+  if (savingShort.length && !def.beds) {
+    const eats = savingShort.some((id) => (def.cost[id] ?? 0) > 0);
+    const makes = savingShort.some((id) => (def.outputs?.[id] ?? 0) > 0);
+    if (eats && !makes) return false;
+  }
+  return build(state, baseId, type, now);
+}
+
+/** Builds `type` at `base` if it is affordable and the base has the power for it. */
+function tryBuild(state: GameState, base: Base, type: BuildingId, now: number): boolean {
+  if (!hasPowerFor(base, type)) {
+    wantPower.add(base.id);
+    return false;
+  }
+  if (buildBlocker(state, base, type) !== null || !place(state, base.id, type, now)) return false;
+  spare[base.id] = (spare[base.id] ?? 0) + BUILDINGS[type].powerKw;
   return true;
 }
+
+/** Materials a building we want is short of: get them made. */
+const feeding = new Set<ResourceId>();
+function feedCost(state: GameState, cost: ResourceAmounts, now: number) {
+  for (const [id, n] of Object.entries(cost) as [ResourceId, number][]) {
+    if (LIFE.includes(id as Life) || feeding.has(id)) continue;
+    const have = Math.max(...state.bases.map((b) => stockAt(state, id, b)));
+    if (have >= n) continue;
+    // Can't ever hold it: more storage.
+    if (n > Math.max(...state.bases.map((b) => storageCap(state, id, b)))) {
+      buildStorage(state, now);
+      continue;
+    }
+    feeding.add(id);
+    // Already coming in fast enough (within five minutes): wait.
+    if ((tele?.rates[id] ?? 0) * 300 >= n - have) continue;
+    buildProducer(state, id, now);
+  }
+}
+
+function buildStorage(state: GameState, now: number) {
+  const type: BuildingId = isBuildingUnlocked(state, 'siloComplex') ? 'siloComplex' : 'storageDepot';
+  if (printingAnywhere(state, type)) return;
+  const base = state.bases[0]!;
+  if (buildBlocker(state, base, type) === null) place(state, base.id, type, now);
+  else feedCost(state, buildingCost(base, type), now);
+}
+
+/** The best unlocked building of a category (by beds, landing rate or power). */
+function bestOf(state: GameState, score: (t: BuildingId) => number): BuildingId | undefined {
+  return BUILDING_IDS.filter((t) => !UPGRADE_ONLY.has(t) && score(t) > 0 && isBuildingUnlocked(state, t)).sort((a, b) => score(b) - score(a))[0];
+}
+
+/**
+ * Keeps every base's power above what its machines ask for: power that runs day and night when it is
+ * unlocked, else Solar Panels for the day plus Battery Banks for the night. Returns false while a
+ * base is short (nothing else is built until it is fixed).
+ */
+function managePower(state: GameState, t: Telemetry, now: number): boolean {
+  let ok = true;
+  const { solSeconds, daySeconds } = BALANCE.daylight;
+  const night = solSeconds - daySeconds;
+  for (const base of state.bases) {
+    const p = t.power[base.id];
+    if (!p) continue;
+    const active = base.buildings.filter((b) => b.status === 'active');
+    const steady = active.filter((b) => BUILDINGS[b.type].powerKw > 0 && !BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
+    const solar = active.filter((b) => BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
+    const want = p.requestedKw * 1.15 + 3;
+    const short = p.brownout || (t.day && p.generationKw < p.requestedKw);
+    if (short) ok = false;
+    if (base.buildings.some((b) => b.status !== 'active' && (BUILDINGS[b.upgradeTo ?? b.type].powerKw > 0 || BUILDINGS[b.upgradeTo ?? b.type].batteryKj))) continue;
+    if (steady >= want) continue;
+    const type = bestOf(state, (x) => (BUILDINGS[x].solar || BUILDINGS[x].category !== 'power' ? 0 : BUILDINGS[x].powerKw));
+    if (type && buildBlocker(state, base, type) === null) {
+      place(state, base.id, type, now);
+      continue;
+    }
+    // The best is not affordable yet: any steady power that is, so the base gets out of trouble.
+    const cheaper = BUILDING_IDS.filter((x) => BUILDINGS[x].category === 'power' && !BUILDINGS[x].solar && BUILDINGS[x].powerKw > 0 && x !== type && buildBlocker(state, base, x) === null);
+    if (short && cheaper.length) {
+      place(state, base.id, cheaper[0]!, now);
+      if (type) feedCost(state, buildingCost(base, type), now);
+      continue;
+    }
+    // No steady power yet (or not affordable): the sun by day, batteries for the night.
+    const nightNeed = (want - steady) * night;
+    if (solar + steady < want * 1.6 && buildBlocker(state, base, 'solarPanel') === null) place(state, base.id, 'solarPanel', now);
+    else if (p.batteryCapKj < nightNeed && buildBlocker(state, base, 'batteryBank') === null) place(state, base.id, 'batteryBank', now);
+    else if (type) feedCost(state, buildingCost(base, type), now);
+    else if (short) feedCost(state, buildingCost(base, 'solarPanel'), now);
+  }
+  return ok;
+}
+
+let nextAt = 0;
 export function longPlayer(state: GameState, t: Telemetry | null, now: number): void {
   if (state.simSeconds < nextAt || state.domeAt === null || !t) return;
   nextAt = state.simSeconds + 2;
+  feeding.clear();
+  wantPower.clear();
+  needDeposit.clear();
+  savingShort = [];
+  tele = t;
+  spare = {};
+  for (const base of state.bases) {
+    const p = t.power[base.id];
+    const steady = base.buildings.filter((b) => b.status === 'active' && BUILDINGS[b.type].powerKw > 0 && !BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
+    const solar = base.buildings.filter((b) => b.status === 'active' && BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
+    const printingDraw = base.buildings.filter((b) => b.status !== 'active').reduce((s, b) => s + Math.max(0, -BUILDINGS[b.upgradeTo ?? b.type].powerKw), 0);
+    // What the base could run in daylight, after what it already asks for and what is printing.
+    spare[base.id] = steady + solar - (p?.requestedKw ?? 0) - printingDraw;
+  }
 
-  // Research everything, in the order it opens.
+  // Answer Earth, repair faults.
+  for (const msg of state.log) if (msg.deadline !== null && msg.answered === null && !msg.expired) answerLog(state, msg.id, 0, now);
+  for (const base of state.bases) for (const b of base.buildings) if (b.broken) repairBuilding(state, b.uid, now);
+
+  // Research.
   if (!state.research.active) {
-    const tech = TECH_IDS.find((id) => isTechAvailable(state, id));
+    const tech = RESEARCH_FIRST.find((id) => isTechAvailable(state, id)) ?? TECH_IDS.filter((id) => isTechAvailable(state, id)).sort((a, b) => TECHS[a].costRp - TECHS[b].costRp)[0];
     if (tech) startResearch(state, tech, now);
   }
 
-  // Keep the Research Labs staffed (the first-hour player fills life support first).
-  for (const base of state.bases) {
-    for (const lab of base.buildings.filter((b) => b.type === 'researchLab' && b.status === 'active')) {
-      while (lab.workers < BUILDINGS.researchLab.workerSlots) {
-        const donor = state.bases.flatMap((x) => x.buildings).find((b) => (b.type === 'regolithScraper' || b.type === 'hydroBox' || b.type === 'iceExtractor') && b.workers > 1);
-        if (!donor && idleColonists(state) === 0) break;
-        if (donor) setWorkers(state, donor.uid, donor.workers - 1, now);
-        if (!setWorkers(state, lab.uid, lab.workers + 1, now)) break;
+  const a = state.arrivals;
+  const coming = waitingInOrbit(state) + (a.announced ? a.size : 0);
+  const people = state.colonists + 1;
+
+  // Power first: a base in brownout switches its machines off, and everything else looks short,
+  // so no new machines until it is fixed (housing and research go on).
+  const powerOk = managePower(state, t, now);
+  // The first-hour player switches machines off to save power; with enough power, all on again.
+
+  // Housing ahead of the arks: everyone here, in orbit and on the next ark, plus a little.
+  const wanted = state.colonists + coming + Math.max(4, Math.round(state.colonists * 0.05));
+  const needBeds = totalBeds(state) < wanted || (a.announced && a.size > bedsForNextArk(state));
+  let saving = false;
+  let savingFor: ResourceAmounts = {};
+  if (needBeds) {
+    const type = bestOf(state, (x) => BUILDINGS[x].beds ?? 0);
+    let done = false;
+    if (type) {
+      // Biggest housing where it fits; else upgrade small housing in place; else grow a dome.
+      for (const base of state.bases) {
+        if (done || printingAt(base, type)) continue;
+        if (roomFor(state, base, type) > 0) {
+          done = tryBuild(state, base, type, now);
+          if (!done && buildBlocker(state, base, type) === 'cost') {
+            feedCost(state, buildingCost(base, type), now);
+            saving = true;
+            savingFor = buildingCost(base, type);
+          }
+          if (!done) done = true; // wait for this one rather than spreading out
+        }
+      }
+      if (!done) {
+        for (const base of state.bases) {
+          for (const b of base.buildings) {
+            const to = BUILDINGS[b.type].upgradesTo;
+            if (!to || !BUILDINGS[to].beds || b.status !== 'active' || !isBuildingUnlocked(state, to)) continue;
+            if (plannedBeds(base) + (BUILDINGS[to].beds! - (BUILDINGS[b.type].beds ?? 0)) > domeCapacity(state, base)) continue;
+            if (canAfford(state, upgradeCost(b.type, to), base)) upgradeBuilding(state, b.uid, now);
+          }
+        }
+        // Small housing still fits where the big one does not.
+        for (const base of state.bases) {
+          if (roomFor(state, base, 'bunkPod') > 0 && !printingAt(base, 'bunkPod') && buildBlocker(state, base, 'bunkPod') === null) place(state, base.id, 'bunkPod', now);
+        }
       }
     }
   }
-  // A second lab once the colony is bigger.
-  if (state.colonists > 40 && !anyLabPrinting(state) && state.bases[0]!.buildings.filter((b) => b.type === 'researchLab').length < Math.floor(state.colonists / 40) + 1) {
-    build(state, state.bases[0]!.id, 'researchLab', now);
-  }
-
-  // Life support for everyone here, in orbit and on the next ark.
-  const a = state.arrivals;
-  const coming = waitingInOrbit(state) + (a.announced ? a.size : 0);
-  const need = (id: 'oxygen' | 'water' | 'food') => BALANCE.consumptionPerColonist[id] * coming;
-  const LIFE: [('oxygen' | 'water' | 'food'), BuildingId][] = [['water', 'iceExtractor'], ['oxygen', 'o2Generator'], ['food', 'hydroBox']];
-  const anyPrinting = (type: BuildingId) => state.bases.some((b) => printing(b, type));
-  for (const [id, type] of LIFE) {
-    if ((t.rates[id] ?? 0) < need(id) + 0.01 && !anyPrinting(type)) grow(state, bestBaseFor(state, type), type, now);
-  }
-  // Power that lasts the night.
-  for (const base of state.bases) {
-    if (base.brownoutEpisode && isBuildingUnlocked(state, 'geothermalTap') && !printing(base, 'geothermalTap') && buildBlocker(state, base, 'geothermalTap') === null) {
-      build(state, base.id, 'geothermalTap', now);
-    }
-  }
-  // Raw materials.
-  if (state.resources.regolith < 300 && !anyPrinting('regolithScraper')) grow(state, bestBaseFor(state, 'regolithScraper'), 'regolithScraper', now);
-  if (state.resources.glass < 100 && !anyPrinting('sifter') && !anyPrinting('glassKiln')) {
-    const base = bestBaseFor(state, 'sifter');
-    if (base && base.buildings.filter((b) => b.type === 'sifter').length <= base.buildings.filter((b) => b.type === 'glassKiln').length) grow(state, base, 'sifter', now);
-    else grow(state, base, 'glassKiln', now);
-  }
-
-  // Beds ahead of the arks: Bunk Pods, then bigger domes, then new bases.
-  if (a.announced && a.size > bedsForNextArk(state)) {
-    const home = state.bases.find((b) => roomFor(state, b, 'bunkPod') > 0 && buildBlocker(state, b, 'bunkPod') === null);
-    if (home) build(state, home.id, 'bunkPod', now);
-  }
   for (const base of state.bases) {
     const cap = domeCapacity(state, base);
-    if (cap > 0 && plannedBeds(base) >= cap * 0.8 && nextDomeTier(base)) expandDome(state, base.id, now);
-    // Upgrade Bunk Pods to Habitat Modules where the dome has room.
-    for (const b of base.buildings) {
-      if (b.type === 'bunkPod' && b.status === 'active' && isBuildingUnlocked(state, 'habitatModule') && canAfford(state, upgradeCost('bunkPod', 'habitatModule'), base)) upgradeBuilding(state, b.uid, now);
-      if (b.type === 'landingPad' && b.status === 'active' && isBuildingUnlocked(state, 'spaceport') && canAfford(state, upgradeCost('landingPad', 'spaceport'), base)) upgradeBuilding(state, b.uid, now);
+    const next = nextDomeTier(base);
+    if (cap > 0 && next && !base.domeExpanding && plannedBeds(base) >= cap * 0.7 && domeTierMissingTechs(state, base).length === 0) {
+      if (!expandDome(state, base.id, now)) {
+        feedCost(state, next.cost, now);
+        if (needBeds) {
+          saving = true;
+          savingFor = next.cost;
+        }
+      }
+    }
+  }
+  savingShort = saving ? (Object.keys(savingFor) as ResourceId[]).filter((id) => amountAt(state, id, state.bases[0]!) < (savingFor[id] ?? 0)) : [];
+
+  // Landing: bring the next ark down well inside the time its supplies last.
+  const landing = bestOf(state, (x) => BUILDINGS[x].landingPerMinute ?? 0);
+  if (landing && landingPerMinute(state) * 6 < Math.max(coming, a.size)) {
+    let done = false;
+    for (const base of state.bases) {
+      for (const b of base.buildings) {
+        const to = BUILDINGS[b.type].upgradesTo;
+        if (to && BUILDINGS[to].landingPerMinute && b.status === 'active' && isBuildingUnlocked(state, to) && canAfford(state, upgradeCost(b.type, to), base)) done = upgradeBuilding(state, b.uid, now) || done;
+      }
+    }
+    if (!done && !printingAnywhere(state, landing)) {
+      const base = state.bases[0]!;
+      if (!tryBuild(state, base, landing, now) && buildBlocker(state, base, landing) === 'cost') feedCost(state, buildingCost(base, landing), now);
     }
   }
 
-  // Landing: enough to bring the next ark down within half the time it can wait.
-  if (isTechDone(state, 'landingGuidance') && landingPerMinute(state) * 5 < Math.max(coming, a.size)) {
-    const base = bestBaseFor(state, 'landingPad');
-    if (base) build(state, base.id, 'landingPad', now);
+  // Life support for everyone here and everyone who can land (has a bed), with 10 % to spare.
+  // While saving up for housing, only what keeps the people here alive.
+  const landable = Math.min(coming, Math.max(0, totalBeds(state) - state.colonists));
+  for (const id of LIFE) {
+    const per = consumptionPerColonist(state, id);
+    const net = t.rates[id] ?? 0;
+    const low = amountAt(state, id) < storageCap(state, id) * 0.5;
+    const target = saving || !powerOk ? per * people * 0.02 : per * landable + per * people * 0.1;
+    if (net < target || (low && net < per * people * 0.2)) buildProducer(state, id, now, LIFE_CATEGORY[id]);
+  }
+
+  // Composite Spools: every building costs them. Early on they come from Spool Extruders on the
+  // Regolith Scrapers (later Spool Works); extruders run while the spool store is not nearly full.
+  const spoolCap = storageCap(state, 'spool', state.bases[0]!);
+  const spoolLow = amountAt(state, 'spool', state.bases[0]!) < spoolCap * 0.8;
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      const on = spoolLow && !savingShort.includes('regolith');
+      if (b.extruder && b.extruderOn !== on) toggleExtruder(state, b.uid, now);
+    }
+  }
+  if (spoolLow && (t.rates.spool ?? 0) < spoolCap / 600 && isExtruderUnlocked(state) && producersOf(state, 'spool').length === 0) {
+    const scraper = state.bases.flatMap((base) => base.buildings).find((b) => b.type === SPOOL_EXTRUDER.building && b.status === 'active' && !b.extruder);
+    if (scraper) buyExtruder(state, scraper.uid, now);
+    else buildProducer(state, 'regolith', now);
+  }
+
+  // Materials buildings are made of: keep each one coming while its store is not full.
+  const MATERIALS: ResourceId[] = ['regolith', 'spool', 'silica', 'glass', 'ironOre', 'iron', 'aluminiumOre', 'aluminium', 'steel', 'aserith'];
+  for (const id of powerOk ? MATERIALS : []) {
+    if (producersOf(state, id).length === 0) continue;
+    const net = t.rates[id] ?? 0;
+    const cap = storageCap(state, id, state.bases[0]!);
+    const have = stockAt(state, id, state.bases[0]!);
+    // Aim to fill the store in about ten minutes, and never run dry (saving: only never run dry).
+    if (saving ? net <= 0 && have < cap * 0.2 : have < cap * 0.7 && net < cap / 600) buildProducer(state, id, now);
+  }
+
+  // Saving up: factories that eat a material the housing needs pause (unless they make one it needs).
+  const shortOf = savingShort;
+  // What the housing needs, and everything that goes into making it (Sifter → Silica → Glass).
+  const needed = new Set<ResourceId>(Object.keys(savingFor) as ResourceId[]);
+  for (let depth = 0; depth < 3; depth++) {
+    for (const id of [...needed]) for (const type of producersOf(state, id)) for (const input of Object.keys(BUILDINGS[type].inputs ?? {})) needed.add(input as ResourceId);
+  }
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      const def = BUILDINGS[b.type];
+      if (def.category !== 'factory' || !def.inputs || b.type === 'workshop') continue;
+      const eats = shortOf.some((id) => (def.inputs![id] ?? 0) > 0);
+      const makes = Object.keys(def.outputs ?? {}).some((id) => needed.has(id as ResourceId));
+      const on = !(saving && eats && !makes);
+      if (b.enabled !== on) toggleBuilding(state, b.uid, now);
+    }
+  }
+
+  // A small stock of Iron Tools is enough (each lasts ten minutes); the rest of the iron is for building.
+  const workshops = state.bases.reduce((n, b) => n + b.buildings.filter((x) => x.type === 'workshop').length, 0);
+  if (amountAt(state, 'ironTools', state.bases[0]!) < 10 && workshops < 2 && isBuildingUnlocked(state, 'workshop')) buildProducer(state, 'ironTools', now);
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      if (b.type === 'workshop' && b.enabled === amountAt(state, 'ironTools', base) > 40) toggleBuilding(state, b.uid, now);
+    }
+  }
+
+  // Workers: idle colonists go where there is room, life support first, then labs, then the rest.
+  const order: BuildingCategory[] = ['research', 'oxygen', 'water', 'food', 'factory', 'mine', 'power'];
+  let idle = idleColonists(state);
+  for (const cat of order) {
+    for (const base of state.bases) {
+      for (const b of base.buildings) {
+        if (idle <= 0) break;
+        const def = BUILDINGS[b.type];
+        if (def.category !== cat || b.status !== 'active' || b.workers >= def.workerSlots) continue;
+        const add = Math.min(idle, def.workerSlots - b.workers);
+        if (setWorkers(state, b.uid, b.workers + add, now)) idle -= add;
+      }
+    }
+  }
+
+  // Labs first: researchers come from machines (which still run at half speed without anyone).
+  for (const lab of state.bases.flatMap((b) => b.buildings).filter((b) => BUILDINGS[b.type].category === 'research' && b.status === 'active')) {
+    while (lab.workers < BUILDINGS[lab.type].workerSlots) {
+      const donor = state.bases.flatMap((x) => x.buildings).find((b) => ['factory', 'mine', 'power', 'storage'].includes(BUILDINGS[b.type].category) && b.workers > 0);
+      if (!donor) break;
+      setWorkers(state, donor.uid, donor.workers - 1, now);
+      if (!setWorkers(state, lab.uid, lab.workers + 1, now)) break;
+    }
+  }
+  // Research capacity: about one researcher per 15 colonists, Labs upgraded to Institutes.
+  const labs = state.bases.flatMap((b) => b.buildings.filter((x) => BUILDINGS[x.type].category === 'research'));
+  const slots = labs.reduce((s, b) => s + BUILDINGS[b.upgradeTo ?? b.type].workerSlots, 0);
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      const to = BUILDINGS[b.type].upgradesTo;
+      if (to && BUILDINGS[to].category === 'research' && b.status === 'active' && isBuildingUnlocked(state, to)) {
+        if (savingShort.length) continue;
+        if (canAfford(state, upgradeCost(b.type, to), base)) upgradeBuilding(state, b.uid, now);
+        else feedCost(state, upgradeCost(b.type, to), now);
+      }
+    }
+  }
+  if (slots < people / 15 && !printingAnywhere(state, 'researchLab')) {
+    const base = state.bases[0]!;
+    tryBuild(state, base, 'researchLab', now);
+  }
+
+  // Bases where a building waited for power: add power there.
+  for (const id of wantPower) {
+    const base = state.bases.find((b) => b.id === id)!;
+    if (base.buildings.some((b) => b.status !== 'active' && BUILDINGS[b.upgradeTo ?? b.type].powerKw > 0)) continue;
+    const type = bestOf(state, (x) => (BUILDINGS[x].solar || BUILDINGS[x].category !== 'power' ? 0 : BUILDINGS[x].powerKw)) ?? 'solarPanel';
+    if (buildBlocker(state, base, type) === null) place(state, base.id, type, now);
+    else if (type !== 'solarPanel' && buildBlocker(state, base, 'solarPanel') === null) place(state, base.id, 'solarPanel', now);
+    else feedCost(state, buildingCost(base, type), now);
   }
 
   // Thin deposits: survey nearby.
-  if (!isRoverBusy(state)) {
+  if (!isRoverBusy(state) && !savingShort.length) {
     const thin = state.bases
-      .map((base) => ({ base, f: Math.min(...DEPOSIT_KINDS.map((k) => (base.deposits[k] ? depositFactor(base, k) : 1))) }))
+      .map((base) => ({ base, f: Math.min(...DEPOSIT_KINDS.filter((k) => base.buildings.some((b) => BUILDINGS[b.type].deposit === k)).map((k) => depositFactor(base, k)), 1) }))
       .filter((x) => x.f < 0.85)
       .sort((x, y) => x.f - y.f)[0];
     if (thin && canSurvey(state, thin.base.id)) launchSurvey(state, thin.base.id, now);
   }
 
-  // Housing full everywhere: explore and found a base at the biggest deposits found.
-  const full = state.bases.every((b) => domeCapacity(state, b) === 0 || (plannedBeds(b) >= domeCapacity(state, b) * 0.8 && !nextDomeTier(b)));
-  if (full) {
+  // A material needs a deposit no base has (aluminium needs Bauxite): found a base where it is.
+  if (needDeposit.size) {
+    const has = (r: (typeof REGIONS)[number]) => [...needDeposit].some((k) => (r.deposits[k] ?? 0) > 0);
+    const free = REGIONS.filter((r) => !state.bases.some((b) => b.regionId === r.id) && has(r));
+    const known = free.filter((r) => state.exploredRegions.includes(r.id)).sort((x, y) => expeditionSeconds(state, x.id) - expeditionSeconds(state, y.id))[0];
+    if (known) {
+      if (canFoundBase(state, known.id)) foundBase(state, known.id, now);
+      else feedCost(state, BALANCE.newBaseKit.cost, now);
+    } else if (!isRoverBusy(state)) {
+      const next = free.sort((x, y) => expeditionSeconds(state, x.id) - expeditionSeconds(state, y.id))[0];
+      if (next && canLaunchRover(state, next.id)) launchRover(state, next.id, now);
+    }
+  }
+
+  // Every dome full and none can grow now: explore, and found a base at the biggest deposits found.
+  const full = state.bases.every((b) => domeCapacity(state, b) === 0 || (plannedBeds(b) >= domeCapacity(state, b) * 0.8 && (!nextDomeTier(b) || domeTierMissingTechs(state, b).length > 0)));
+  const thinEverywhere = state.bases.every((b) => DEPOSIT_KINDS.every((k) => !b.deposits[k] || depositFactor(b, k) < 0.6));
+  if (full || thinEverywhere) {
     const free = REGIONS.filter((r) => state.exploredRegions.includes(r.id) && !state.bases.some((b) => b.regionId === r.id));
     const total = (r: (typeof REGIONS)[number]) => Object.values(r.deposits).reduce((s, v) => s + (v ?? 0), 0);
     const pick = free.sort((x, y) => total(y) - total(x))[0];
     if (pick && canFoundBase(state, pick.id)) foundBase(state, pick.id, now);
-    else if (!pick && !isRoverBusy(state)) {
+    else if (!isRoverBusy(state)) {
       const next = REGIONS.filter((r) => !state.exploredRegions.includes(r.id)).sort((x, y) => expeditionSeconds(state, x.id) - expeditionSeconds(state, y.id))[0];
       if (next && canLaunchRover(state, next.id)) launchRover(state, next.id, now);
     }
@@ -160,74 +514,115 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
 export interface LongRow {
   hour: number;
   colonists: number;
+  beds: number;
   inOrbit: number;
   died: number;
   lost: number;
   wave: number;
   arkSize: number;
   bases: number;
+  phase: number;
+  research: number;
   earth: number;
-  /** Mines' speed on Alpha's deposits (1 = rich). */
-  alpha: Partial<Record<DepositKind, number>>;
-  /** Lowest mine speed on any base. */
+  /** Lowest mine speed on any base that mines it. */
   worst: number;
 }
 
-export function simulateLong(hours = 8, opts: SimOptions = {}): { rows: LongRow[]; final: GameState } {
+/**
+ * Plays `hours` of a run: the first-hour player for 75 minutes, then the growth player alone in
+ * coarser steps (`dt`) so a whole day stays quick to simulate.
+ */
+export function simulateLong(hours = 12, dt = 0.5): { rows: LongRow[]; final: GameState; milestones: { label: string; at: number | null }[] } {
   nextAt = 0;
-  nextGrowth = 0;
+  let state: GameState | null = null;
+  const handOver = 75;
+  simulateFirstHour({ minutes: Math.min(handOver, hours * 60), extra: longPlayer, onFinish: (s) => (state = s) });
+  const s = state! as GameState;
+  const start = 1_700_000_000_000;
+  // The first-hour player switches machines off to save power; the growth player starts with all on.
+  for (const base of s.bases) turnOnAll(s, base.id, start + s.simSeconds * 1000);
   const rows: LongRow[] = [];
-  let final: GameState | null = null;
-  let nextRow = 0;
-  simulateFirstHour({
-    ...opts,
-    minutes: hours * 60,
-    extra: longPlayer,
-    probe: (state) => {
-      if (state.simSeconds < nextRow) return;
+  const marks: { label: string; test: (s: GameState) => boolean; at: number | null }[] = [
+    { label: 'Fase 3 (Steel Metallurgy)', test: (x) => x.phase >= 3, at: null },
+    { label: 'Første SuperDome', test: (x) => x.bases.some((b) => (b.domeLevel ?? 1) >= 3), at: null },
+    { label: '1 000 kolonister', test: (x) => x.colonists >= 1000, at: null },
+    { label: 'Fase 4 (Aserith)', test: (x) => x.phase >= 4, at: null },
+    { label: 'Første Arcology Dome', test: (x) => x.bases.some((b) => (b.domeLevel ?? 1) >= 4), at: null },
+    { label: '10 000 kolonister', test: (x) => x.colonists >= 10000, at: null },
+    { label: '100 000 kolonister', test: (x) => x.colonists >= 100_000, at: null },
+    { label: '1 million kolonister', test: (x) => x.colonists >= 1_000_000, at: null },
+    { label: '10 millioner kolonister', test: (x) => x.colonists >= 10_000_000, at: null },
+    { label: '100 millioner kolonister', test: (x) => x.colonists >= 100_000_000, at: null },
+    { label: '1 milliard kolonister', test: (x) => x.colonists >= 1_000_000_000, at: null },
+    { label: 'All forskning ferdig', test: (x) => x.research.done.length === TECH_IDS.length, at: null },
+  ];
+  const probe = () => {
+    rows.push({
+      hour: Math.round((s.simSeconds / 3600) * 10) / 10,
+      colonists: s.colonists,
+      beds: totalBeds(s),
+      inOrbit: waitingInOrbit(s),
+      died: s.stats.colonistsDied,
+      lost: s.stats.colonistsLost,
+      wave: s.arrivals.wave,
+      arkSize: s.arrivals.size,
+      bases: s.bases.length,
+      phase: s.phase,
+      research: s.research.done.length,
+      earth: earthHabitability(s),
+      worst: Math.min(1, ...s.bases.flatMap((b) => DEPOSIT_KINDS.filter((k) => b.deposits[k] && b.buildings.some((x) => BUILDINGS[x.type].deposit === k)).map((k) => depositFactor(b, k)))),
+    });
+  };
+  let nextRow = 1800;
+  let t: Telemetry | null = null;
+  while (s.simSeconds < hours * 3600 - 1e-6) {
+    const now = start + s.simSeconds * 1000;
+    longPlayer(s, t, now);
+    t = tick(s, dt, now + dt * 1000);
+    for (const m of marks) if (m.at === null && m.test(s)) m.at = s.simSeconds;
+    if (s.simSeconds >= nextRow - 1e-6) {
+      probe();
       nextRow += 1800;
-      const alpha = state.bases[0]!;
-      rows.push({
-        hour: Math.round((state.simSeconds / 3600) * 10) / 10,
-        colonists: state.colonists,
-        inOrbit: waitingInOrbit(state),
-        died: state.stats.colonistsDied,
-        lost: state.stats.colonistsLost,
-        wave: state.arrivals.wave,
-        arkSize: state.arrivals.size,
-        bases: state.bases.length,
-        earth: earthHabitability(state),
-        alpha: Object.fromEntries(DEPOSIT_KINDS.filter((k) => alpha.deposits[k]).map((k) => [k, depositFactor(alpha, k)])),
-        worst: Math.min(1, ...state.bases.flatMap((b) => DEPOSIT_KINDS.filter((k) => b.deposits[k] && b.buildings.some((x) => BUILDINGS[x.type].deposit === k)).map((k) => depositFactor(b, k)))),
-      });
-    },
-    onFinish: (s) => (final = s),
-  });
-  return { rows, final: final! };
+    }
+  }
+  if (!rows.length || rows[rows.length - 1]!.hour < hours) probe();
+  return { rows, final: s, milestones: marks.map(({ label, at }) => ({ label, at })) };
 }
 
 /** Markdown report (Norwegian, game names in English). */
-export function formatLongReport(hours: number, r: { rows: LongRow[]; final: GameState }): string {
+export function formatLongReport(hours: number, r: ReturnType<typeof simulateLong>): string {
   const pct = (v: number | undefined) => (v === undefined ? '–' : `${Math.round(v * 100)} %`);
+  const hm = (sec: number | null) => (sec === null ? 'ikke nådd' : `${Math.floor(sec / 3600)} t ${String(Math.round((sec % 3600) / 60)).padStart(2, '0')} min`);
   const lines = [
     '# Balanseringssimulator – lang runde',
     '',
-    `Samme aktive spiller som i den første timen, pluss en enkel vekstspiller som holder livsgrunnlaget foran arkene, printer senger før de lander, utvider domer, sender Roveren på survey når en deposit blir tynn og grunnlegger nye baser ved de største depositene. ${hours} timer, generert av \`npm run sim\`.`,
+    `Den aktive spilleren fra den første timen spiller de første 75 minuttene. Deretter tar en enkel vekstspiller over: den forsker, bygger alltid det beste bygget den har låst opp, holder livsgrunnlag og strøm foran arkene, printer senger og landingsplass før de lander, utvider domer, sender Roveren på survey og grunnlegger nye baser når domene er fulle. ${hours} timer, generert av \`npm run sim:long\`.`,
     '',
-    '| Time | Kolonister | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Jorda | Alpha Regolith | Alpha Ice | Tregeste mine |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '## Milepæler',
+    '',
+    '| Milepæl | Når |',
+    '|---|---|',
+    ...r.milestones.map((m) => `| ${m.label} | ${hm(m.at)} |`),
+    '',
+    '## Hver halvtime',
+    '',
+    '| Time | Kolonister | Senger | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Fase | Forskning | Jorda | Tregeste mine |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   for (const row of r.rows) {
-    lines.push(`| ${row.hour} | ${row.colonists} | ${row.inOrbit} | ${row.died} | ${row.lost} | ${arkName(row.wave)} | ${row.arkSize} | ${row.bases} | ${Math.round(row.earth)} % | ${pct(row.alpha.regolith)} | ${pct(row.alpha.ice)} | ${pct(row.worst)} |`);
+    lines.push(`| ${row.hour} | ${row.colonists} | ${row.beds} | ${row.inOrbit} | ${row.died} | ${row.lost} | ${arkName(row.wave)} | ${row.arkSize} | ${row.bases} | ${row.phase} | ${row.research} | ${Math.round(row.earth)} % | ${pct(row.worst)} |`);
   }
   const f = r.final;
   lines.push('', '## Til slutt', '');
   lines.push(`- Kolonister: ${f.colonists} (topp ${f.stats.peakColonists}), ankommet ${f.stats.colonistsArrived}, døde ${f.stats.colonistsDied}, tapt i bane ${f.stats.colonistsLost}, ble igjen på Jorda ${f.stats.leftBehind}`);
-  lines.push(`- Baser: ${f.bases.map((b) => b.name).join(', ')}`);
-  lines.push(`- Forskning: ${f.research.done.length} av ${TECH_IDS.length}`);
+  lines.push(`- Forskning: ${f.research.done.length} av ${TECH_IDS.length}${f.research.active ? ` (forsker på ${TECHS[f.research.active].name})` : ''}`);
   for (const base of f.bases) {
-    const deps = DEPOSIT_KINDS.filter((k) => base.deposits[k]).map((k) => `${DEPOSITS[k].name} ${Math.round(base.deposits[k]!.mined / 1000)}/${Math.round(base.deposits[k]!.size / 1000)} t (${pct(depositFactor(base, k))})`);
-    lines.push(`- ${base.name} (${REGIONS.find((x) => x.id === base.regionId)?.name}): ${deps.join(', ')}; surveys ${base.surveys ?? 0}`);
+    const deps = DEPOSIT_KINDS.filter((k: DepositKind) => base.deposits[k]).map((k) => `${DEPOSITS[k].name} ${Math.round(base.deposits[k]!.mined / 1000)}/${Math.round(base.deposits[k]!.size / 1000)} t (${pct(depositFactor(base, k))})`);
+    const counts = new Map<string, number>();
+    for (const b of base.buildings) counts.set(BUILDINGS[b.type].name, (counts.get(BUILDINGS[b.type].name) ?? 0) + 1);
+    lines.push(`- ${base.name} (${REGIONS.find((x) => x.id === base.regionId)?.name}), dometrinn ${base.domeLevel ?? 1}, ${domeCapacity(f, base)} plasser: ${deps.join(', ')}; surveys ${base.surveys ?? 0}`);
+    lines.push(`  - Bygg: ${[...counts].map(([n, c]) => `${n} ×${c}`).join(', ')}`);
   }
+  lines.push(`- Lager (Alpha): ${(['regolith', 'spool', 'glass', 'iron', 'aluminium', 'steel', 'aserith'] as ResourceId[]).map((id) => `${id} ${Math.round(amountAt(f, id, f.bases[0]!))}/${Math.round(storageCap(f, id, f.bases[0]!))}`).join(', ')}${isPooled(f) ? ' (felles lager)' : ''}`);
   return lines.join('\n') + '\n';
 }

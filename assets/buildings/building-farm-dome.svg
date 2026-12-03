@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- farmDome: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-gl" d="M14 100 Q14 40 80 36 Q146 40 146 100z"/>
+  <path d="M40 100 Q42 56 80 50 Q118 56 120 100 M80 36 V100" stroke="var(--teal)" stroke-opacity=".35" fill="none"/>
+  <rect x="24" y="86" width="112" height="2" fill="#7bd88f" opacity=".6"/><rect x="28" y="76" width="104" height="2" fill="#7bd88f" opacity=".5"/>
+  <path class="ba-sway" style="animation-delay:0s" d="M34 86 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/><path class="ba-sway" style="animation-delay:-0.5s" d="M54 86 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/><path class="ba-sway" style="animation-delay:-1s" d="M74 86 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/><path class="ba-sway" style="animation-delay:-1.5s" d="M94 86 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/><path class="ba-sway" style="animation-delay:-2s" d="M114 86 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/>
+  <path class="ba-sway" style="animation-delay:-0.2s" d="M44 76 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/><path class="ba-sway" style="animation-delay:-0.9s" d="M80 76 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/><path class="ba-sway" style="animation-delay:-1.6s" d="M116 76 q-4 -6 0 -12 q4 6 0 12" fill="var(--c)"/>
+  <rect x="16" y="96" width="128" height="4" class="ba-d"/>
+  <circle cx="80" cy="46" r="2.5" fill="var(--gold)" class="ba-blink"/>
+</svg>

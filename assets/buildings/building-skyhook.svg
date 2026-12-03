@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- skyhook: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <line x1="80" y1="0" x2="80" y2="58" stroke="#d9dde3" stroke-width="1.6" stroke-dasharray="4 3" class="ba-belt"/>
+  <g class="ba-descend"><rect x="72" y="14" width="16" height="10" rx="3" class="ba-m"/><circle cx="80" cy="19" r="1.6" fill="var(--gold)" class="ba-blink"/></g>
+  <path class="ba-b" d="M44 100 L62 58 h36 L116 100z"/>
+  <rect x="66" y="52" width="28" height="8" rx="2" class="ba-m"/>
+  <path d="M24 100 V86 h22 M136 100 V86 h-22" stroke="var(--metal-hi)" stroke-width="3" fill="none"/>
+  <rect x="70" y="80" width="20" height="20" class="ba-d"/><rect x="70" y="79" width="20" height="1.6" fill="var(--teal)" class="ba-pulse"/>
+  <circle cx="62" cy="70" r="1.6" fill="#ff6b4a" class="ba-blink" style="animation-delay:-0.5s"/><circle cx="98" cy="70" r="1.6" fill="#ff6b4a" class="ba-blink" style="animation-delay:-1s"/>
+</svg>

@@ -1,4 +1,4 @@
-import { createInitialState, regionDeposits, SAVE_VERSION, type GameState } from './state';
+import { createInitialState, regionDeposits, SAVE_VERSION, type ArkInOrbit, type GameState } from './state';
 import { markScenesSeen } from './systems/scenes';
 
 export const SAVE_KEY = 'planetcolonizer.save';
@@ -46,6 +46,13 @@ export function migrate(raw: unknown): GameState {
     // A run that already has its dome gets its first ark right away.
     if (typeof data.domeAt === 'number') {
       data.arrivals = { wave: 1, nextAt: (data.simSeconds ?? 0) + 90, size: 2, announced: false, carry: 0, orbit: [], landingCredit: 0 };
+    }
+  }
+  // v8 (Marius, 03.12): arks in orbit wait on their supplies instead of a fixed time.
+  if (data.version < 8 && data.arrivals && Array.isArray(data.arrivals.orbit)) {
+    for (const ark of data.arrivals.orbit as (ArkInOrbit & { hold?: number })[]) {
+      ark.supplies ??= Math.max(0, ark.hold ?? 0) * ark.waiting;
+      delete ark.hold;
     }
   }
   const from = data.version;

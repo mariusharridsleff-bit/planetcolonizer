@@ -1,12 +1,13 @@
 /**
  * The exodus (Marius, 03.12): arks from Earth. Earth announces each ark ahead of time; it arrives,
  * waits in orbit while its people land (as fast as the landing infrastructure allows, and only into
- * free beds), and after ARRIVALS.orbitHoldSeconds whoever is still on board is lost.
+ * free beds). Its supplies dwindle while people wait on board; when they run out, whoever is still
+ * on board is lost.
  * Pure game logic: no DOM.
  */
 import { ARK_NAMES, ARRIVALS, BUILDINGS, EARTH_HABITABILITY, type ArkStage, type LogChoice } from '../../data';
-import { lerpCurve, totalBeds } from '../queries';
-import type { GameState } from '../state';
+import { categoryBoost, domeCapacity, lerpCurve, plannedBeds, totalBeds } from '../queries';
+import type { ArkInOrbit, GameState } from '../state';
 import { clampMorale, releaseExcessWorkers } from './life';
 import { pushCustomLog } from './events';
 
@@ -54,9 +55,14 @@ export function landingPerMinute(state: GameState): number {
   for (const base of state.bases)
     for (const b of base.buildings) {
       const per = BUILDINGS[b.type].landingPerMinute;
-      if (per && b.status === 'active' && b.enabled && b.powered && !b.broken) rate += per;
+      if (per && b.status === 'active' && b.enabled && b.powered && !b.broken) rate += per * categoryBoost(state, 'landing');
     }
   return rate;
+}
+
+/** Seconds an ark in orbit can still wait at the rate its people use supplies now. */
+export function orbitSecondsLeft(ark: ArkInOrbit): number {
+  return ark.waiting > 0 ? Math.max(0, ark.supplies / ark.waiting) : Infinity;
 }
 
 export function waitingInOrbit(state: GameState): number {
@@ -99,22 +105,43 @@ const mmss = (seconds: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+/** Beds that will be free when the next ark arrives, counting housing being printed (up to each dome's room). */
+export function bedsComing(state: GameState): number {
+  let beds = 0;
+  for (const base of state.bases) beds += Math.min(plannedBeds(base), domeCapacity(state, base));
+  return Math.max(0, beds - state.colonists - waitingInOrbit(state));
+}
+
+/**
+ * Earth fills the ark for the people you can take in (Marius, 03.12: the schedule is the best case;
+ * a player who is behind gets smaller arks and a longer run), and only while people are left.
+ */
+function fitArk(state: GameState): void {
+  const a = state.arrivals;
+  const cap = Math.max(ARRIVALS.minAdaptiveSize, Math.round(ARRIVALS.readyShare * bedsComing(state)));
+  const left = Math.max(0, ARRIVALS.earthPopulation - (a.sent ?? 0));
+  a.size = Math.max(0, Math.min(a.size, cap, left));
+}
+
+const people = (n: number) => `${n.toLocaleString('en-US')} colonist${n === 1 ? '' : 's'}`;
+
 /** Earth tells you an ark is coming. If you are not ready, it asks what to do. */
 function announce(state: GameState): void {
   const a = state.arrivals;
   a.announced = true;
+  fitArk(state);
   if (a.size <= 0) return;
   const name = arkName(a.wave);
   const eta = Math.max(0, (a.nextAt ?? state.simSeconds) - state.simSeconds);
   const room = bedsForNextArk(state);
   const short = a.size - room;
-  let text = `${name} has launched with ${a.size} colonist${a.size === 1 ? '' : 's'}. It reaches Mars orbit in ${mmss(eta)}.`;
+  let text = `${name} has launched with ${people(a.size)}. It reaches Mars orbit in ${mmss(eta)}.`;
   let choices: LogChoice[] | undefined;
   if (short > 0) {
-    text += ` You have free beds for ${room}. Whoever has no bed waits on board, and the ark can only wait ${Math.round(ARRIVALS.orbitHoldSeconds / 60)} minutes.`;
+    text += ` You have free beds for ${room.toLocaleString('en-US')}. Whoever has no bed waits on board, and the ark has supplies for ${Math.round(ARRIVALS.orbitSupplySeconds / 60)} minutes.`;
     choices = [
-      { label: `Send all ${a.size}`, hint: `Build beds for ${short} more before they land`, effects: [] },
-      ...(room > 0 ? [{ label: `Only ${room}`, hint: `${short} stay on Earth (morale)`, effects: [{ kind: 'arkLimit' as const, wave: a.wave, size: room }] }] : []),
+      { label: `Send all ${a.size.toLocaleString('en-US')}`, hint: `Build beds for ${short.toLocaleString('en-US')} more before they land`, effects: [] },
+      ...(room > 0 ? [{ label: `Only ${room.toLocaleString('en-US')}`, hint: `${short.toLocaleString('en-US')} stay on Earth (morale)`, effects: [{ kind: 'arkLimit' as const, wave: a.wave, size: room }] }] : []),
       { label: 'Next ark', hint: `They come ${Math.round(arkGapSeconds(a.wave + 1) / 60)} min later, with the next ark`, effects: [{ kind: 'arkDefer' as const, wave: a.wave }] },
     ];
   }
@@ -125,7 +152,8 @@ function announce(state: GameState): void {
 function arrive(state: GameState): void {
   const a = state.arrivals;
   if (a.size > 0) {
-    a.orbit.push({ wave: a.wave, name: arkName(a.wave), waiting: a.size, hold: ARRIVALS.orbitHoldSeconds });
+    a.sent = (a.sent ?? 0) + a.size;
+    a.orbit.push({ wave: a.wave, name: arkName(a.wave), waiting: a.size, supplies: a.size * ARRIVALS.orbitSupplySeconds });
   }
   a.wave += 1;
   a.size = arkSize(a.wave) + (a.carry ?? 0);
@@ -168,7 +196,7 @@ function loseArk(state: GameState, name: string, lost: number): void {
   pushCustomLog(state, {
     id: `lost-${state.stats.colonistsLost}-${Math.round(state.simSeconds)}`,
     from: name,
-    text: `We could not wait any longer. ${lost} colonist${lost === 1 ? '' : 's'} never made it down.`,
+    text: `Our supplies ran out in orbit. ${lost} colonist${lost === 1 ? '' : 's'} never made it down.`,
     trigger: { kind: 'domeBuilt' },
     tone: 'dark',
   });
@@ -182,8 +210,8 @@ export function updateArrivals(state: GameState, dt: number): number {
   if (state.simSeconds >= a.nextAt) arrive(state);
   const landed = land(state, dt);
   for (const ark of a.orbit) {
-    ark.hold -= dt;
-    if (ark.hold <= 0 && ark.waiting > 0) {
+    ark.supplies = Math.max(0, ark.supplies - ark.waiting * dt);
+    if (ark.supplies <= 0 && ark.waiting > 0) {
       loseArk(state, ark.name, ark.waiting);
       ark.waiting = 0;
     }

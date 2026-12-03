@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- fusionReactor: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="24" y="60" width="112" height="40" rx="6" class="ba-b"/>
+  <ellipse cx="80" cy="58" rx="44" ry="20" class="ba-m"/>
+  <ellipse cx="80" cy="58" rx="28" ry="10" fill="#c48cff" class="ba-glow"/>
+  <ellipse cx="80" cy="58" rx="28" ry="10" fill="none" stroke="#f0d9ff" stroke-width="1.5" class="ba-spin" style="transform-origin:80px 58px"/>
+  <path d="M36 100 V84 M124 100 V84" stroke="var(--metal-hi)" stroke-width="4"/>
+  <rect x="62" y="84" width="36" height="8" rx="2" class="ba-d"/><rect x="62" y="83" width="36" height="1.6" fill="var(--teal)" class="ba-pulse"/>
+</svg>

@@ -1,3 +1,6 @@
+import type { ResourceAmounts, TechId } from './types';
+import { GEN_DOME_LEVELS } from './generations';
+
 /**
  * Global balance constants. Source: "Planetcolonizer – Den første timen" and the design doc.
  * Every number here is a first draft and meant to be tuned.
@@ -17,11 +20,25 @@ export const BALANCE = {
   domeLevels: [
     { level: 1, name: 'Pressure Dome', capacity: 30, startBaseCapacity: 40 },
     {
-      level: 2, name: 'Grand Dome', capacity: 200, startBaseCapacity: 250,
+      level: 2, name: 'Grand Dome', capacity: 1000, startBaseCapacity: 1200,
       cost: { spool: 40, regolith: 400, glass: 200, iron: 80, aluminium: 60 },
-      seconds: 60,
+      seconds: 60, techs: ['domeEngineering', 'largeFormatPrinter'],
     },
-  ],
+    // Marius, 03.12: best case about ten times more colonists every hour. Each tier holds ten times
+    // the one before: Grand Dome ~2 h into the run, SuperDome ~3 h, Arcology Dome ~4 h, then generations.
+    {
+      level: 3, name: 'SuperDome', capacity: 10_000, startBaseCapacity: 12_000,
+      cost: { spool: 40, regolith: 400, glass: 1500, steel: 800, aluminium: 300 },
+      seconds: 300, techs: ['superDomes'],
+    },
+    {
+      level: 4, name: 'Arcology Dome', capacity: 100_000, startBaseCapacity: 120_000,
+      cost: { spool: 40, steel: 3000, glass: 3000, aserith: 500, aluminium: 1000 },
+      seconds: 900, techs: ['arcologies'],
+    },
+    // Generations 5–8: Hive Dome, Canopy City, Crater City, Continental Shell (src/data/generations.ts).
+    ...GEN_DOME_LEVELS,
+  ] as { level: number; name: string; capacity: number; startBaseCapacity: number; cost?: ResourceAmounts; seconds?: number; techs?: TechId[] }[],
   tickSeconds: 0.1,
 
   /** Per colonist per second (the Commander also breathes). */

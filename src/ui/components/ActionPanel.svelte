@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g } from '../game.svelte';
   import { BALANCE, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, bedsForNextArk, buyUpgrade, click, clickShortage, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources } from '../../core';
+  import { amountAt, arkName, bedsForNextArk, buyUpgrade, click, clickShortage, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -98,7 +98,7 @@
         {#if a.announced && a.size > room}<small class="not-enough">Beds for {room} of {a.size}. Print housing before they land.</small>{/if}
       {/if}
       {#each a.orbit as ark (ark.wave)}
-        <div class="row orbit"><span>{ark.name} in orbit</span><strong class:low={ark.hold < 180}>{ark.waiting} waiting · {clock(ark.hold)}</strong></div>
+        <div class="row orbit"><span>{ark.name} in orbit</span><strong class:low={orbitSecondsLeft(ark) < 180}>{ark.waiting} waiting · supplies {clock(orbitSecondsLeft(ark))}</strong></div>
       {/each}
       <small>Landing {landingPerMinute(s)} colonists/min{s.stats.colonistsLost ? ` · lost in orbit: ${s.stats.colonistsLost}` : ''}</small>
     </section>

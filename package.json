@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "deploy": "node scripts/deploy.mjs",
-    "sim": "vitest run tests/sim.test.ts --mode sim"
+    "sim": "vitest run tests/sim.test.ts --mode sim",
+    "sim:long": "vitest run tests/simLong.test.ts --mode simlong"
   },
   "license": "UNLICENSED",
   "devDependencies": {

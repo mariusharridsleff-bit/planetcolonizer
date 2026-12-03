@@ -24,6 +24,7 @@ import {
   type UpgradeId,
 } from '../data';
 import {
+  hasResearchBuilding,
   buildBlocker,
   canAfford,
   buildingCost,
@@ -175,7 +176,7 @@ export function expandDome(state: GameState, baseId: string, now = Date.now()): 
   const base = getBase(state, baseId);
   if (!base || !hasBuilding(base, 'pressureDome') || base.domeExpanding) return false;
   const next = nextDomeTier(base);
-  if (!next || !isTechDone(state, 'domeEngineering') || !isTechDone(state, 'largeFormatPrinter') || !canAfford(state, next.cost, base)) return false;
+  if (!next || next.techs.some((t) => !isTechDone(state, t)) || !canAfford(state, next.cost, base)) return false;
   markActive(state, now);
   pay(state, next.cost, base);
   base.domeExpanding = next.seconds;
@@ -333,7 +334,7 @@ export function launchRover(state: GameState, regionId: string, now = Date.now()
 /** Survey nearby (Marius, 03.12): the Rover looks for a small deposit close to this base. */
 export function canSurvey(state: GameState, baseId: string): boolean {
   const base = getBase(state, baseId);
-  return !!base && isTechDone(state, 'roverNavigation') && !isRoverBusy(state) && surveyTarget(base) !== null && canAfford(state, DEPOSIT_RULES.survey.cost, base);
+  return !!base && isTechDone(state, 'roverNavigation') && !isRoverBusy(state) && surveyTarget(base, state) !== null && canAfford(state, DEPOSIT_RULES.survey.cost, base);
 }
 
 export function launchSurvey(state: GameState, baseId: string, now = Date.now()): boolean {
@@ -376,7 +377,7 @@ export function foundBase(state: GameState, regionId: string, now = Date.now()):
 // ---------- Research ----------
 
 export function startResearch(state: GameState, tech: TechId, now = Date.now()): boolean {
-  const hasLab = state.bases.some((b) => hasBuilding(b, 'researchLab'));
+  const hasLab = hasResearchBuilding(state);
   if (!hasLab || state.research.active || !isTechAvailable(state, tech)) return false;
   markActive(state, now);
   state.research.active = tech;

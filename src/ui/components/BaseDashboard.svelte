@@ -1,13 +1,13 @@
 <script lang="ts">
   import { act, g, ui, type BuyAmount } from '../game.svelte';
-  import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, type BuildingId, type ResourceId } from '../../data';
+  import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, type BuildingId, type ResourceId } from '../../data';
   import {
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
-    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
@@ -313,9 +313,12 @@
       <span class="housing-text">{domeTier(base).name}: {bedsAt(s, base)}/{capacity} beds{plannedBeds(base) > bedsAt(s, base) ? ` (${plannedBeds(base) - bedsAt(s, base)} printing)` : ''}</span>
       {#if base.domeExpanding}
         <span class="status">Expanding… {Math.ceil(base.domeExpanding)} s</span>
-      {:else if nextDomeTier(base) && isTechDone(s, 'domeEngineering') && !isTechDone(s, 'largeFormatPrinter')}
-        <small class="cost">Expanding to a {nextDomeTier(base)!.name} needs the Large-Format Printer (research).</small>
-      {:else if nextDomeTier(base) && isTechDone(s, 'domeEngineering')}
+      {:else if nextDomeTier(base) && domeTierMissingTechs(s, base).length > 0}
+        {@const missingTechs = domeTierMissingTechs(s, base)}
+        {#if missingTechs.length < (nextDomeTier(base)!.techs.length)}
+          <small class="cost">Expanding to a {nextDomeTier(base)!.name} needs {missingTechs.map((t) => TECHS[t].name).join(' and ')} (research).</small>
+        {/if}
+      {:else if nextDomeTier(base)}
         {@const next = nextDomeTier(base)!}
         {@const missing = missingResources(s, next.cost)}
         <button class:short={missing.length > 0} onclick={(e) => onExpandDome(e)}>Expand to {next.name} ({next.capacity} beds)</button>
@@ -340,7 +343,7 @@
         </span>
       {/each}
       {#if isTechDone(s, 'roverNavigation')}
-        {@const found = surveyTarget(base)}
+        {@const found = surveyTarget(base, s)}
         {#if s.rover.surveyBaseId === base.id}
           <span class="status">Rover surveying nearby · {Math.ceil(s.rover.remaining)} s</span>
         {:else if isRoverBusy(s)}

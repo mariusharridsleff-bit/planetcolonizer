@@ -445,7 +445,7 @@ describe('energy and dome tiers (Marius, 29.11)', () => {
     Object.assign(s.resources, { spool: 40, regolith: 400, glass: 200, iron: 80, aluminium: 60 });
     expect(expandDome(s, base.id, NOW)).toBe(true);
     advance(s, 61, NOW);
-    expect(domeCapacity(s, base)).toBe(250);
+    expect(domeCapacity(s, base)).toBe(1200);
   });
 });
 

@@ -37,7 +37,7 @@ export function runAutomation(state: GameState, dt: number, power: Record<string
       for (const base of state.bases) {
         const trouble = !!base.brownoutEpisode || !!power[base.id]?.brownout;
         for (const b of base.buildings) {
-          if (b.type !== 'researchLab' || b.status !== 'active') continue;
+          if (BUILDINGS[b.type].category !== 'research' || b.status !== 'active') continue;
           if (trouble && b.enabled) {
             b.enabled = false;
             b.autoOff = true;

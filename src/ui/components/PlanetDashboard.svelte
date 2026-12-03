@@ -7,7 +7,7 @@
   /** Orbit view: the whole colony at a glance. Terraforming meters move in here in phase 5. */
   let s = $derived(g.s);
   let t = $derived(g.t);
-  const KEY: ResourceId[] = ['oxygen', 'water', 'food', 'regolith', 'spool', 'glass', 'iron', 'aluminium'];
+  const KEY: ResourceId[] = ['oxygen', 'water', 'food', 'regolith', 'spool', 'glass', 'iron', 'aluminium', 'steel', 'aserith'];
 </script>
 
 <section class="dash">

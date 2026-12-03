@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- siloComplex: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="26" y="40" width="24" height="60" rx="12" class="ba-m"/><rect x="54" y="30" width="24" height="70" rx="12" class="ba-m"/><rect x="82" y="40" width="24" height="60" rx="12" class="ba-m"/>
+  <path d="M26 64 H50 M54 58 H78 M82 64 H106" stroke="var(--teal)" stroke-opacity=".5"/>
+  <path class="ba-b" d="M110 100 V70 h28 V100z"/>
+  <path d="M38 40 V22 H120 V70" stroke="var(--metal-hi)" stroke-width="2.4" fill="none"/>
+  <rect x="44" y="19" width="8" height="5" fill="#c9d1da" class="ba-movex" style="animation-delay:0s"/>
+  <rect x="116" y="80" width="16" height="20" class="ba-d"/>
+</svg>

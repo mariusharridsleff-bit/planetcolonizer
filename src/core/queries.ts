@@ -21,6 +21,30 @@ import {
 } from '../data';
 import type { Base, GameState, PlacedBuilding } from './state';
 
+/** Life support one person uses per second, after recycling research (Closed-Loop Air…). */
+export function consumptionPerColonist(state: GameState, id: 'oxygen' | 'water' | 'food'): number {
+  let use: number = BALANCE.consumptionPerColonist[id];
+  for (const tech of state.research.done) use *= TECHS[tech].consumption?.[id] ?? 1;
+  return use;
+}
+
+/**
+ * Generations (Marius, 03.12): research that makes every building of a kind work ×10 harder.
+ * Cached per list of finished research, since it is asked for every building every tick.
+ */
+const boostCache = new WeakMap<TechId[], { n: number; boost: Partial<Record<BuildingCategory, number>> }>();
+export function categoryBoost(state: GameState, category: BuildingCategory): number {
+  const done = state.research.done;
+  let hit = boostCache.get(done);
+  if (!hit || hit.n !== done.length) {
+    const boost: Partial<Record<BuildingCategory, number>> = {};
+    for (const id of done) for (const [cat, m] of Object.entries(TECHS[id]?.boost ?? {}) as [BuildingCategory, number][]) boost[cat] = (boost[cat] ?? 1) * m;
+    hit = { n: done.length, boost };
+    boostCache.set(done, hit);
+  }
+  return hit.boost[category] ?? 1;
+}
+
 export function getBase(state: GameState, id: string): Base | undefined {
   return state.bases.find((b) => b.id === id);
 }
@@ -53,7 +77,12 @@ export function domeTier(base: Base) {
 /** The next dome tier and its price, or null when there is none (yet). */
 export function nextDomeTier(base: Base) {
   const next = BALANCE.domeLevels.find((d) => d.level === (base.domeLevel ?? 1) + 1);
-  return next && 'cost' in next ? next : null;
+  return next?.cost ? (next as typeof next & { cost: ResourceAmounts; seconds: number; techs: TechId[] }) : null;
+}
+
+/** Research the next dome tier still needs (empty when it can be built). */
+export function domeTierMissingTechs(state: GameState, base: Base): TechId[] {
+  return (nextDomeTier(base)?.techs ?? []).filter((t) => !state.research.done.includes(t));
 }
 
 /** Beds on a base, counting housing that is still printing or upgrading (so you can't overbuild). */
@@ -96,6 +125,11 @@ export function hasBuilding(base: Base, type: BuildingId, activeOnly = true): bo
   return base.buildings.some((b) => b.type === type && (!activeOnly || b.status === 'active'));
 }
 
+/** A finished Research Lab or Research Institute anywhere (research needs one). */
+export function hasResearchBuilding(state: GameState): boolean {
+  return state.bases.some((base) => base.buildings.some((b) => b.status === 'active' && BUILDINGS[b.type].category === 'research'));
+}
+
 // ---------- Where resources are kept ----------
 
 /** Materials (raw, refined, Spools, tools) are kept per base until Inter-Base Transport. */
@@ -136,16 +170,16 @@ export function amountTotal(state: GameState, id: ResourceId): number {
   return n;
 }
 
-function baseCapOf(base: Base, id: ResourceId): number {
-  let cap = RESOURCES[id].baseCap;
-  for (const b of base.buildings) if (b.status === 'active') cap += BUILDINGS[b.type].storageBonus ?? 0;
-  return cap;
+function baseCapOf(state: GameState, base: Base, id: ResourceId): number {
+  let bonus = 0;
+  for (const b of base.buildings) if (b.status === 'active') bonus += BUILDINGS[b.type].storageBonus ?? 0;
+  return RESOURCES[id].baseCap + bonus * categoryBoost(state, 'storage');
 }
 
 /** Storage cap for a resource as seen from a base (one base's cap while it keeps its own materials). */
 export function storageCap(state: GameState, id: ResourceId, base: Base | undefined = currentBase(state)): number {
-  if (isLocalResource(id) && !isPooled(state) && base) return baseCapOf(base, id);
-  return state.bases.reduce((sum, b) => sum + baseCapOf(b, id), 0);
+  if (isLocalResource(id) && !isPooled(state) && base) return baseCapOf(state, base, id);
+  return state.bases.reduce((sum, b) => sum + baseCapOf(state, b, id), 0);
 }
 
 export function storageCaps(state: GameState, base?: Base): Record<ResourceId, number> {
@@ -321,7 +355,7 @@ export function rationsFactor(state: GameState, category?: BuildingCategory): nu
 
 /** Seconds the rations last at today's head count. */
 export function rationsSeconds(state: GameState): number {
-  const perSec = BALANCE.consumptionPerColonist.food * (state.colonists + 1) * BALANCE.rations.useShare;
+  const perSec = consumptionPerColonist(state, 'food') * (state.colonists + 1) * BALANCE.rations.useShare;
   return state.rations / perSec;
 }
 
@@ -336,7 +370,7 @@ export function recordSeconds(state: GameState, now = Date.now()): number {
 
 /** Bought upgrades that make a building type work harder (Kiln Insulation). 1 = none. */
 export function upgradeBoost(state: GameState, type: BuildingId): number {
-  let m = 1;
+  let m = categoryBoost(state, BUILDINGS[type].category);
   for (const id of state.upgrades) {
     const boost = UPGRADES[id].boost;
     if (boost?.building === type) m *= boost.multiplier;

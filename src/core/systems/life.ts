@@ -1,5 +1,5 @@
 import { BALANCE } from '../../data';
-import { storageCap, totalBeds } from '../queries';
+import { consumptionPerColonist, storageCap, totalBeds } from '../queries';
 import type { GameState } from '../state';
 import type { Flows, Rates } from './production';
 
@@ -9,7 +9,7 @@ const LIFE = ['oxygen', 'water', 'food'] as const;
 export function updateLife(state: GameState, dt: number, rates: Rates, flows?: Flows): void {
   const people = state.colonists + 1;
   for (const id of LIFE) {
-    const use = BALANCE.consumptionPerColonist[id] * people * dt;
+    const use = consumptionPerColonist(state, id) * people * dt;
     const before = state.resources[id];
     state.resources[id] = Math.max(0, before - use);
     rates[id] = (rates[id] ?? 0) - use / dt;

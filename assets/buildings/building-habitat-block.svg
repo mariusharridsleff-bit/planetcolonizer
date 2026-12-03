@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- habitatBlock: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="36" y="24" width="88" height="76" rx="3" class="ba-b"/>
+  <path d="M36 44 H124 M36 63 H124 M36 82 H124" stroke="var(--metal-hi)" stroke-width="1.5"/>
+  <g fill="var(--gold)"><rect x="44" y="30" width="7" height="6" class="ba-blink" style="animation-delay:0s"/><rect x="58" y="30" width="7" height="6" class="ba-blink" style="animation-delay:-1.1s"/><rect x="86" y="30" width="7" height="6" class="ba-blink" style="animation-delay:-2.3s"/><rect x="108" y="30" width="7" height="6" class="ba-blink" style="animation-delay:-0.7s"/>
+  <rect x="44" y="50" width="7" height="6" class="ba-blink" style="animation-delay:-1.9s"/><rect x="72" y="50" width="7" height="6" class="ba-blink" style="animation-delay:-0.4s"/><rect x="94" y="50" width="7" height="6" class="ba-blink" style="animation-delay:-2.8s"/><rect x="108" y="50" width="7" height="6" class="ba-blink" style="animation-delay:-1.5s"/>
+  <rect x="58" y="69" width="7" height="6" class="ba-blink" style="animation-delay:-3.2s"/><rect x="72" y="69" width="7" height="6" class="ba-blink" style="animation-delay:-0.9s"/><rect x="100" y="69" width="7" height="6" class="ba-blink" style="animation-delay:-2.1s"/></g>
+  <rect x="72" y="86" width="16" height="14" class="ba-d"/><rect x="72" y="85" width="16" height="1.6" fill="var(--teal)" class="ba-pulse"/>
+  <rect x="60" y="18" width="40" height="6" class="ba-m"/>
+</svg>

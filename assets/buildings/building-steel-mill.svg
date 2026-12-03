@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- steelMill: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="34" y="22" width="9" height="40" class="ba-m"/><rect x="50" y="30" width="9" height="32" class="ba-m"/>
+  <circle cx="38" cy="20" r="4" fill="#6c7c8d" class="ba-steam" style="animation-delay:0s"/><circle cx="38" cy="20" r="4" fill="#6c7c8d" class="ba-steam" style="animation-delay:-1.4s"/><circle cx="54" cy="28" r="3.5" fill="#6c7c8d" class="ba-steam" style="animation-delay:-0.7s"/>
+  <path class="ba-b" d="M24 100 V60 h70 l14 -12 h28 V100z"/>
+  <rect x="32" y="72" width="26" height="14" fill="#ff8a3a" class="ba-glow"/>
+  <rect x="66" y="72" width="22" height="10" rx="2" class="ba-d"/>
+  <g class="ba-swing"><path d="M112 52 v18" stroke="#9aa4b1"/><path class="ba-m" d="M104 70 h16 l-3 10 h-10z"/></g>
+  <line x1="96" y1="96" x2="140" y2="96" stroke="var(--metal-hi)" stroke-width="3"/>
+  <rect x="98" y="91" width="12" height="4" fill="#c9d1da" class="ba-movex" style="animation-delay:0s"/><rect x="98" y="91" width="12" height="4" fill="#c9d1da" class="ba-movex" style="animation-delay:-1.2s"/>
+</svg>

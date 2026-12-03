@@ -1,5 +1,5 @@
 import { BALANCE, BUILDINGS, SPOOL_MAKER } from '../../data';
-import { batteryCapacity, hasBuilding, upgradeBoost } from '../queries';
+import { batteryCapacity, categoryBoost, hasBuilding, upgradeBoost } from '../queries';
 import { efficiencyOf, toolShare } from './production';
 import type { Base, GameState, PlacedBuilding } from '../state';
 
@@ -47,7 +47,7 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
     b.powered = false;
     if (!isRunning(b)) continue;
     if (def.powerKw > 0) {
-      generation += def.powerKw * (def.solar ? solarMultiplier : 1);
+      generation += def.powerKw * (def.solar ? solarMultiplier : 1) * categoryBoost(state, 'power');
       b.powered = true;
     } else if (def.powerKw < 0) {
       consumers.push({ b, kw: powerDraw(state, base, b), priority: prio(def.category) });

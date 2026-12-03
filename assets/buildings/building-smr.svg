@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- smr: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-m" d="M88 100 L96 42 Q110 34 124 42 L132 100z"/>
+  <circle cx="110" cy="36" r="5" fill="#dfe7ef" class="ba-steam" style="animation-delay:0s"/><circle cx="110" cy="36" r="5" fill="#dfe7ef" class="ba-steam" style="animation-delay:-1.2s"/><circle cx="110" cy="36" r="5" fill="#dfe7ef" class="ba-steam" style="animation-delay:-2.4s"/>
+  <rect x="28" y="56" width="50" height="44" rx="22" class="ba-b"/>
+  <circle cx="53" cy="76" r="9" fill="#5fd0ff" class="ba-glow"/>
+  <path d="M53 70 l2 4 h-4z M47 80 l4 -2 v4z M59 80 l-4 -2 v4z" fill="var(--c)"/>
+  <path d="M78 84 H88" stroke="var(--metal-hi)" stroke-width="3"/>
+</svg>
