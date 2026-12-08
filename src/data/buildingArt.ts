@@ -196,7 +196,7 @@ export const PLANET_ICONS = {
   /** Distance between neighbouring icons. */
   spacing: 0.038,
   /** The rows bend up at the ends like a smile, hugging the base. */
-  curve: 1.2,
+  curve: 1.0,
   /** Icon size when the camera is 0.6 above the surface (the base zoom). */
   size: 0.026,
   /** Further out the icons grow a little so they stay readable, closer in they shrink (share of size). */

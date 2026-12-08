@@ -3,7 +3,6 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## ❓ Åpne spørsmål til Marius (lagt til side 08.12)
-- Hva tas først: (1) Mass Driver Terminal og større boligtrinn etter ~1 500 kolonister (anbefalt), (2) flere baseplasser per region, (3) små byggikoner på planeten?
 - Skal kolonister som ikke får landet gå tapt (nå), eller snu og bli igjen på jorda?
 
 ## 💡 Kommende features (ideer)
@@ -11,8 +10,8 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Nytt narrativ (Marius 03.12): asteroidenedslag og klimakatastrofer, jorda blir ubeboelig, ingen romstasjoner. Kolonister kommer i arker fra jorda som varsles på forhånd og vokser over mange timer (ca. 45 etter 1 t, 300 etter 3 t, 4 300 etter 8 t, 24 000 etter 12 t). Senger, livsgrunnlag og landing må være klare før de lander; uten seng venter de i bane i 10 min og går så tapt. Valg når du ikke er klar: «Send all», «Only N», «Next ark». Earth-panel med beboelighet som synker (laget 03.12).
 - [x] Landing som flaskehals: dropp-kapsler 3/min, Landing Pad +15/min (Landing Guidance), Spaceport +150/min (Orbital Logistics) (laget 03.12).
 - [x] Deposits som driver for nye baser (Marius 03.12): hver base har deposits fra regionen (tonn), gruvene går for fullt de første 40 % og så stadig saktere ned til 25 %. Roveren: «Survey nearby» finner små deposits nær en base, ekspedisjoner til fjerne regioner tar lengre tid og har større deposits (laget 03.12).
-- [ ] SENERE: Mass Driver Terminal (landing trinn 3) og større boligtrinn før arkene passerer ca. 1 500 kolonister (etter 5–6 timer). Uten dem må spilleren velge «Only N».
-- [ ] SENERE: flere baseplasser enn én per region (i dag 8 regioner = maks 8 baser), f.eks. flere sites per region som Roveren finner, så det alltid finnes en ny deposit å dra til.
+- [x] Mass Driver Terminal (landing trinn 3) og større boligtrinn (Marius 08.12): Mass Driver Terminal gir +1 250 landinger/min og holder 1 000 om bord i arkene forsynt. Nye boliger Habitat Spire (4 000) og Subsurface City (100 000). Alle boliger kan bygges om ett trinn opp («Upgrade all»). Simulatoren når 1 milliard etter 7 t 46 min. Laget 08.12.
+- [x] Flere baseplasser per region (Marius 08.12): hver region har Site A, B og C. B og C åpner seg når man har baser i 2 andre regioner enn landingsregionen, og Roveren må speide hver plass. Senere plasser har større deposits (x1,2 og x1,4). Laget 08.12.
 - [ ] VURDER (Marius): skal kolonister som ikke får landet gå tapt (nå), eller heller snu/bli igjen på jorda?
 - [x] Visuals for alt som kan bygges: animerte 2D-tegninger (SVG + CSS), basepanorama rundt domen med transportbånd, egen byggvisning, printeanimasjon, Drop Pod og Rover (laget 02.–03.12).
 - [x] Små ikoner for byggene på selve planeten (Marius 08.12): ett ikon per byggtype i kategorifargen under basen, ×N for antall, grått når alt er av, rødt når noe er ødelagt. Hover viser navn, klikk åpner bygget. Laget 08.12.
