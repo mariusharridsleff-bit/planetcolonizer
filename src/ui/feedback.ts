@@ -3,66 +3,20 @@
  * and short synthesized sounds (no audio files, so nothing to download).
  */
 
-const SOUND_KEY = 'planetcolonizer.sound';
+import { playSfx } from './audio';
 
-function readSoundPref(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
+export { isSoundOn, setSound } from './audio';
 
-let soundOn = readSoundPref();
-let ctx: AudioContext | null = null;
-
-export function isSoundOn(): boolean {
-  return soundOn;
-}
-
-export function setSound(on: boolean): void {
-  soundOn = on;
-  try {
-    localStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
-  } catch {
-    /* private mode: keep it for this session only */
-  }
-}
-
-function tone(freq: number, seconds: number, type: OscillatorType, volume: number, slideTo?: number): void {
-  if (!soundOn) return;
-  try {
-    ctx ??= new AudioContext();
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + seconds);
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + seconds + 0.02);
-  } catch {
-    /* audio not available */
-  }
-}
-
+/** Short synthesized sounds (notes in src/data/audio.ts, engine in ./audio.ts). */
 export const sfx = {
   /** A dig/scoop click; pitch varies a little so fast clicking does not drone. */
-  click: (pitch = 1) => tone(420 * pitch * (0.95 + Math.random() * 0.1), 0.06, 'triangle', 0.06, 300 * pitch),
-  build: () => {
-    tone(520, 0.08, 'sine', 0.06);
-    setTimeout(() => tone(780, 0.12, 'sine', 0.05), 70);
-  },
-  fail: () => tone(150, 0.16, 'square', 0.035, 110),
-  alert: () => tone(880, 0.1, 'sine', 0.04, 660),
+  click: (pitch = 1) => playSfx('click', pitch * (0.95 + Math.random() * 0.1)),
+  build: () => playSfx('build'),
+  fail: () => playSfx('fail'),
+  alert: () => playSfx('alert'),
   /** The achievement "pling": two bright rising notes. */
-  achievement: () => {
-    tone(880, 0.5, 'sine', 0.06);
-    setTimeout(() => tone(1320, 0.55, 'sine', 0.06), 110);
-  },
+  achievement: () => playSfx('achievement'),
+  toggle: () => playSfx('toggle'),
 };
 
 /** Pop a short text (e.g. "+2 kg") up from a point, fading out. */

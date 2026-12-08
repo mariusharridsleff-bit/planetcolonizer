@@ -14,3 +14,4 @@ export * from './dashboards';
 export * from './buildingArt';
 export * from './arrivals';
 export * from './generations';
+export * from './audio';

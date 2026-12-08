@@ -10,7 +10,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12).
 - [ ] Rebirth-boosts: stor pool av forslag, 3 tilfeldige å velge mellom hver gang (Marius 08.12).
 - [x] Flere milde ulykker sent i spillet: Dust Storm, Tunnel Collapse, Reactor Scram, Dome Breach (fase 3), Global Dust Storm, Coolant Leak (fase 4). Forskning Hazard Monitoring (en tredjedel sjeldnere) og Storm Hardening (halv skade) (08.12).
-- [ ] Rolig bakgrunnsmusikk og lydeffekter, av/på i Settings (Marius 08.12).
+- [x] Rolig bakgrunnsmusikk og lydeffekter, av/på og volum i Settings (Marius 08.12). Laget 08.12: generativ ambient-musikk (pad, glassklokker, vind, mørkere om natta) og nye lyder for ark i bane, landing, forskning, melding fra Jorda, ulykke, tapte kolonister og ny base. Alt syntetisert, ingen lydfiler.
 - [ ] Mer forskning helt frem til 1 milliard kolonister, siste trinn knyttet til terraforming (Marius 08.12). Første time skal IKKE gjøres raskere.
 - [x] Ration Silo, +1 000 kg nødrasjoner sent i spillet (Marius 08.12, laget 08.12).
 - [x] Varsel 2 min før kolonister i bane går tapt (Marius 08.12, laget 08.12).

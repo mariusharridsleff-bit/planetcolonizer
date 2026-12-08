@@ -2,10 +2,14 @@
   import Modal from './Modal.svelte';
   import { getState, replaceState, resetGame } from '../game.svelte';
   import { exportSave, importSave, saveToStorage } from '../../core';
-  import { isSoundOn, setSound, sfx } from '../feedback';
+  import { sfx } from '../feedback';
+  import { getMusicVolume, getSfxVolume, isMusicOn, isSoundOn, setMusic, setMusicVolume, setSfxVolume, setSound } from '../audio';
   import { isScenesOn, setScenes } from '../prefs';
 
   let sound = $state(isSoundOn());
+  let musicOn = $state(isMusicOn());
+  let sfxVol = $state(Math.round(getSfxVolume() * 100));
+  let musicVol = $state(Math.round(getMusicVolume() * 100));
   let scenes = $state(isScenesOn());
 
   let text = $state('');
@@ -32,10 +36,20 @@
     <button onclick={doExport}>Export save</button>
     <button onclick={doImport} disabled={!text.trim()}>Import save</button>
   </div>
-  <label class="toggle">
-    <input type="checkbox" bind:checked={sound} onchange={() => { setSound(sound); if (sound) sfx.click(); }} />
-    Sound effects
-  </label>
+  <div class="audio">
+    <label class="toggle">
+      <input type="checkbox" bind:checked={musicOn} onchange={() => setMusic(musicOn)} />
+      Music
+    </label>
+    <input type="range" min="0" max="100" step="1" bind:value={musicVol} disabled={!musicOn} aria-label="Music volume" oninput={() => setMusicVolume(musicVol / 100)} />
+    <span class="pct">{musicVol} %</span>
+    <label class="toggle">
+      <input type="checkbox" bind:checked={sound} onchange={() => { setSound(sound); if (sound) sfx.toggle(); }} />
+      Sound effects
+    </label>
+    <input type="range" min="0" max="100" step="1" bind:value={sfxVol} disabled={!sound} aria-label="Sound effects volume" oninput={() => setSfxVolume(sfxVol / 100)} onchange={() => sfx.build()} />
+    <span class="pct">{sfxVol} %</span>
+  </div>
   <label class="toggle">
     <input type="checkbox" bind:checked={scenes} onchange={() => setScenes(scenes)} />
     Story scenes at big moments
@@ -71,6 +85,11 @@
   button:disabled { opacity: 0.45; }
   textarea { width: 100%; box-sizing: border-box; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-family: var(--font-mono); font-size: 11px; padding: 6px; }
   .msg { color: var(--teal); }
+  .audio { display: grid; grid-template-columns: 9.5em 1fr 3.5em; align-items: center; column-gap: 10px; margin-bottom: 4px; }
+  .audio .toggle { margin: 4px 0; }
+  .audio input[type='range'] { accent-color: var(--teal); }
+  .audio input[type='range']:disabled { opacity: 0.4; }
+  .pct { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-align: right; }
   .toggle { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; font-size: 13px; cursor: pointer; }
   .hint { color: var(--muted); font-size: 12px; }
   .reset { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }

@@ -6,6 +6,8 @@
  */
 import { writable } from 'svelte/store';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
+import { playSfx, setMusicMood } from './audio';
+import { detectSoundEvents, SoundEventGate, soundCounters } from './soundEvents';
 import { BALANCE, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
@@ -81,6 +83,16 @@ function queueNewAchievements() {
   announced = list.length;
 }
 
+/** Game events that make a sound (arks, research, messages, losses…), found the same way. */
+let soundPrev = soundCounters(g.s);
+const soundGate = new SoundEventGate();
+function playEventSounds() {
+  const next = soundCounters(g.s);
+  const id = soundGate.pick(detectSoundEvents(soundPrev, next), performance.now() / 1000);
+  soundPrev = next;
+  if (id) playSfx(id);
+}
+
 export function getState(): GameState {
   return g.s;
 }
@@ -94,6 +106,7 @@ export function replaceState(next: GameState): void {
   g.s = next;
   announced = next.achievements.length;
   achievementQueue.ids = [];
+  soundPrev = soundCounters(next);
   saveToStorage($state.snapshot(g.s) as GameState);
 }
 
@@ -165,8 +178,10 @@ export function startLoop(): void {
       g.t = t;
       smoothRates(t);
       recordTrail(t);
+      setMusicMood(!t.day);
     }
     queueNewAchievements();
+    playEventSounds();
     sinceSave += dt;
     if (sinceSave >= BALANCE.autosaveSeconds && !wiping) {
       sinceSave = 0;
