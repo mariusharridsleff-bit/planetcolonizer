@@ -87,3 +87,23 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
 
   return { generationKw: generation, demandKw: demand, requestedKw: requested, batteryKj: base.batteryKj, batteryCapKj: cap, brownout, spoolMakerPowered };
 }
+
+/**
+ * What the battery will do (Marius, 08.12: "so you don't have to do the maths yourself"). Draining
+ * gives the seconds until it is empty; if that is past sunrise it "lasts the night".
+ */
+export type BatteryOutlook =
+  | { kind: 'none' }
+  | { kind: 'full' }
+  | { kind: 'charging'; share: number }
+  | { kind: 'draining'; secondsLeft: number; lastsNight: boolean }
+  | { kind: 'empty' };
+
+export function batteryOutlook(report: PowerReport | undefined, secondsToSunrise: number | null): BatteryOutlook {
+  if (!report || report.batteryCapKj <= 0) return { kind: 'none' };
+  const drainKw = report.requestedKw - report.generationKw;
+  if (drainKw <= 1e-9) return report.batteryKj >= report.batteryCapKj - 1e-6 ? { kind: 'full' } : { kind: 'charging', share: report.batteryKj / report.batteryCapKj };
+  if (report.batteryKj <= 1e-6) return { kind: 'empty' };
+  const secondsLeft = report.batteryKj / drainKw;
+  return { kind: 'draining', secondsLeft, lastsNight: secondsToSunrise !== null && secondsLeft >= secondsToSunrise };
+}

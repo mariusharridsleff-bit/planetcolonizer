@@ -111,7 +111,7 @@
     {@const earth = earthHabitability(s)}
     {@const a = s.arrivals}
     {@const room = bedsForNextArk(s)}
-    <section class="stations">
+    <section class="stations" data-tip="earth">
       <div class="eyebrow">Earth</div>
       <div class="row"><span>Habitability</span><strong class:low={earth < 25}>{Math.round(earth)} %</strong></div>
       <span class="meter"><span style={`width:${earth}%`} class:low={earth < 25}></span></span>
@@ -136,7 +136,7 @@
   {/if}
 
   {#if upgrades.length}
-    <section>
+    <section data-tip="upgrades">
       <div class="eyebrow">Upgrades</div>
       {#each upgrades as id}
         {@const def = UPGRADES[id]}

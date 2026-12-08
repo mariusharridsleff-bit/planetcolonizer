@@ -311,7 +311,7 @@
           {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
         {/if}
         {#if def.workerSlots > 0}
-          <span class="workers">
+          <span class="workers" data-tip="workers">
             <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers - 1))}>−</button>
             {b.workers}/{def.workerSlots}
             <button onclick={() => act((st) => setWorkers(st, b.uid, b.workers + 1))}>+</button>
@@ -322,7 +322,7 @@
           <button onclick={() => act((st) => toggleBuilding(st, b.uid))}>{b.enabled ? 'On' : 'Off'}</button>
         {/if}
         {#if isTechDone(s, 'overdrive') && def.workerSlots > 0 && b.status === 'active'}
-          <button disabled={b.boostCooldown > 0} onclick={() => act((st) => overdrive(st, b.uid))}>
+          <button data-tip="overdrive" disabled={b.boostCooldown > 0} onclick={() => act((st) => overdrive(st, b.uid))}>
             {b.boost > 0 ? `⚡ ${Math.ceil(b.boost)} s` : b.boostCooldown > 0 ? `${Math.ceil(b.boostCooldown)} s` : 'Overdrive'}
           </button>
         {/if}
@@ -341,7 +341,7 @@
         {/if}
         {#if up && isBuildingUnlocked(s, up) && b.status === 'active'}
           {@const problem = upgradeProblem(b.type, up)}
-          <button class:short={!!problem} onclick={(e) => onUpgrade(b.uid, problem, e)}>Upgrade → {BUILDINGS[up].name}</button>
+          <button data-tip="upgrade" class:short={!!problem} onclick={(e) => onUpgrade(b.uid, problem, e)}>Upgrade → {BUILDINGS[up].name}</button>
           <small class="cost">{costText(upgradeCost(b.type, up))}</small>
           {#if problem}<span class="not-enough">{problem}</span>{/if}
         {/if}
@@ -396,7 +396,7 @@
     {/if}
     {#if isRuleUnlocked(s, 'spareInputs')}
       <!-- Marius, 08.12: the simple controller is easy to switch on and off. -->
-      <button class="auto" class:on={isRuleOn(s, 'spareInputs')}
+      <button class="auto" data-tip="auto" class:on={isRuleOn(s, 'spareInputs')}
         title="Spare the inputs (Process Control): a machine pauses for a minute when something it uses runs low and there is plenty of what it makes. For every base."
         onclick={() => act((st) => setAutomationRule(st, 'spareInputs', { on: !isRuleOn(st, 'spareInputs') }))}>
         Auto-pause: {isRuleOn(s, 'spareInputs') ? 'On' : 'Off'}
@@ -419,7 +419,7 @@
       {:else if nextDomeTier(base)}
         {@const next = nextDomeTier(base)!}
         {@const missing = missingResources(s, next.cost)}
-        <button class:short={missing.length > 0} onclick={(e) => onExpandDome(e)}>Expand to {next.name} ({next.capacity} beds)</button>
+        <button data-tip="expand" class:short={missing.length > 0} onclick={(e) => onExpandDome(e)}>Expand to {next.name} ({next.capacity} beds)</button>
         <small class="cost">{costText(next.cost)}</small>
         {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
       {/if}

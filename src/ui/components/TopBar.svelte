@@ -2,7 +2,7 @@
   import { g, goTo } from '../game.svelte';
   import { BALANCE, RESOURCES, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
-  import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, recordCounts, isAfk, secondsToDaylightChange } from '../../core';
+  import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, recordCounts, isAfk, secondsToDaylightChange, isDay, batteryOutlook, weatherReport } from '../../core';
   import { flip as flipAnim } from 'svelte/animate';
   import { fade } from 'svelte/transition';
 
@@ -15,6 +15,18 @@
   let shown = $derived(MATERIALS.filter((id) => id === 'regolith' || id === 'spool' || (s.stats.produced[id] ?? 0) > 0 || amountAt(s, id) > 0));
   let flip = $derived(secondsToDaylightChange(s));
   let afk = $derived(isAfk(s, g.now));
+  /** Weather (Marius, 08.12): storms show 1–2 min before they hit, and while they last. */
+  let weather = $derived(weatherReport(s));
+  /** Marius, 08.12: show how long the battery lasts, so nobody has to do the maths. */
+  let battery = $derived(batteryOutlook(power, isDay(s) ? null : flip));
+  let batteryText = $derived.by(() => {
+    const b = battery;
+    if (b.kind === 'draining') return b.lastsNight ? 'Battery lasts the night' : `Battery: ${clock(b.secondsLeft)} left`;
+    if (b.kind === 'charging') return `Battery charging · ${Math.round(b.share * 100)} %`;
+    if (b.kind === 'full') return 'Battery full';
+    if (b.kind === 'empty') return power?.brownout ? 'BROWNOUT · battery empty' : 'Battery empty';
+    return power?.brownout ? 'BROWNOUT' : 'grid';
+  });
 
   /** Marius, 08.12: click a resource to jump to what makes more of it. */
   function hintFor(id: ResourceId): string {
@@ -48,10 +60,10 @@
   </div>
 
   <div class="group">
-    <div class="res power" class:warn={power?.brownout} title="Power produced / power your buildings need (kW)">
+    <div class="res power" data-tip="power" class:warn={power?.brownout} title={`Power produced / power your buildings need (kW)${power?.batteryCapKj ? `\nBattery Banks: ${num(power.batteryKj)} / ${num(power.batteryCapKj)} kJ` : ''}`}>
       <span class="label">Power</span>
       <span class="value">{num(power?.generationKw ?? 0)} / {num(power?.requestedKw ?? 0)} kW</span>
-      <span class="rate">{power?.batteryCapKj ? `${num(power.batteryKj)} / ${num(power.batteryCapKj)} kJ` : power?.brownout ? 'BROWNOUT' : 'grid'}</span>
+      <span class="rate" class:neg={battery.kind === 'empty' || (battery.kind === 'draining' && !battery.lastsNight)}>{batteryText}</span>
     </div>
     <div class="res colonists">
       <span class="label">Colonists</span>
@@ -66,6 +78,14 @@
       <span class="value">{flip === null ? 'Long day' : clock(flip)}</span>
       <span class="rate">Phase {s.phase}</span>
     </div>
+    {#if s.domeAt !== null}
+      {@const w = weather[0]}
+      <div class="res weather" data-tip="weather" class:warn={!!w} title={w ? weather.map((x) => `${x.name}: ${x.stage === 'coming' ? `hits in ${clock(x.seconds)}` : `${clock(x.seconds)} left`}, solar output ${Math.round(x.solar * 100)} %.`).join('\n') + '\nBatteries, geothermal and reactors keep running.' : 'No storms in sight.'}>
+        <span class="label">Weather</span>
+        <span class="value">{w ? w.name : 'Clear'}</span>
+        <span class="rate" class:neg={!!w}>{w ? `${w.stage === 'coming' ? `Hits in ${clock(w.seconds)}` : `${clock(w.seconds)} left`} · ☀ ${Math.round(w.solar * 100)} %${weather.length > 1 ? ` · +${weather.length - 1}` : ''}` : 'No storms'}</span>
+      </div>
+    {/if}
     <div class="res record" class:paused={g.paused} title="Record clock: the time of this run. It stops while the game is paused (Space).">
       <span class="label">Run time</span>
       <span class="value mono">{clock(recordSeconds(s, g.now))}</span>
@@ -93,7 +113,7 @@
   .group { display: flex; flex: none; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); align-self: flex-start; }
   .group.materials { flex: 1 1 420px; min-width: 0; flex-wrap: wrap; row-gap: 6px; align-content: flex-start; }
   /* Fixed widths so changing numbers never nudge the bars next to them. */
-  .power { width: 150px; }
+  .power { width: 170px; }
   .colonists { width: 96px; }
   .group.right .res { width: 92px; }
   .group.local { position: relative; }
@@ -106,6 +126,8 @@
   .rate { font-size: 11px; color: var(--teal); font-variant-numeric: tabular-nums; }
   .rate.neg { color: var(--red); }
   .warn .value { color: var(--red); }
+  .weather.warn .value { color: var(--gold); }
+  .weather .rate { white-space: nowrap; }
   .rations .rate { color: var(--muted); }
   .rations .rate.neg { color: var(--red); }
   .rations.active { outline: 1px solid var(--red); outline-offset: 3px; border-radius: 3px; animation: hungry 1.6s ease-in-out infinite; }

@@ -7,12 +7,24 @@
   import { getMusicVolume, getSfxVolume, isMusicOn, isSoundOn, setMusic, setMusicVolume, setSfxVolume, setSound } from '../audio';
   import { isScenesOn, setScenes } from '../prefs';
   import { hintPrefs, resetHints, setHints } from '../hints.svelte';
+  import { changedSettings, resetSettings } from '../settingsReset';
 
   let sound = $state(isSoundOn());
   let musicOn = $state(isMusicOn());
   let sfxVol = $state(Math.round(getSfxVolume() * 100));
   let musicVol = $state(Math.round(getMusicVolume() * 100));
   let scenes = $state(isScenesOn());
+
+  /** Marius, 08.12: one click back to how a new game starts. */
+  function normal() {
+    resetSettings();
+    sound = isSoundOn();
+    musicOn = isMusicOn();
+    sfxVol = Math.round(getSfxVolume() * 100);
+    musicVol = Math.round(getMusicVolume() * 100);
+    scenes = isScenesOn();
+    message = changedSettings().length ? '' : 'Settings are back to normal.';
+  }
 
   let text = $state('');
   let message = $state('');
@@ -89,6 +101,7 @@
       Hints for new players
     </label>
     {#if hintPrefs.seen.length}<button class="small" onclick={resetHints}>Show hints again</button>{/if}
+    <button class="small" title="Hints, story scenes, base scene, music and sound back to how a new game starts" onclick={normal}>Return settings to normal</button>
   </div>
   <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
   {#if message}<p class="msg">{message}</p>{/if}

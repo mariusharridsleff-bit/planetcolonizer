@@ -342,3 +342,29 @@ export function updateAccidents(state: GameState, dt: number): number {
   state.accidents = state.accidents.filter((a) => a.warning > 0 || a.remaining > 0);
   return solar;
 }
+
+/**
+ * The Weather field (Marius, 08.12): storms that cut solar power, shown from their warning (1–2 min
+ * for the big ones) until they pass. The worst one first; empty means clear skies.
+ */
+export interface WeatherItem {
+  id: string;
+  name: string;
+  /** Coming (seconds until it hits) or here (seconds left). */
+  stage: 'coming' | 'here';
+  seconds: number;
+  /** Solar output while it lasts, 0–1 (after Storm Hardening). */
+  solar: number;
+}
+
+export function weatherReport(state: GameState): WeatherItem[] {
+  const { severity } = accidentSafety(state);
+  const out: WeatherItem[] = [];
+  for (const a of state.accidents) {
+    const def = ACCIDENTS.find((d) => d.id === a.id);
+    if (!def || def.effect.kind !== 'solarMultiplier') continue;
+    const solar = softenedSolar(def.effect.value, severity);
+    out.push(a.warning > 0 ? { id: def.id, name: def.name, stage: 'coming', seconds: a.warning, solar } : { id: def.id, name: def.name, stage: 'here', seconds: a.remaining, solar });
+  }
+  return out.sort((x, y) => x.solar - y.solar);
+}

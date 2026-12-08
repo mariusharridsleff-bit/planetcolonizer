@@ -4,6 +4,7 @@
   import { TUTORIAL, type TutorialHintDef } from '../../data';
   import { tutorialHint, tutorialHintDone } from '../../core';
   import { isScenesOn } from '../prefs';
+  import exodusIcon from '../../../assets/icons/icon-exodus-command.svg?raw';
   import { hintPrefs, markHintSeen, setHints } from '../hints.svelte';
 
   /**
@@ -85,7 +86,7 @@
 
 {#if hint}
   <div class="tip" role="status" style={pos ? `left:${pos.left}px;top:${pos.top}px;width:${CARD_W}px` : `width:${CARD_W}px`} class:corner={!pos}>
-    <div class="eyebrow">Hint</div>
+    <div class="eyebrow"><span class="icon" aria-hidden="true">{@html exodusIcon}</span>Exodus Command · Hint</div>
     <p>{hint.text}</p>
     <div class="row">
       <button class="ok" onclick={gotIt}>Got it</button>
@@ -101,6 +102,8 @@
     animation: tip-in 0.25s ease-out;
   }
   .tip.corner { left: 64px; bottom: 16px; }
+  .icon { display: inline-flex; width: 14px; height: 14px; margin-right: 6px; vertical-align: -3px; }
+  .icon :global(svg) { width: 14px; height: 14px; }
   .eyebrow { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); }
   p { margin: 4px 0 8px; line-height: 1.4; }
   .row { display: flex; gap: 8px; align-items: center; }

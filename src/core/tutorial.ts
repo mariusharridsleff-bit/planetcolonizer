@@ -10,6 +10,24 @@ export function tutorialConditionMet(state: GameState, c: TutorialCondition): bo
       return state.stats.everBuilt.includes(c.building);
     case 'clicks':
       return state.stats.clicks >= c.count;
+    case 'produced':
+      return (state.stats.produced[c.resource] ?? 0) >= c.amount;
+    case 'research':
+      return state.research.done.includes(c.tech);
+    case 'phase':
+      return state.phase >= c.phase;
+    case 'colonists':
+      return state.colonists >= c.count;
+    case 'bases':
+      return state.bases.length >= c.count;
+    case 'explored':
+      return state.exploredRegions.length >= c.count;
+    case 'achievements':
+      return state.achievements.length >= c.count;
+    case 'accident':
+      return c.ids.some((id) => state.firedAccidents.includes(id));
+    case 'brownout':
+      return state.bases.some((b) => b.brownout);
     case 'researchStarted':
       return state.research.active !== null || state.research.done.length > 0;
     case 'seconds':

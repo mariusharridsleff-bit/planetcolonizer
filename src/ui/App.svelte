@@ -8,6 +8,7 @@
   import AlertBar from './components/AlertBar.svelte';
   import SceneCard from './components/SceneCard.svelte';
   import TutorialHint from './components/TutorialHint.svelte';
+  import SettingsOffer from './components/SettingsOffer.svelte';
   import AchievementToast from './components/AchievementToast.svelte';
   import RebirthScreen from './components/RebirthScreen.svelte';
   import EarthCollapseScreen from './components/EarthCollapseScreen.svelte';
@@ -87,6 +88,7 @@
 </div>
 <SceneCard />
 <TutorialHint />
+<SettingsOffer />
 <AchievementToast />
 {#if g.s.legacy.meteorIn !== null && g.s.legacy.meteorIn > 0}
   <div class="meteor-warning" role="status">☄ Goal reached. A meteor hits in {Math.floor(g.s.legacy.meteorIn / 60)}:{String(Math.floor(g.s.legacy.meteorIn % 60)).padStart(2, '0')}</div>

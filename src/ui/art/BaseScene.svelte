@@ -115,6 +115,12 @@
   .night .hills { fill: #1f0d07; }
   .night .ground { fill: #3c180b; }
   .night .near { fill: #2b1108; }
+  /* Lit windows at night (Marius, 08.12: "koselig"): warm, steady, with a soft glow. Dark in a brownout or when off. */
+  .night :global(.building-art:not(.is-off):not(.is-brownout):not(.is-printing) .ba-blink) {
+    fill: #ffd27a; filter: drop-shadow(0 0 2px #ffb84d) drop-shadow(0 0 5px rgba(255, 170, 70, 0.55)); animation: scene-window 11s ease-in-out infinite;
+  }
+  .night :global(.building-art.is-brownout .ba-blink), .night :global(.building-art.is-off .ba-blink) { opacity: 0.08; animation: none; }
+  @keyframes -global-scene-window { 0%, 100% { opacity: 1; } 40% { opacity: 0.85; } 70% { opacity: 0.95; } }
   .sun { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff1e0; box-shadow: 0 0 18px 8px rgba(242, 193, 78, 0.25); }
   /* Only the drawn shapes take clicks, so the empty corners of a drawing never hide its neighbour. */
   .item { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; pointer-events: none; }
