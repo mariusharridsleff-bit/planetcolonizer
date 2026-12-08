@@ -46,3 +46,15 @@ describe('achievements', () => {
     expect(got).toEqual(expect.arrayContaining(['eureka', 'thinkTank', 'knowItAll', 'underGlass', 'scout', 'cartographer', 'strangeMatter', 'steelSpine', 'stormChaser', 'weathered', 'shootingStar']));
   });
 });
+
+describe('achievement bonus by tier (Marius 08.12)', () => {
+  it('easy +0.5 %, normal +1 %, hard +1.5 %', async () => {
+    const { achievementBonus } = await import('../src/core');
+    expect(achievementBonus(['notAlone'])).toBeCloseTo(0.005);
+    expect(achievementBonus(['hundredSouls'])).toBeCloseTo(0.01);
+    expect(achievementBonus(['secondEarth'])).toBeCloseTo(0.015);
+    const all = achievementBonus(ACHIEVEMENTS.map((a) => a.id));
+    expect(all).toBeGreaterThan(0.3);
+    expect(all).toBeLessThan(0.4);
+  });
+});

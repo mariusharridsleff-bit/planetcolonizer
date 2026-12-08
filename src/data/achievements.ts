@@ -1,13 +1,20 @@
 /**
- * Each achievement gives +1 % production for the rest of the run.
+ * Each achievement gives a production bonus for the rest of the run: +0.5 % (easy), +1 % or +1.5 % (hard).
  * Source: "Planetcolonizer – Den første timen", chapter 9; 27 more added 08.12 (Marius).
  * Unearned achievements are hidden: History only shows an empty slot for them (Marius, 08.12).
  * The check functions live in core/systems/achievements.ts, keyed by id; the numbers are here.
  */
 export type AchievementGroup = 'colony' | 'expansion' | 'industry' | 'science' | 'survival';
 
+/** Easy ones give less, hard ones more (Marius 08.12: easy +0.5 %, hard +1.5 %). */
+export type AchievementTier = 'easy' | 'normal' | 'hard';
+
+/** Production bonus for the rest of the run, per tier. */
+export const ACHIEVEMENT_BONUS: Record<AchievementTier, number> = { easy: 0.005, normal: 0.01, hard: 0.015 };
+
 export interface AchievementDef {
   id: AchievementId;
+  tier: AchievementTier;
   name: string;
   description: string;
   group: AchievementGroup;
@@ -78,46 +85,46 @@ export const ACHIEVEMENT_GOALS = {
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   // Colony
-  { id: 'notAlone', group: 'colony', name: 'Not Alone', description: 'Your first colonist arrives.' },
-  { id: 'tenStrong', group: 'colony', name: 'Ten Strong', description: '10 colonists at the same time.' },
-  { id: 'hundredSouls', group: 'colony', name: 'Hundred Souls', description: '100 colonists at the same time.' },
-  { id: 'smallTown', group: 'colony', name: 'Small Town', description: '1 000 colonists at the same time.' },
-  { id: 'cityLights', group: 'colony', name: 'City Lights', description: '10 000 colonists at the same time.' },
-  { id: 'metropolis', group: 'colony', name: 'Metropolis', description: '100 000 colonists at the same time.' },
-  { id: 'millionStrong', group: 'colony', name: 'Million Strong', description: '1 000 000 colonists at the same time.' },
-  { id: 'secondEarth', group: 'colony', name: 'Second Earth', description: '1 000 000 000 colonists. The goal of the run.' },
-  { id: 'noOneLeftBehind', group: 'colony', name: 'No One Left Behind', description: '1 000 colonists landed and none lost in orbit.' },
+  { id: 'notAlone', tier: 'easy', group: 'colony', name: 'Not Alone', description: 'Your first colonist arrives.' },
+  { id: 'tenStrong', tier: 'easy', group: 'colony', name: 'Ten Strong', description: '10 colonists at the same time.' },
+  { id: 'hundredSouls', tier: 'normal', group: 'colony', name: 'Hundred Souls', description: '100 colonists at the same time.' },
+  { id: 'smallTown', tier: 'normal', group: 'colony', name: 'Small Town', description: '1 000 colonists at the same time.' },
+  { id: 'cityLights', tier: 'normal', group: 'colony', name: 'City Lights', description: '10 000 colonists at the same time.' },
+  { id: 'metropolis', tier: 'hard', group: 'colony', name: 'Metropolis', description: '100 000 colonists at the same time.' },
+  { id: 'millionStrong', tier: 'hard', group: 'colony', name: 'Million Strong', description: '1 000 000 colonists at the same time.' },
+  { id: 'secondEarth', tier: 'hard', group: 'colony', name: 'Second Earth', description: '1 000 000 000 colonists. The goal of the run.' },
+  { id: 'noOneLeftBehind', tier: 'hard', group: 'colony', name: 'No One Left Behind', description: '1 000 colonists landed and none lost in orbit.' },
   // Expansion
-  { id: 'underGlass', group: 'expansion', name: 'Under Glass', description: 'Finish your first Pressure Dome.' },
-  { id: 'twoBases', group: 'expansion', name: 'Two Bases', description: 'Found Base Beta.' },
-  { id: 'triangle', group: 'expansion', name: 'Triangle', description: 'Run 3 bases.' },
-  { id: 'network', group: 'expansion', name: 'Network', description: 'Run 5 bases.' },
-  { id: 'planetwide', group: 'expansion', name: 'Planetwide', description: 'Run 10 bases.' },
-  { id: 'scout', group: 'expansion', name: 'Scout', description: 'The Rover explores its first region.' },
-  { id: 'cartographer', group: 'expansion', name: 'Cartographer', description: 'The Rover explores 5 regions.' },
-  { id: 'architect', group: 'expansion', name: 'Architect', description: 'Build 15 different kinds of building.' },
-  { id: 'masterBuilder', group: 'expansion', name: 'Master Builder', description: 'Build 30 different kinds of building.' },
+  { id: 'underGlass', tier: 'easy', group: 'expansion', name: 'Under Glass', description: 'Finish your first Pressure Dome.' },
+  { id: 'twoBases', tier: 'easy', group: 'expansion', name: 'Two Bases', description: 'Found Base Beta.' },
+  { id: 'triangle', tier: 'normal', group: 'expansion', name: 'Triangle', description: 'Run 3 bases.' },
+  { id: 'network', tier: 'normal', group: 'expansion', name: 'Network', description: 'Run 5 bases.' },
+  { id: 'planetwide', tier: 'hard', group: 'expansion', name: 'Planetwide', description: 'Run 10 bases.' },
+  { id: 'scout', tier: 'easy', group: 'expansion', name: 'Scout', description: 'The Rover explores its first region.' },
+  { id: 'cartographer', tier: 'normal', group: 'expansion', name: 'Cartographer', description: 'The Rover explores 5 regions.' },
+  { id: 'architect', tier: 'normal', group: 'expansion', name: 'Architect', description: 'Build 15 different kinds of building.' },
+  { id: 'masterBuilder', tier: 'hard', group: 'expansion', name: 'Master Builder', description: 'Build 30 different kinds of building.' },
   // Industry
-  { id: 'glassblower', group: 'industry', name: 'Glassblower', description: 'Make 200 kg of Glass in total.' },
-  { id: 'ironAge', group: 'industry', name: 'Iron Age', description: 'Smelt your first kg of Iron.' },
-  { id: 'steelSpine', group: 'industry', name: 'Steel Spine', description: 'Make 1 000 kg of Steel in total.' },
-  { id: 'lightMetal', group: 'industry', name: 'Light Metal', description: 'Refine your first kg of Aluminium.' },
-  { id: 'spoolHoarder', group: 'industry', name: 'Spool Hoarder', description: 'Make 500 Composite Spools in total.' },
-  { id: 'strangeMatter', group: 'industry', name: 'Strange Matter', description: 'Make your first kg of Aserith.' },
+  { id: 'glassblower', tier: 'easy', group: 'industry', name: 'Glassblower', description: 'Make 200 kg of Glass in total.' },
+  { id: 'ironAge', tier: 'easy', group: 'industry', name: 'Iron Age', description: 'Smelt your first kg of Iron.' },
+  { id: 'steelSpine', tier: 'normal', group: 'industry', name: 'Steel Spine', description: 'Make 1 000 kg of Steel in total.' },
+  { id: 'lightMetal', tier: 'normal', group: 'industry', name: 'Light Metal', description: 'Refine your first kg of Aluminium.' },
+  { id: 'spoolHoarder', tier: 'normal', group: 'industry', name: 'Spool Hoarder', description: 'Make 500 Composite Spools in total.' },
+  { id: 'strangeMatter', tier: 'hard', group: 'industry', name: 'Strange Matter', description: 'Make your first kg of Aserith.' },
   // Science
-  { id: 'eureka', group: 'science', name: 'Eureka', description: 'Finish your first research.' },
-  { id: 'thinkTank', group: 'science', name: 'Think Tank', description: 'Finish 10 research projects.' },
-  { id: 'knowItAll', group: 'science', name: 'Know It All', description: 'Finish every research project.' },
+  { id: 'eureka', tier: 'easy', group: 'science', name: 'Eureka', description: 'Finish your first research.' },
+  { id: 'thinkTank', tier: 'normal', group: 'science', name: 'Think Tank', description: 'Finish 10 research projects.' },
+  { id: 'knowItAll', tier: 'hard', group: 'science', name: 'Know It All', description: 'Finish every research project.' },
   // Survival
-  { id: 'firstBreath', group: 'survival', name: 'First Breath', description: 'Produce 10 kg of O₂ in total.' },
-  { id: 'lightsOn', group: 'survival', name: 'Lights On', description: 'Survive a night without a brownout.' },
-  { id: 'nightOwl', group: 'survival', name: 'Night Owl', description: '25 nights without a brownout.' },
-  { id: 'stormChaser', group: 'survival', name: 'Storm Chaser', description: 'Survive a Solar Storm.' },
-  { id: 'weathered', group: 'survival', name: 'Weathered', description: 'Survive 5 Solar Storms.' },
-  { id: 'ductTape', group: 'survival', name: 'Duct Tape', description: 'Repair 10 faults.' },
-  { id: 'clickHappy', group: 'survival', name: 'Click Happy', description: '1 000 clicks in total.' },
-  { id: 'ironFinger', group: 'survival', name: 'Iron Finger', description: '10 000 clicks in total.' },
-  { id: 'shootingStar', group: 'survival', name: 'Shooting Star', description: 'See a meteor.' },
+  { id: 'firstBreath', tier: 'easy', group: 'survival', name: 'First Breath', description: 'Produce 10 kg of O₂ in total.' },
+  { id: 'lightsOn', tier: 'easy', group: 'survival', name: 'Lights On', description: 'Survive a night without a brownout.' },
+  { id: 'nightOwl', tier: 'hard', group: 'survival', name: 'Night Owl', description: '25 nights without a brownout.' },
+  { id: 'stormChaser', tier: 'easy', group: 'survival', name: 'Storm Chaser', description: 'Survive a Solar Storm.' },
+  { id: 'weathered', tier: 'normal', group: 'survival', name: 'Weathered', description: 'Survive 5 Solar Storms.' },
+  { id: 'ductTape', tier: 'normal', group: 'survival', name: 'Duct Tape', description: 'Repair 10 faults.' },
+  { id: 'clickHappy', tier: 'easy', group: 'survival', name: 'Click Happy', description: '1 000 clicks in total.' },
+  { id: 'ironFinger', tier: 'hard', group: 'survival', name: 'Iron Finger', description: '10 000 clicks in total.' },
+  { id: 'shootingStar', tier: 'easy', group: 'survival', name: 'Shooting Star', description: 'See a meteor.' },
 ];
 
 /** The achievement popup ("pling") on screen. */

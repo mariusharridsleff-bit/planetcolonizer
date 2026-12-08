@@ -156,8 +156,6 @@ export const BALANCE = {
   printerMk2: { speed: 1.5, extraSlots: 1 },
   overdrive: { multiplier: 2, durationSeconds: 10, cooldownSeconds: 30 },
 
-  achievementBonusEach: 0.01,
-
   /** "Buy more" choices in the build menu (Marius, 29.11). Max is added by the UI. */
   buyAmounts: [1, 5, 10, 25, 100],
 

@@ -21,6 +21,9 @@ import {
   type TechId,
   CLICK_ACTIONS,
   type ClickActionId,
+  ACHIEVEMENTS,
+  ACHIEVEMENT_BONUS,
+  type AchievementId,
 } from '../data';
 import type { Base, GameState, PlacedBuilding } from './state';
 
@@ -476,7 +479,7 @@ export function rationsSeconds(state: GameState): number {
 }
 
 export function achievementMultiplier(state: GameState): number {
-  return 1 + state.achievements.length * BALANCE.achievementBonusEach;
+  return 1 + achievementBonus(state.achievements);
 }
 
 /** Wall-clock record time in seconds (counts while the tab is closed too). */
@@ -625,4 +628,14 @@ export function siteLatLon(regionId: string, site: number): { lat: number; lon: 
   const r = REGIONS.find((x) => x.id === regionId);
   const [dLat, dLon] = BASE_SITES.offsets[site] ?? [0, 0];
   return { lat: (r?.lat ?? 0) + dLat, lon: (r?.lon ?? 0) + dLon };
+}
+
+/** Total production bonus from these achievements (0.05 = +5 %). */
+export function achievementBonus(ids: readonly AchievementId[]): number {
+  let sum = 0;
+  for (const id of ids) {
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    if (def) sum += ACHIEVEMENT_BONUS[def.tier];
+  }
+  return sum;
 }

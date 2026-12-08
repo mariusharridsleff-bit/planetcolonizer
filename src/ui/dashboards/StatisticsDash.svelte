@@ -1,8 +1,8 @@
 <script lang="ts">
   import { ACHIEVEMENTS, RESOURCES, type ResourceId } from '../../data';
-  import { recordSeconds } from '../../core';
+  import { achievementBonus, recordSeconds } from '../../core';
   import { g } from '../game.svelte';
-  import { amount, clock, num } from '../format';
+  import { amount, clock, num, pct } from '../format';
   import LineChart from './LineChart.svelte';
   import { knownResources } from './colony';
   import { resName } from './util';
@@ -36,7 +36,7 @@
   <div class="tile"><div class="k">Colonists</div><div class="v">{g.s.colonists}</div><div class="s">Peak {st.peakColonists} · arrived {st.colonistsArrived}</div></div>
   <div class="tile"><div class="k">Lost</div><div class="v" class:bad={st.colonistsDied > 0}>{st.colonistsDied}</div><div class="s">colonists died</div></div>
   <div class="tile"><div class="k">Research</div><div class="v">{g.s.research.done.length}</div><div class="s">technologies done</div></div>
-  <div class="tile"><div class="k">Achievements</div><div class="v">{g.s.achievements.length}<span class="dim">/{ACHIEVEMENTS.length}</span></div><div class="s">+{g.s.achievements.length} % production</div></div>
+  <div class="tile"><div class="k">Achievements</div><div class="v">{g.s.achievements.length}<span class="dim">/{ACHIEVEMENTS.length}</span></div><div class="s">+{pct(achievementBonus(g.s.achievements))} production</div></div>
   <div class="tile"><div class="k">Clicks</div><div class="v">{num(st.clicks, 0)}</div><div class="s">faults repaired {st.faultsRepaired}</div></div>
 </div>
 

@@ -71,3 +71,8 @@ export function depositsText(deposits: Partial<Record<DepositKind, number>>): st
     .map(([kind, kg]) => `${DEPOSITS[kind].name.replace(' Deposit', '')} ${num(kg / 1000, 0)} t`)
     .join(' · ');
 }
+
+/** A fraction as a percentage with at most one decimal: 0.005 → "0.5 %", 0.12 → "12 %". */
+export function pct(fraction: number): string {
+  return `${Math.round(fraction * 1000) / 10} %`;
+}

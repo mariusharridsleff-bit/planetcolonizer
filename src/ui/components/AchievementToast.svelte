@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_POPUP, BALANCE } from '../../data';
+  import { ACHIEVEMENTS, ACHIEVEMENT_BONUS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_POPUP } from '../../data';
+  import { pct } from '../format';
   import { achievementQueue, g, ui } from '../game.svelte';
   import { sfx } from '../feedback';
 
@@ -43,7 +44,7 @@
     next();
   }
 
-  let percent = $derived(Math.round(BALANCE.achievementBonusEach * 100));
+  let percent = $derived(def ? pct(ACHIEVEMENT_BONUS[def.tier]) : '');
 </script>
 
 {#if def && !resting && showing === current}
@@ -62,7 +63,7 @@
           <span class="desc">{def.description}</span>
         </span>
         <span class="bonus">
-          <span class="pct">+{percent} %</span>
+          <span class="pct">+{percent}</span>
           <span class="lbl">Production</span>
           <span class="count">{#if achievementQueue.ids.length > 1}<span class="more">+{achievementQueue.ids.length - 1} more · </span>{/if}{g.s.achievements.indexOf(def.id) + 1}/{ACHIEVEMENTS.length}</span>
         </span>

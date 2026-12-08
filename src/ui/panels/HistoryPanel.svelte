@@ -1,8 +1,9 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
-  import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, BALANCE, LOG_MESSAGES, RESOURCES, type ResourceId } from '../../data';
-  import { recordSeconds } from '../../core';
+  import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, LOG_MESSAGES, RESOURCES, type ResourceId } from '../../data';
+  import { achievementBonus, recordSeconds } from '../../core';
+  import { pct } from '../format';
   import { amount, clock } from '../format';
 
   let s = $derived(g.s);
@@ -11,7 +12,7 @@
 <Modal title="History">
   <div class="cols">
     <section>
-      <h3>Achievements ({s.achievements.length}/{ACHIEVEMENTS.length}) · <span class="bonus">+{Math.round(s.achievements.length * BALANCE.achievementBonusEach * 100)} % production</span></h3>
+      <h3>Achievements ({s.achievements.length}/{ACHIEVEMENTS.length}) · <span class="bonus">+{pct(achievementBonus(s.achievements))} production</span></h3>
       <div class="bar"><span style="width: {(s.achievements.length / ACHIEVEMENTS.length) * 100}%"></span></div>
       {#each ACHIEVEMENT_GROUPS as grp}
         {@const list = ACHIEVEMENTS.filter((a) => a.group === grp.id)}
@@ -20,7 +21,7 @@
           <div class="grid">
             {#each list as a (a.id)}
               {#if s.achievements.includes(a.id)}
-                <div class="ach got"><span class="ring" aria-hidden="true">✓</span><span><strong>{a.name}</strong><small>{a.description}</small></span></div>
+                <div class="ach got"><span class="ring" aria-hidden="true">✓</span><span><strong>{a.name}</strong><small>{a.description} · +{pct(ACHIEVEMENT_BONUS[a.tier])}</small></span></div>
               {:else}
                 <!-- Unearned achievements stay hidden: only their slot shows (Marius, 08.12). -->
                 <div class="ach empty" aria-label="Hidden achievement"><span class="ring" aria-hidden="true"></span></div>
