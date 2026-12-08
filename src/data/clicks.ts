@@ -53,8 +53,10 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
  * Autoclicker shield (Marius, 08.12): no penalty, but a machine's clicks stop counting.
  * - At most `maxPerSecond` clicks count within any second; faster clicks are ignored.
  * - If the last `evenClicks` clicks were spaced alike, or the last `patternClicks` follow a
- *   repeating rhythm (e.g. 200, 400, 200, 400 ms; cycles of 2 to `maxCycle` gaps), clicks stop
- *   working completely until a person moves the mouse at least `humanMovePx` pixels.
+ *   "normal" pattern, clicks stop working completely until a person moves the mouse at least
+ *   `humanMovePx` pixels. Patterns: a repeating rhythm (200, 400, 200, 400 ms), gaps that grow by
+ *   the same amount (100, 150, 200) or the same factor (20, 40, 80, 160), and cycles of up to
+ *   `maxCycle` of any of those.
  * - "Alike" means within `toleranceMs` or `toleranceShare` of each other, whichever is larger
  *   (timers in autoclickers wobble a few ms; people vary far more).
  */
@@ -62,7 +64,7 @@ export const CLICK_GUARD = {
   maxPerSecond: 15,
   evenClicks: 15,
   patternClicks: 20,
-  maxCycle: 4,
+  maxCycle: 6,
   toleranceMs: 8,
   toleranceShare: 0.04,
   humanMovePx: 40,

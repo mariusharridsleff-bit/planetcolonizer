@@ -50,4 +50,26 @@ describe('autoclicker shield (Marius, 08.12)', () => {
       expect(g.blocked).toBe(true);
     }
   });
+
+  it('20 clicks in other normal patterns stop clicks too: arithmetic, doubling, cycles of steps', () => {
+    const seqs = [
+      Array.from({ length: 25 }, (_, i) => 100 + i * 20), // 100, 120, 140 ...
+      Array.from({ length: 25 }, (_, i) => Math.round(50 * 1.15 ** i)), // grows by the same factor
+      Array.from({ length: 25 }, (_, i) => 200 + (i % 2 ? 30 : -30) * (i % 4 < 2 ? 1 : 2)), // steps in a cycle
+    ];
+    for (const gaps of seqs) {
+      const g = new ClickGuard();
+      let t = 0;
+      const out = gaps.slice(0, 20).map((gap) => { t += gap; return g.allows(t); });
+      expect(out.slice(0, 19).every(Boolean)).toBe(true);
+      expect(out[19]).toBe(false);
+    }
+  });
+
+  it('a doubling rhythm (25, 50, 100, 200, 400, then again) is caught', () => {
+    const g = new ClickGuard();
+    const out = run(g, [25, 50, 100, 200, 400], 30);
+    expect(out.slice(0, 19).every(Boolean)).toBe(true);
+    expect(out[19]).toBe(false);
+  });
 });

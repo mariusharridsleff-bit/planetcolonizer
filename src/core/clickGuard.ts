@@ -48,11 +48,24 @@ export class ClickGuard {
     if (even && even.every((g) => alike(g, even[0]!))) return true;
     const gaps = gapsOf(CLICK_GUARD.patternClicks);
     if (!gaps) return false;
-    for (let cycle = 2; cycle <= CLICK_GUARD.maxCycle; cycle++) {
-      if (gaps.every((g, i) => i < cycle || alike(g, gaps[i - cycle]!))) return true;
+    // "Normal" patterns (Marius, 08.12): a repeating rhythm (200, 400, 200, 400), steps that grow
+    // by the same amount (100, 150, 200) or by the same factor (20, 40, 80, 160), and repeating
+    // cycles of those steps.
+    const steps = gaps.slice(1).map((g, i) => g - gaps[i]!);
+    const ratios = gaps.slice(1).map((g, i) => g / Math.max(1, gaps[i]!));
+    const slack = Math.max(CLICK_GUARD.toleranceMs, CLICK_GUARD.toleranceShare * (gaps.reduce((x, y) => x + y, 0) / gaps.length));
+    for (let cycle = 1; cycle <= CLICK_GUARD.maxCycle; cycle++) {
+      if (cycle > 1 && repeats(gaps, cycle, alike)) return true;
+      if (repeats(steps, cycle, (x, y) => Math.abs(x - y) <= slack)) return true;
+      if (repeats(ratios, cycle, (x, y) => Math.abs(x - y) <= CLICK_GUARD.toleranceShare * Math.max(x, y))) return true;
     }
     return false;
   }
+}
+
+/** True if every value matches the one `cycle` places before it. */
+function repeats(values: number[], cycle: number, same: (a: number, b: number) => boolean): boolean {
+  return values.length > cycle * 2 && values.every((v, i) => i < cycle || same(v, values[i - cycle]!));
 }
 
 function alike(a: number, b: number): boolean {
