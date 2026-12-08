@@ -17,7 +17,7 @@ const NOW = 1_000_000;
 
 function domeState(): GameState {
   const s = createInitialState(NOW);
-  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor', 'domeGlazing');
+  s.stats.everBuilt.push('solarPanel', 'o2Generator', 'iceExtractor', 'domeFrame', 'domeGlazing');
   Object.assign(s.resources, BUILDINGS.pressureDome.cost, { water: 200, oxygen: 200, food: 100 });
   expect(build(s, 'alpha', 'pressureDome', NOW)).toBe(true);
   advance(s, 31, NOW);
@@ -77,9 +77,20 @@ describe('tutorial hints (Marius, 08.12)', () => {
   it('points at renaming once the dome stands, even late in the run', () => {
     const s = domeState();
     s.simSeconds = 3 * 3600;
+    expect(tutorialHint(s, [])?.id).toBe('battery');
+    s.stats.everBuilt.push('batteryBank');
     expect(tutorialHint(s, [])?.id).toBe('rename');
     expect(tutorialHint(s, ['rename'])?.id).toBe('log');
     expect(tutorialHint(s, ['rename', 'log'])).toBeNull();
+  });
+
+  it('tells you to print a Battery Bank before the first night (Marius, 08.12)', () => {
+    const s = createInitialState(NOW);
+    s.simSeconds = 2 * 3600;
+    s.stats.everBuilt.push('domeFrame');
+    expect(tutorialHint(s, [])?.id).toBe('battery');
+    s.stats.everBuilt.push('batteryBank');
+    expect(tutorialHint(s, [])).toBeNull();
   });
 
   it('keeps every hint short', () => {

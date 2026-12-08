@@ -86,6 +86,15 @@ export const TUTORIAL_HINTS: TutorialHintDef[] = [
     done: [{ kind: 'researchStarted' }],
   },
   {
+    // Marius, 08.12: say plainly that batteries keep the power on at night.
+    id: 'battery',
+    text: 'Night falls once the dome stands, and Solar Panels stop. Print a Battery Bank so you keep power at night.',
+    anchor: 'build',
+    show: [{ kind: 'built', building: 'domeFrame' }],
+    done: [{ kind: 'built', building: 'batteryBank' }],
+    milestone: true,
+  },
+  {
     id: 'rename',
     text: 'The Pressure Dome stands. Click ✎ by the base name to give your base a name of its own.',
     anchor: 'rename',
