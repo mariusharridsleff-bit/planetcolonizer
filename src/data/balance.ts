@@ -104,8 +104,8 @@ export const BALANCE = {
     perAmenity: { canteen: 6, park: 6, clinic: 6, recHall: 6, theatre: 6 } as Record<AmenityKind, number>,
     /** Living on Emergency Rations. */
     rationsTarget: -10,
-    /** How fast morale moves toward its target, points per minute (both ways). */
-    driftPerMinute: 2,
+    /** How fast morale moves toward its target, points per minute (both ways). Fast enough that a brownout heals in a minute or two. */
+    driftPerMinute: 4,
     onColonistDeath: -10,
     onBrownout: -5,
     /** A brownout episode ends after the grid has been fine this long; morale is hit once per episode. */
