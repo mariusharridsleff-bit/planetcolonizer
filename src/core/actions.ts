@@ -83,12 +83,14 @@ function clickYield(state: GameState, id: ClickActionId): number {
   return 1;
 }
 
-export function click(state: GameState, id: ClickActionId, now = Date.now()): boolean {
-  if (!isClickUnlocked(state, id)) return false;
+/** `weight` (0..1) comes from the autoclicker shield (ClickGuard) in the UI. */
+export function click(state: GameState, id: ClickActionId, now = Date.now(), weight = 1): boolean {
+  if (!isClickUnlocked(state, id) || weight <= 0) return false;
   markActive(state, now);
   state.stats.clicks += 1;
 
   if (id === 'makeSpool') {
+    if (weight < 0.5) return false;
     const store = stockOf(state, capsuleBase(state), 'regolith');
     if (state.spoolJob !== null || store.regolith < SPOOL_MAKER.regolith) return false;
     store.regolith -= SPOOL_MAKER.regolith;
@@ -110,7 +112,7 @@ export function click(state: GameState, id: ClickActionId, now = Date.now()): bo
     const store = stockOf(state, here, rid);
     const before = store[rid];
     // Emergency Rations: hungry hands only manage half (Marius, 02.12).
-    const share = (state.onRations ? BALANCE.rations.clickShare : 1) * rebirthMultiplier(state, 'clicks');
+    const share = (state.onRations ? BALANCE.rations.clickShare : 1) * rebirthMultiplier(state, 'clicks') * Math.min(1, weight);
     store[rid] = Math.min(storageCap(state, rid, here), before + per * n * share);
     addProduced(state, rid, store[rid] - before);
   }

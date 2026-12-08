@@ -48,3 +48,19 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   kilnInsulation: { id: 'kilnInsulation', name: 'Kiln Insulation', cost: { regolith: 400, spool: 12, glass: 60 }, boost: { building: 'glassKiln', multiplier: 1.5 }, description: 'Glass Kilns work 50 % faster (and draw 50 % more power).' },
   fineNozzle: { id: 'fineNozzle', name: 'Fine Nozzle', cost: { regolith: 150, spool: 4 }, description: 'Spool Extruders need 15 kg Regolith per Spool instead of 25.' },
 };
+
+/**
+ * Autoclicker shield (Marius, 08.12): no penalty, extra clicks just stop counting.
+ * - At most `maxPerSecond` clicks count within any second; faster clicks are ignored.
+ * - Clicks spaced almost exactly alike (only a machine does that) count less and less: once the
+ *   last `window` gaps vary by less than `evenSpread` (std/mean), each such click lowers the effect
+ *   by `fadePerClick`, down to 0. One uneven click gives the effect back.
+ * - A gap longer than `resetGapMs` starts a fresh window, so a pause never counts as "even".
+ */
+export const CLICK_GUARD = {
+  maxPerSecond: 15,
+  window: 12,
+  evenSpread: 0.04,
+  fadePerClick: 0.05,
+  resetGapMs: 2000,
+} as const;

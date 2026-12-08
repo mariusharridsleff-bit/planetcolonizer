@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g } from '../game.svelte';
   import { ARRIVALS, BALANCE, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, bedsForNextArk, buyUpgrade, click, clickShortage, earthCollapsed, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
+  import { amountAt, arkName, ClickGuard, bedsForNextArk, buyUpgrade, click, clickShortage, earthCollapsed, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -28,14 +28,22 @@
     return clickShortage(s, CLICK_ACTIONS[id].inputs);
   }
 
+  /** Autoclicker shield (Marius, 08.12): too fast or machine-even clicks quietly count less. */
+  const guard = new ClickGuard();
+
   function onClick(id: ClickActionId, e: MouseEvent) {
     const el = e.currentTarget as HTMLElement;
+    const weight = guard.weigh(performance.now());
+    if (weight <= 0) return;
     if (id === 'makeSpool' && s.spoolJob !== null) return showFail(id, 'The Spool Maker is busy', el);
     const missing = shortage(id);
     if (missing.length) return showFail(id, notEnoughText(missing), el);
     const snapshot = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, amountAt(s, r)])) as Record<ResourceId, number>;
     const before = snapshot();
-    if (!act((st) => click(st, id))) return showFail(id, 'Storage is full', el);
+    if (!act((st) => click(st, id, Date.now(), weight))) {
+      if (weight < 0.5 && id === 'makeSpool') return;
+      return showFail(id, 'Storage is full', el);
+    }
     const p = eventPoint(e);
     const after = snapshot();
     const gains = RESOURCE_IDS.filter((r) => after[r] > before[r] + 1e-9);
