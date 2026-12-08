@@ -10,6 +10,7 @@ import { categoryBoost, domeCapacity, lerpCurve, plannedBeds, totalBeds } from '
 import type { ArkInOrbit, GameState } from '../state';
 import { clampMorale, releaseExcessWorkers } from './life';
 import { pushCustomLog } from './events';
+import { terraformProgress } from './terraform';
 import { rebirthMultiplier } from '../boosts';
 
 /** The schedule stage that ark `wave` belongs to. */
@@ -68,9 +69,14 @@ export function earthCollapsed(state: GameState): boolean {
   return state.arrivals.collapsedAt !== undefined;
 }
 
-/** Colonists the colony still needs to reach the run's goal, counting everyone waiting in orbit. */
+/** How many people Mars may hold now: 500 million until it is fully terraformed (Marius, 08.12), then the goal. */
+export function colonyLimit(state: GameState): number {
+  return terraformProgress(state) >= 1 ? REBIRTH.goalColonists : Math.min(REBIRTH.goalColonists, ARRIVALS.limitBeforeTerraformed);
+}
+
+/** Colonists Earth may still send now, counting everyone waiting in orbit. */
 export function stillNeeded(state: GameState): number {
-  return Math.max(0, REBIRTH.goalColonists - state.colonists - waitingInOrbit(state));
+  return Math.max(0, colonyLimit(state) - state.colonists - waitingInOrbit(state));
 }
 
 /** Colonists per minute that can come down from orbit: drop pods plus every working Landing Pad / Spaceport. */
@@ -158,7 +164,7 @@ function fitArk(state: GameState): boolean {
   const cap = Math.max(ARRIVALS.minAdaptiveSize, Math.round(ARRIVALS.readyShare * bedsComing(state)));
   const left = stillNeeded(state);
   a.size = Math.max(0, Math.min(a.size, cap, left));
-  return a.size > 0 && a.size >= left;
+  return a.size > 0 && a.size >= left && colonyLimit(state) >= REBIRTH.goalColonists;
 }
 
 /** The last ark has left: Exodus Command's final message, habitability 0 %, no more planned arks. */
@@ -191,7 +197,13 @@ function announce(state: GameState): void {
   const a = state.arrivals;
   a.announced = true;
   const last = fitArk(state);
-  if (a.size <= 0) return;
+  if (a.size <= 0) {
+    // Held back at the limit before terraforming: Exodus Command says so once.
+    if (!earthCollapsed(state) && colonyLimit(state) < REBIRTH.goalColonists && !state.log.some((m) => m.id === 'arks-held')) {
+      pushCustomLog(state, { id: 'arks-held', from: 'Exodus Command', text: ARRIVALS.holdText, trigger: { kind: 'domeBuilt' }, tone: 'dark' });
+    }
+    return;
+  }
   if (earthCollapsed(state)) return announceStraggler(state);
   a.final = last;
   const name = arkName(a.wave);

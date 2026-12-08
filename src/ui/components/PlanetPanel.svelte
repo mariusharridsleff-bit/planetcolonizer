@@ -3,8 +3,8 @@
   import { PlanetView, type PlanetIcon, type PlanetMarker } from '../../planet/PlanetView';
   import { iconTypes, layoutIcons } from '../../planet/iconLayout';
   import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
-  import { ACCIDENTS, BUILDING_ART, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
-  import { bedsAt, domeCapacity, isLocalResource, lookAt, siteLatLon, terraformLook, travelTo } from '../../core';
+  import { ACCIDENTS, BUILDING_ART, METEOR_COLORS, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
+  import { bedsAt, domeCapacity, isLocalResource, lookAt, meteorApproach, meteorFor, siteLatLon, terraformLook, travelTo } from '../../core';
   import { num } from '../format';
   import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
   import powerIcon from '../../../assets/icons/icon-stat-power.svg?raw';
@@ -127,6 +127,15 @@
     const preview = $ui.terraformPreview;
     const look = preview !== null ? lookAt(preview) : terraformLook(g.s);
     view?.setTerraform(look);
+  });
+
+  // The meteor grows in the sky for the 2.5 minutes after Earth's final transmission (Marius, 08.12).
+  $effect(() => {
+    const progress = meteorApproach(g.s);
+    const fav = g.s.legacy.favoriteColor;
+    const m = fav ? meteorFor(g.s, fav) : null;
+    const color = m && m !== 'rainbow' ? METEOR_COLORS[m].hex : '#f4f1ea';
+    view?.setMeteor(progress === null ? null : { progress, color });
   });
 
   // Base markers show icons and numbers; you can read a base without travelling there.

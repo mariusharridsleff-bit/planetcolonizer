@@ -43,6 +43,13 @@ export const ARRIVALS = {
    * 1 billion, and when the last of that billion leaves, Earth collapses (EARTH_COLLAPSE).
    */
   plannedEvacuation: 3_000_000_000,
+  /**
+   * Marius, 08.12: no more than this many people can move to Mars before it is fully terraformed.
+   * Earth holds the arks back at this mark (counting everyone on Mars and in orbit) until then.
+   */
+  limitBeforeTerraformed: 500_000_000,
+  /** What Exodus Command says the first time it holds the arks back at that limit. */
+  holdText: 'Mars cannot take more people until it can hold them under an open sky. We are holding the arks on the pads until you have finished terraforming. Every day they wait costs us.',
   /** Earth announces an ark this long before it lands (at most; the first arks come sooner). */
   leadSeconds: 6 * 60,
   /** Share of the gap used as warning time when the gap is short. */
@@ -103,8 +110,10 @@ export const EARTH_EXODUS_HABITABILITY: [number, number][] = [
  * Earth's collapse (Marius, 08.12): the plan was 3 billion, but when the last of the billion leaves
  * Earth, Exodus Command sends its final transmission and habitability hits 0 %. It is shown as a big,
  * quiet screen while Earth goes dark, and tells why the end came so early: a second impactor nobody
- * had seen, so big it was not destroyed by hitting Earth, and it is now on course for Mars. Then the
- * game asks for your favourite colour; the meteor comes in the colour furthest from it (the rebirth).
+ * had identified (the unsettling log messages, data/log.ts), so big it was not destroyed by hitting
+ * Earth, and it is now on course for Mars. The screen comes when the meteor countdown starts (the
+ * run's goal is reached), and the meteor is seen growing in the sky for those 2.5 minutes. The game
+ * asks for your favourite colour there; the meteor comes in the colour furthest from it (the rebirth).
  * If the colony still falls short of a billion later (people lost in orbit, deaths), straggler ships
  * that nobody scheduled bring the rest, so the run's goal can always be reached.
  */
@@ -114,7 +123,7 @@ export const EARTH_COLLAPSE = {
   /** The log message when the last ark has left (the screen tells it in full). */
   message: {
     from: 'Exodus Command',
-    text: 'The last ark has cleared orbit. The plan was three billion; we got one billion out. What broke Earth is now on course for Mars.',
+    text: 'The last ark has cleared orbit. The plan was three billion; we got one billion out. The relay is on batteries now.',
   },
   /** The big, quiet screen. Lines fade in one at a time. */
   screen: {
@@ -122,7 +131,7 @@ export const EARTH_COLLAPSE = {
     title: 'Earth falls silent',
     lines: [
       'The last ark has cleared orbit. The plan was three billion people. We got one billion out.',
-      'You deserve to know why the end came so early. It was not the asteroid the world was watching. It was a second one that nobody had seen, so big that it did not break apart when it struck us. It tore through the crust and went on.',
+      'You deserve to know why the end came so early. It was not the asteroid the world had watched for years. It was the object nobody could identify until it was too late, so big that it did not break apart when it struck us. It tore through the crust and went on.',
       'We have tracked what is left of it. It is on course for Mars.',
       'Everyone who is left of us is with you now. Look after them. There is nowhere else.',
     ],

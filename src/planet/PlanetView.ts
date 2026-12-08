@@ -109,6 +109,8 @@ export class PlanetView {
   private flyTarget: THREE.Vector3 | null = null;
   private lastZoom: ZoomLevel | null = null;
   private resizeObserver: ResizeObserver;
+  /** The meteor coming for Mars in its last 2.5 minutes (Marius, 08.12): a dot in the sky that grows. */
+  private meteor: { sprite: THREE.Sprite; color: string; progress: number } | null = null;
 
   constructor(private container: HTMLElement, private callbacks: PlanetCallbacks = {}) {
     const { clientWidth: w, clientHeight: h } = container;
@@ -308,6 +310,51 @@ export class PlanetView {
     }
   }
 
+  /** Shows the meteor in the sky (progress 0..1 of its approach), or hides it with null. */
+  setMeteor(m: { progress: number; color: string } | null): void {
+    if (!m) {
+      if (this.meteor) {
+        this.scene.remove(this.meteor.sprite);
+        this.meteor.sprite.material.map?.dispose();
+        this.meteor.sprite.material.dispose();
+        this.meteor = null;
+      }
+      return;
+    }
+    if (this.meteor && this.meteor.color !== m.color) this.setMeteor(null);
+    if (!this.meteor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext('2d')!;
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.18, m.color);
+      grad.addColorStop(0.45, m.color + '66');
+      grad.addColorStop(1, m.color + '00');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      const material = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false, depthWrite: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.renderOrder = 10;
+      this.scene.add(sprite);
+      this.meteor = { sprite, color: m.color, progress: 0 };
+    }
+    this.meteor.progress = THREE.MathUtils.clamp(m.progress, 0, 1);
+  }
+
+  /** The meteor stays in the same spot of the sky (upper right) and grows as it comes closer. */
+  private updateMeteor() {
+    if (!this.meteor) return;
+    const far = 8;
+    // Upper right of the view, whatever the shape of the planet pane.
+    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const dir = new THREE.Vector3(0.6 * tanV * this.camera.aspect, 0.62 * tanV, -1).normalize().applyQuaternion(this.camera.quaternion);
+    this.meteor.sprite.position.copy(this.camera.position).addScaledVector(dir, far);
+    const p = this.meteor.progress;
+    const flicker = 1 + 0.08 * Math.sin(performance.now() / 160);
+    this.meteor.sprite.scale.setScalar(far * (0.012 + 0.11 * p * p) * flicker);
+  }
+
   /** The point on the (slowly rotating) planet in the middle of the screen. */
   getFocus(): { lat: number; lon: number } {
     return vectorToLatLon(this.planet.worldToLocal(this.camera.position.clone()));
@@ -498,6 +545,7 @@ export class PlanetView {
 
     this.updateLabels(zoom);
     this.updateIcons(dist);
+    this.updateMeteor();
     this.renderer.render(this.scene, this.camera);
   };
 

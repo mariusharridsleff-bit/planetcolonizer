@@ -82,6 +82,28 @@ export const LOG_MESSAGES: LogMessageDef[] = [
     ],
     worst: 0,
   },
+  // The unidentified object (Marius, 08.12): a few unsettling notes, one shortly before it strikes
+  // Earth, and the impact. It is the meteor that comes for Mars at the end (EARTH_COLLAPSE).
+  {
+    id: 'object1', from: 'Exodus Command', trigger: { kind: 'earthBelow', percent: 56 },
+    text: 'Deep-space radar logged an object we cannot identify. Dark, slow, on no chart we have. Probably nothing. Noting it for the record.',
+  },
+  {
+    id: 'object2', from: 'Earth Relay', trigger: { kind: 'earthBelow', percent: 46 }, tone: 'dark',
+    text: 'The unidentified object is still there, and closer. It reflects almost no light. Three observatories give three different sizes for it.',
+  },
+  {
+    id: 'object3', from: 'Exodus Command', trigger: { kind: 'earthBelow', percent: 36 }, tone: 'dark',
+    text: 'We have a track on the object now. It crosses Earth’s orbit. The launch schedule does not change. Keep building.',
+  },
+  {
+    id: 'objectSoon', from: 'Exodus Command', trigger: { kind: 'earthBelow', percent: 26 }, tone: 'dark',
+    text: 'The object will strike Earth in about nine hours. It is bigger than the first one. Every ark that can fly is flying today.',
+  },
+  {
+    id: 'objectImpact', from: 'Earth Relay', trigger: { kind: 'earthBelow', percent: 23 }, tone: 'dark',
+    text: 'Impact in the southern ocean. The sky went white over half the planet. The object did not break apart. It went on, out into the dark.',
+  },
   {
     id: 'earth50', from: 'Earth Relay', trigger: { kind: 'earthBelow', percent: 50 }, tone: 'dark',
     text: 'Half of Earth is no longer safe to live on. The equator is too hot, the north too dark. Every launch site is booked for years.',

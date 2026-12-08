@@ -23,7 +23,10 @@ export function runGoalReached(state: GameState): boolean {
 export function updateRebirth(state: GameState, dt: number): void {
   const l = state.legacy;
   if (l.meteorIn === null) {
-    if (runGoalReached(state)) l.meteorIn = REBIRTH.autoDelaySeconds;
+    if (!runGoalReached(state)) return;
+    l.meteorIn = REBIRTH.autoDelaySeconds;
+    // The last of the billion has always left Earth by now (an old save may not have marked it).
+    state.arrivals.collapsedAt ??= state.simSeconds;
     return;
   }
   l.meteorIn = Math.max(0, l.meteorIn - dt);
@@ -69,15 +72,25 @@ export function rebirthOffer(state: GameState): RebirthBoostId[] {
  * for your favourite colour then, not at the rebirth. Closes the collapse screen.
  */
 export function pickMeteorColor(state: GameState, favorite: MeteorColorId): boolean {
-  if (state.arrivals.collapsedAt === undefined || !METEOR_COLORS[favorite]) return false;
+  if (!collapseScreenDue(state) || !METEOR_COLORS[favorite]) return false;
   state.legacy.favoriteColor = favorite;
   state.arrivals.collapseSeen = true;
   return true;
 }
 
-/** The collapse screen is due: Earth has collapsed this run and the colour is not picked yet. */
+/**
+ * The collapse screen is due: the meteor countdown has started (Marius, 08.12: the meteor is seen in
+ * the sky for the 2.5 minutes after Earth's final transmission) and the colour is not picked yet.
+ */
 export function collapseScreenDue(state: GameState): boolean {
-  return state.arrivals.collapsedAt !== undefined && !state.arrivals.collapseSeen;
+  return state.legacy.meteorIn !== null && state.arrivals.collapsedAt !== undefined && !state.arrivals.collapseSeen;
+}
+
+/** How far the meteor has come in its last 2.5 minutes (0..1), or null when none is coming. */
+export function meteorApproach(state: GameState): number | null {
+  const left = state.legacy.meteorIn;
+  if (left === null) return null;
+  return 1 - Math.min(1, left / REBIRTH.autoDelaySeconds);
 }
 
 /** The colour the meteor comes in for the next rebirth (a rainbow at REBIRTH.rainbowAt). */
