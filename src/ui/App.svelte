@@ -61,6 +61,13 @@
       <div class="planet-area">
         <PlanetPanel />
         <AlertBar />
+        {#if g.paused}
+          <!-- Marius, 08.12: a dimmed overlay so it is clear the colony and the clock stand still. -->
+          <button class="pause-veil" onclick={togglePause} title="Everything stands still, the run clock too.">
+            <span class="pause-sign">⏸ PAUSED</span>
+            <span class="pause-hint">Press Space or click to resume · the run clock has stopped</span>
+          </button>
+        {/if}
       </div>
       {#if $ui.baseOpen}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -102,9 +109,6 @@
       {n >= max ? "This run's record time no longer counts." : `At ${max}, this run's record time will not count.`}</span>
   </div>
 {/if}
-{#if g.paused}
-  <button class="paused" onclick={togglePause} title="Everything stands still, the run clock too.">⏸ PAUSED · press Space or click to resume</button>
-{/if}
 {#if canRebirth(g.s)}<RebirthScreen />{:else if collapseScreenDue(g.s)}<EarthCollapseScreen />{/if}
 
 <style>
@@ -122,8 +126,10 @@
   .right > :global(aside) { flex: 1 1 auto; min-height: 0; }
   .meteor-warning { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 65; padding: 8px 16px; border: 1px solid var(--gold); border-radius: 4px;
     background: var(--panel-glass); color: var(--gold); font-family: var(--font-display); letter-spacing: 0.1em; font-size: 14px; box-shadow: 0 0 20px rgba(242, 193, 78, 0.25); }
-  .paused { position: fixed; top: 108px; left: 50%; translate: -50% 0; z-index: 66; padding: 8px 18px; border: 1px solid var(--teal); border-radius: 4px; cursor: pointer;
-    background: var(--panel-glass); color: var(--teal); font-family: var(--font-display); letter-spacing: 0.1em; font-size: 14px; box-shadow: 0 0 20px rgba(60, 200, 190, 0.2); }
+  .pause-veil { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(5, 8, 13, 0.55); backdrop-filter: grayscale(0.6) brightness(0.8); border: none; cursor: pointer; color: var(--teal); font: inherit; }
+  .pause-sign { font-family: var(--font-display); letter-spacing: 0.2em; font-size: 28px; text-shadow: 0 0 18px rgba(60, 200, 190, 0.45); }
+  .pause-hint { font-size: 12px; color: var(--text-dim); }
   .autoclick { position: fixed; top: 152px; left: 50%; translate: -50% 0; z-index: 67; display: flex; flex-direction: column; gap: 2px; align-items: center; padding: 8px 18px;
     border: 1px solid var(--red); border-radius: 4px; background: var(--panel-glass); color: var(--text); font-size: 13px; box-shadow: 0 0 20px rgba(255, 107, 74, 0.25); }
   .autoclick strong { color: var(--red); font-family: var(--font-display); letter-spacing: 0.08em; }

@@ -223,6 +223,23 @@ function recordTrail(t: Telemetry) {
 
 let last = performance.now();
 let sinceSave = 0;
+/** The tab is in the background: the game holds still (Marius, 08.12), like a pause. */
+let tabHidden = typeof document !== 'undefined' && document.hidden;
+
+function onVisibility(): void {
+  if (document.hidden) {
+    tabHidden = true;
+    if (!wiping) saveToStorage(g.s);
+    return;
+  }
+  // Back in front: the time away does not count. Browsers slow timers in background tabs, so
+  // settle the last stretch here instead of waiting for the next tick.
+  const nowWall = Date.now();
+  if (tabHidden) holdClocks(g.s, nowWall - g.now);
+  g.now = nowWall;
+  last = performance.now();
+  tabHidden = false;
+}
 let timer: ReturnType<typeof setInterval> | null = null;
 
 export function startLoop(): void {
@@ -233,7 +250,8 @@ export function startLoop(): void {
     const dt = Math.min((nowPerf - last) / 1000, MAX_CATCHUP_SECONDS);
     const nowWall = Date.now();
     // Reading screens (chapter and phase scenes, Earth's final transmission) pause the game too (Marius, 08.12).
-    const hold = g.paused || readingScreenOpen(g.s);
+    // Another browser tab in front (Marius, 08.12): everything stops, the record clock too.
+    const hold = g.paused || tabHidden || readingScreenOpen(g.s);
     if (hold) holdClocks(g.s, nowWall - g.now);
     last = nowPerf;
     g.now = nowWall;
@@ -253,6 +271,7 @@ export function startLoop(): void {
       saveToStorage(g.s);
     }
   }, BALANCE.tickSeconds * 1000);
+  document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('beforeunload', () => {
     if (!wiping) saveToStorage(g.s);
   });
