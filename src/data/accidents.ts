@@ -36,6 +36,8 @@ export interface AccidentDef {
   condition?: AccidentCondition;
   /** Late accidents (Marius, 08.12) wait for this phase. */
   minPhase?: 3 | 4;
+  /** Dust storms show on the globe (Marius, 08.12): over the region of the base you were at when it began, or the whole planet. */
+  area?: 'region' | 'planet';
   hint: string;
 }
 
@@ -97,7 +99,7 @@ export const ACCIDENTS: AccidentDef[] = [
   },
   // ---- Late game (Marius, 08.12): more kinds of trouble in the City and the Metropolis, still mild. ----
   {
-    id: 'dustStorm', name: 'Dust Storm', firstAtSeconds: null, minPhase: 3,
+    id: 'dustStorm', name: 'Dust Storm', firstAtSeconds: null, minPhase: 3, area: 'region',
     random: { fromSeconds: 0, minGapSeconds: 25 * 60 }, warningSeconds: 60, durationSeconds: 5 * 60,
     effect: { kind: 'solarMultiplier', value: 0.6 },
     hint: 'A regional dust storm. Solar output is down 40 % for 5 min. Geothermal and reactors keep running.',
@@ -121,7 +123,7 @@ export const ACCIDENTS: AccidentDef[] = [
     hint: 'A panel cracked in a dome. Crews sealed it fast, but some Oxygen escaped.',
   },
   {
-    id: 'globalDustStorm', name: 'Global Dust Storm', firstAtSeconds: null, minPhase: 4,
+    id: 'globalDustStorm', name: 'Global Dust Storm', firstAtSeconds: null, minPhase: 4, area: 'planet',
     random: { fromSeconds: 0, minGapSeconds: 45 * 60 }, warningSeconds: 2 * 60, durationSeconds: 10 * 60,
     effect: { kind: 'solarMultiplier', value: 0.5 },
     hint: 'Dust covers the whole planet. Solar output is halved for 10 min. Fusion and reactors keep running.',

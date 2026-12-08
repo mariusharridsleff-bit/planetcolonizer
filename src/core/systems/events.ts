@@ -181,7 +181,9 @@ function faultCandidates(state: GameState): { base: Base; b: PlacedBuilding }[] 
 }
 
 function startAccident(state: GameState, def: AccidentDef) {
-  state.accidents.push({ id: def.id, warning: def.warningSeconds, remaining: def.durationSeconds });
+  // A regional storm stays over the base you were at when it began, so its cloud does not follow you.
+  const baseId = def.area === 'region' ? state.currentBaseId : undefined;
+  state.accidents.push({ id: def.id, warning: def.warningSeconds, remaining: def.durationSeconds, ...(baseId ? { baseId } : {}) });
 }
 
 /** The instant part of an accident, applied once when the warning runs out. */

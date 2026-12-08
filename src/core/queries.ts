@@ -437,6 +437,22 @@ export function isDay(state: GameState): boolean {
   return (t - firstNightAfterDomeSeconds) % solSeconds >= solSeconds - daySeconds;
 }
 
+/**
+ * Where the sun stands over the base you look from, as an hour angle in degrees: -90 sunrise, 0 noon,
+ * 90 sunset, 90..270 night. The globe's shadow line follows it, so night on the planet is night in the
+ * game (Marius, 08.12). Phase 1 is one long morning; after the dome the sun sets for the first night.
+ */
+export function sunHourAngle(state: GameState): number {
+  const { solSeconds, daySeconds, firstNightAfterDomeSeconds } = BALANCE.daylight;
+  const morning = BALANCE.daylight.phaseOneHourAngle;
+  if (state.domeAt === null) return morning;
+  const t = state.simSeconds - state.domeAt;
+  if (t < firstNightAfterDomeSeconds) return morning + ((90 - morning) * t) / firstNightAfterDomeSeconds;
+  const inSol = (t - firstNightAfterDomeSeconds) % solSeconds;
+  const nightLen = solSeconds - daySeconds;
+  return inSol < nightLen ? 90 + (180 * inSol) / nightLen : -90 + (180 * (inSol - nightLen)) / daySeconds;
+}
+
 /** Seconds until day/night flips (for the UI). */
 export function secondsToDaylightChange(state: GameState): number | null {
   if (state.domeAt === null) return null;

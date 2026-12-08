@@ -238,3 +238,27 @@ export function createCloudCanvas(width = 512, height = 256): HTMLCanvasElement 
   ctx.putImageData(img, 0, 0);
   return canvas;
 }
+
+/** Billowing dust for storms (Marius, 08.12): white with alpha, tinted brown by the material. Wraps left to right. */
+export function createDustCanvas(width = 256, height = 128): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y++) {
+    const v = y / height;
+    for (let x = 0; x < width; x++) {
+      const u = x / width;
+      const n = noise(u * 6, v * 6, 6, 83) * 0.55 + noise(u * 18, v * 18, 18, 89) * 0.3 + noise(u * 48, v * 48, 48, 97) * 0.15;
+      const a = 0.25 + 0.75 * smooth(Math.max(0, Math.min(1, (n - 0.35) / 0.3)));
+      const i = (y * width + x) * 4;
+      img.data[i] = 255;
+      img.data[i + 1] = 255;
+      img.data[i + 2] = 255;
+      img.data[i + 3] = a * 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}

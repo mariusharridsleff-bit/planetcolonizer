@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { PlanetView, type PlanetIcon, type PlanetMarker } from '../../planet/PlanetView';
+  import { PlanetView, type PlanetArk, type PlanetDust, type PlanetIcon, type PlanetMarker } from '../../planet/PlanetView';
   import { iconTypes, layoutIcons } from '../../planet/iconLayout';
   import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
-  import { ACCIDENTS, TERRAFORM, BUILDING_ART, METEOR_COLORS, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
-  import { bedsAt, domeCapacity, isLocalResource, lookAt, meteorApproach, meteorFor, siteLatLon, terraformLook, travelTo } from '../../core';
-  import { num } from '../format';
+  import { ACCIDENTS, TERRAFORM, BUILDING_ART, DUST_LOOK, ROAD_LOOK, METEOR_COLORS, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
+  import { bedsAt, domeCapacity, sunHourAngle, isLocalResource, lookAt, meteorApproach, meteorFor, siteLatLon, terraformLook, travelTo } from '../../core';
+  import { clock, num } from '../format';
   import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
   import powerIcon from '../../../assets/icons/icon-stat-power.svg?raw';
   import outputIcon from '../../../assets/icons/icon-stat-output.svg?raw';
@@ -196,6 +196,36 @@
     });
     view.setMarkers(markers);
 
+    // Dust storms show on the globe (Marius, 08.12): a brown cloud over the region, or over the whole planet.
+    const dust: PlanetDust[] = [];
+    s.accidents.forEach((a, i) => {
+      const def = ACCIDENTS.find((d) => d.id === a.id);
+      if (!def?.area) return;
+      const strength = a.warning > 0 ? Math.max(0.15, 1 - a.warning / Math.max(1, def.warningSeconds)) : Math.min(1, a.remaining / DUST_LOOK.fadeOutSeconds);
+      const base = s.bases.find((b) => b.id === (a.baseId ?? s.currentBaseId));
+      if (def.area === 'planet' || !base) dust.push({ key: `${a.id}-${i}`, strength });
+      else dust.push({ key: `${a.id}-${i}`, strength, ...siteLatLon(base.regionId, base.site ?? 0) });
+    });
+    view.setDust(dust);
+
+    // The shadow line follows the game's day clock over the base you are at (Marius, 08.12).
+    const here = s.bases.find((b) => b.id === s.currentBaseId) ?? s.bases[0];
+    if (here) view.setSun(siteLatLon(here.regionId, here.site ?? 0).lon - sunHourAngle(s));
+
+    // Arks waiting in orbit: small lights with how many are on board (Marius, 08.12).
+    view.setArks(
+      s.arrivals.orbit.map((a, index): PlanetArk => {
+        const left = a.waiting > 0 ? a.supplies / a.waiting : 0;
+        return {
+          key: `${a.wave}`, index, warn: !!a.warned,
+          title: `${a.name} · in orbit\n${num(a.waiting, 0)} people on board, waiting to land\nSupplies for ${clock(left)}`,
+        };
+      }),
+    );
+
+    // Roads between the bases once Inter-Base Transport links them (Marius, 08.12).
+    view.setRoads(s.research.done.includes(ROAD_LOOK.research) ? s.bases.map((b) => siteLatLon(b.regionId, b.site ?? 0)) : []);
+
     // Small building icons around each base (Marius, 08.12): one per kind, ×N when there are more.
     const icons: PlanetIcon[] = [];
     for (const base of s.bases) {
@@ -253,5 +283,10 @@
   :global(.planet-label--accident strong) { color: var(--gold); }
   :global(.planet-label--accident.is-danger) { border-color: var(--red); animation: accident-glow 1.4s ease-in-out infinite; }
   :global(.planet-label--accident.is-danger strong) { color: var(--red); }
+  /* Phobos and Deimos (Marius, 08.12): click a moon for its name and a true fact. */
+  :global(.planet-moon-card) { position: absolute; left: 0; top: 0; width: 250px; pointer-events: auto; cursor: pointer; padding: 8px 10px; border: 1px solid var(--line); border-left: 2px solid var(--gold); background: rgba(8, 14, 22, 0.9); border-radius: 3px; font-size: 11px; line-height: 1.4; }
+  :global(.planet-moon-card strong) { display: block; color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+  :global(.planet-moon-card span) { display: block; color: var(--gold); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+  :global(.planet-moon-card p) { margin: 5px 0 0; color: var(--text-dim); }
   @keyframes -global-accident-glow { 50% { box-shadow: 0 0 12px rgba(255, 107, 74, 0.5); } }
 </style>

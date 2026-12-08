@@ -114,6 +114,8 @@ export const BALANCE = {
     daySeconds: 240,
     /** The first night starts this long after the Pressure Dome is done. */
     firstNightAfterDomeSeconds: 240,
+    /** Phase 1's long day on the globe: the sun stands this many degrees before noon (morning light). */
+    phaseOneHourAngle: -40,
   },
 
   afk: {

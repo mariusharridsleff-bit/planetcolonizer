@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { createCloudCanvas, createMarsSurface, type MarsSurface, type SurfaceLook } from './texture';
-import { PLANET_ICONS, TERRAFORM_LOOK } from '../data';
+import { createCloudCanvas, createDustCanvas, createMarsSurface, type MarsSurface, type SurfaceLook } from './texture';
+import { ARK_LOOK, DUST_LOOK, MOON_LOOK, MOONS, PLANET_ICONS, ROAD_LOOK, ROVER_LOOK, SUN_LOOK, TERRAFORM_LOOK, type MoonDef, type MoonId } from '../data';
+import { roadNetwork, type LatLon } from './roads';
 
 /** One key number on a base marker: a small icon (our own SVG) and a short text. */
 export interface MarkerStat {
@@ -57,6 +58,25 @@ export interface PlanetComet {
   /** Seconds left and the whole flight. */
   eta: number;
   total: number;
+}
+
+/** A dust storm on the globe (Marius, 08.12): over one place, or (no lat/lon) over the whole planet. */
+export interface PlanetDust {
+  key: string;
+  lat?: number;
+  lon?: number;
+  /** 0..1: grows in during the warning, fades out at the end. */
+  strength: number;
+}
+
+/** An ark waiting in orbit (Marius, 08.12): a light circling Mars, with a tooltip. */
+export interface PlanetArk {
+  key: string;
+  /** Its place in the list, to give each ark its own orbit. */
+  index: number;
+  title: string;
+  /** Supplies nearly gone: the light turns red. */
+  warn: boolean;
 }
 
 export type ZoomLevel = 'orbit' | 'region' | 'base';
@@ -126,6 +146,25 @@ export class PlanetView {
   private resizeObserver: ResizeObserver;
   /** The meteor coming for Mars in its last 2.5 minutes (Marius, 08.12): a dot in the sky that grows. */
   private meteor: { sprite: THREE.Sprite; color: string; progress: number } | null = null;
+  /** Phobos and Deimos (Marius, 08.12): small, calm, and clicking one tells you what it is. */
+  private moons: { def: MoonDef; mesh: THREE.Mesh; hit: THREE.Mesh; angle: number; tilt: THREE.Quaternion; facts: number }[] = [];
+  private moonCard: { el: HTMLDivElement; moon: MoonId; until: number } | null = null;
+  /** Thin light roads between the bases, late in the run (Marius, 08.12). */
+  private roads: THREE.LineSegments | null = null;
+  private roadsKey = '';
+  /** Vehicles on the roads: one cloud of points, moved every frame while you are zoomed in. */
+  private roadArcs: { a: THREE.Vector3; b: THREE.Vector3; angle: number }[] = [];
+  private vehicles: { road: number; t: number; dir: 1 | -1 }[] = [];
+  private vehiclePoints: THREE.Points | null = null;
+  private arks = new Map<string, { sprite: THREE.Sprite; ark: PlanetArk; angle: number; tilt: THREE.Quaternion; warn: boolean }>();
+  /** The sun over the planet's own ground (local coordinates): it follows the game's day clock. */
+  private sun: THREE.DirectionalLight;
+  private sunLocal = new THREE.Vector3(1, 0, 0);
+  private sunTarget: THREE.Vector3 | null = null;
+  private shieldSpin = 0;
+  private dust = new Map<string, { mesh: THREE.Mesh; global: boolean }>();
+  /** One dust texture, made the first time a storm comes, shared by all storms. */
+  private dustTexture: THREE.CanvasTexture | null = null;
 
   constructor(private container: HTMLElement, private callbacks: PlanetCallbacks = {}) {
     const { clientWidth: w, clientHeight: h } = container;
@@ -199,9 +238,20 @@ export class PlanetView {
     // Light: a distant sun plus faint fill so the night side is readable.
     const sun = new THREE.DirectionalLight(0xfff1e0, 2.4);
     sun.position.set(5, 2, 4);
+    this.sun = sun;
     this.scene.add(sun, new THREE.AmbientLight(0x6a7a90, 0.35));
 
     this.scene.add(createStars());
+
+    for (const def of MOONS) {
+      const mesh = createMoonMesh(def);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(...def.size) * MOON_LOOK.hitScale, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.userData.moon = def.id;
+      mesh.add(hit);
+      this.scene.add(mesh);
+      const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(def.inclination));
+      this.moons.push({ def, mesh, hit, angle: THREE.MathUtils.degToRad(def.phase), tilt, facts: 0 });
+    }
 
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.addEventListener('pointerup', this.onPointerUp);
@@ -448,6 +498,155 @@ export class PlanetView {
     }
   }
 
+  /**
+   * Roads between the bases (Marius, 08.12). Pass the bases' places once the roads exist (late in the
+   * run), or an empty list for none. Only rebuilt when a base is added or moved.
+   */
+  setRoads(sites: LatLon[]): void {
+    const key = sites.map((p) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`).join(';');
+    if (key === this.roadsKey) return;
+    this.roadsKey = key;
+    if (this.roads) {
+      this.planet.remove(this.roads);
+      this.roads.geometry.dispose();
+      (this.roads.material as THREE.Material).dispose();
+      this.roads = null;
+    }
+    if (this.vehiclePoints) {
+      this.vehiclePoints.removeFromParent();
+      this.vehiclePoints.geometry.dispose();
+      (this.vehiclePoints.material as THREE.Material).dispose();
+      this.vehiclePoints = null;
+    }
+    this.roadArcs = [];
+    this.vehicles = [];
+    const pairs = roadNetwork(sites);
+    if (!pairs.length) return;
+    const points: number[] = [];
+    const r = RADIUS + ROAD_LOOK.lift;
+    for (const [i, j] of pairs) {
+      const a = latLonToVector(sites[i]!.lat, sites[i]!.lon, 1);
+      const b = latLonToVector(sites[j]!.lat, sites[j]!.lon, 1);
+      const steps = Math.max(2, Math.ceil(THREE.MathUtils.radToDeg(a.angleTo(b)) / ROAD_LOOK.stepDegrees));
+      let prev = a.clone().multiplyScalar(r);
+      for (let k = 1; k <= steps; k++) {
+        const p = slerpUnit(a, b, k / steps).multiplyScalar(r);
+        points.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+        prev = p;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    this.roads = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: ROAD_LOOK.color, transparent: true, opacity: ROAD_LOOK.opacity, depthWrite: false }));
+    this.roads.renderOrder = 1;
+    this.planet.add(this.roads);
+
+    // Small vehicles drive back and forth along each road (Marius, 08.12), spread out evenly.
+    for (const [i, j] of pairs) {
+      const a = latLonToVector(sites[i]!.lat, sites[i]!.lon, 1);
+      const b = latLonToVector(sites[j]!.lat, sites[j]!.lon, 1);
+      const angle = a.angleTo(b);
+      const road = this.roadArcs.push({ a, b, angle }) - 1;
+      const n = THREE.MathUtils.clamp(Math.round(THREE.MathUtils.radToDeg(angle) / ROVER_LOOK.degreesPerVehicle), 1, ROVER_LOOK.maxPerRoad);
+      for (let k = 0; k < n; k++) this.vehicles.push({ road, t: (k + 0.5) / n, dir: k % 2 ? -1 : 1 });
+    }
+    const vgeo = new THREE.BufferGeometry();
+    vgeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(this.vehicles.length * 3), 3));
+    this.vehiclePoints = new THREE.Points(
+      vgeo,
+      new THREE.PointsMaterial({ map: glowTexture(), color: ROVER_LOOK.color, size: ROVER_LOOK.size, transparent: true, depthWrite: false, opacity: 0 }),
+    );
+    this.vehiclePoints.renderOrder = 2;
+    this.vehiclePoints.visible = false;
+    this.planet.add(this.vehiclePoints);
+  }
+
+  /**
+   * The point on Mars where the sun stands straight overhead (Marius, 08.12): the shadow line on the
+   * globe follows the game's day and night. Changes glide, so travelling to another base looks smooth.
+   */
+  setSun(subsolarLon: number): void {
+    const target = latLonToVector(0, subsolarLon, 1);
+    if (!this.sunTarget) this.sunLocal.copy(target);
+    this.sunTarget = target;
+  }
+
+  /** Arks waiting in orbit: small lights, each on its own tilted orbit. */
+  setArks(arks: PlanetArk[]): void {
+    const seen = new Set<string>();
+    for (const ark of arks) {
+      seen.add(ark.key);
+      let entry = this.arks.get(ark.key);
+      if (!entry) {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: ARK_LOOK.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        sprite.scale.setScalar(ARK_LOOK.size);
+        sprite.userData.arkKey = ark.key;
+        this.scene.add(sprite);
+        // Spread the orbits: golden-angle turns of the orbit plane, tilts that alternate side.
+        const node = ark.index * 2.39996;
+        const tiltDeg = ((ark.index * 37) % ARK_LOOK.maxTilt) * (ark.index % 2 ? -1 : 1) + 8;
+        const tilt = new THREE.Quaternion()
+          .setFromAxisAngle(new THREE.Vector3(0, 1, 0), node)
+          .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(tiltDeg)));
+        entry = { sprite, ark, angle: ark.index * 1.3, tilt, warn: false };
+        this.arks.set(ark.key, entry);
+      }
+      entry.ark = ark;
+      if (entry.warn !== ark.warn) {
+        entry.warn = ark.warn;
+        entry.sprite.material.color.set(ark.warn ? ARK_LOOK.warnColor : ARK_LOOK.color);
+      }
+    }
+    for (const [key, entry] of this.arks) {
+      if (seen.has(key)) continue;
+      this.scene.remove(entry.sprite);
+      entry.sprite.material.dispose();
+      this.arks.delete(key);
+    }
+  }
+
+  /** Dust storms: a brown cloud over a region, or a brown veil over the whole planet. */
+  setDust(storms: PlanetDust[]): void {
+    const seen = new Set<string>();
+    for (const st of storms) {
+      seen.add(st.key);
+      let entry = this.dust.get(st.key);
+      const global = st.lat === undefined || st.lon === undefined;
+      if (!entry) {
+        if (!this.dustTexture) {
+          this.dustTexture = new THREE.CanvasTexture(createDustCanvas());
+          this.dustTexture.colorSpace = THREE.SRGBColorSpace;
+          this.dustTexture.wrapS = THREE.RepeatWrapping;
+        }
+        const r = RADIUS + DUST_LOOK.lift;
+        // A regional storm is a cap of the sphere around +y, turned to point at its place.
+        const geo = global
+          ? new THREE.SphereGeometry(r, 64, 48)
+          : new THREE.SphereGeometry(r, 48, 16, 0, Math.PI * 2, 0, THREE.MathUtils.degToRad(DUST_LOOK.regionDegrees));
+        // A regional cap also fades to nothing at its rim (alphaMap rows run from centre to rim).
+        const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: DUST_LOOK.color, map: this.dustTexture, transparent: true, depthWrite: false, opacity: 0, alphaMap: global ? null : radialFade() }));
+        mesh.renderOrder = 3;
+        if (global) this.scene.add(mesh);
+        else {
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), latLonToVector(st.lat!, st.lon!, 1));
+          this.planet.add(mesh);
+        }
+        entry = { mesh, global };
+        this.dust.set(st.key, entry);
+      }
+      (entry.mesh.material as THREE.MeshLambertMaterial).opacity = THREE.MathUtils.clamp(st.strength, 0, 1) * (global ? DUST_LOOK.globalOpacity : DUST_LOOK.regionOpacity);
+    }
+    for (const [key, entry] of this.dust) {
+      if (seen.has(key)) continue;
+      entry.mesh.removeFromParent();
+      entry.mesh.geometry.dispose();
+      const mat = entry.mesh.material as THREE.MeshLambertMaterial;
+      mat.alphaMap?.dispose();
+      mat.dispose();
+      this.dust.delete(key);
+    }
+  }
+
   /** Shows the meteor in the sky (progress 0..1 of its approach), or hides it with null. */
   setMeteor(m: { progress: number; color: string } | null): void {
     if (!m) {
@@ -513,6 +712,10 @@ export class PlanetView {
   dispose(): void {
     cancelAnimationFrame(this.frame);
     this.setIcons([]);
+    this.setRoads([]);
+    this.setDust([]);
+    this.setArks([]);
+    this.closeMoonCard();
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.renderer.dispose();
@@ -582,6 +785,134 @@ export class PlanetView {
     else img.addEventListener('load', paint, { once: true });
   }
 
+  /** The moon under the mouse, if it is in front of the planet and not faded out. */
+  private moonAt(clientX: number, clientY: number): (typeof this.moons)[number] | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const targets = this.moons.filter((m) => m.mesh.visible).map((m) => m.hit);
+    if (!targets.length) return null;
+    const hit = this.raycaster.intersectObjects(targets, false)[0];
+    if (!hit) return null;
+    const planetHit = this.raycaster.intersectObject(this.planet, false)[0];
+    if (planetHit && planetHit.distance < hit.distance) return null;
+    return this.moons.find((m) => m.hit === hit.object) ?? null;
+  }
+
+  /** The ark light under the mouse, if it is not hidden behind the planet. */
+  private arkAt(clientX: number, clientY: number): PlanetArk | null {
+    if (!this.arks.size) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.intersectObjects([...this.arks.values()].map((a) => a.sprite), false)[0];
+    if (!hit) return null;
+    const planetHit = this.raycaster.intersectObject(this.planet, false)[0];
+    if (planetHit && planetHit.distance < hit.distance) return null;
+    return this.arks.get(hit.object.userData.arkKey as string)?.ark ?? null;
+  }
+
+  /** Sun, arks and road vehicles move every frame. */
+  private updateSky(dist: number) {
+    if (this.sunTarget) this.sunLocal.lerp(this.sunTarget, SUN_LOOK.follow).normalize();
+    const sunWorld = this.sunLocal.clone().applyQuaternion(this.planet.quaternion);
+    this.sun.position.copy(sunWorld).multiplyScalar(5);
+    (this.haze.uniforms.uSun!.value as THREE.Vector3).copy(sunWorld);
+    if (this.shield?.group.visible) {
+      // The L1 shield stays between Mars and the Sun as the light moves, and turns slowly.
+      this.shieldSpin = (this.shieldSpin + 0.0008) % (Math.PI * 2);
+      this.shield.group.position.copy(sunWorld).multiplyScalar(1.9);
+      this.shield.group.lookAt(0, 0, 0);
+      this.shield.group.rotateZ(this.shieldSpin);
+    }
+
+    const p = new THREE.Vector3();
+    for (const a of this.arks.values()) {
+      a.angle = (a.angle + ARK_LOOK.speed) % (Math.PI * 2);
+      p.set(Math.cos(a.angle) * ARK_LOOK.orbit, 0, -Math.sin(a.angle) * ARK_LOOK.orbit).applyQuaternion(a.tilt);
+      a.sprite.position.copy(p);
+      a.sprite.material.opacity = 0.75 + 0.25 * Math.sin(performance.now() / 300 + a.ark.index);
+    }
+
+    const pts = this.vehiclePoints;
+    if (!pts) return;
+    const fade = THREE.MathUtils.clamp((ROVER_LOOK.fadeFrom - dist) / (ROVER_LOOK.fadeFrom - ROVER_LOOK.fadeTo), 0, 1);
+    pts.visible = fade > 0.02;
+    if (!pts.visible) return;
+    (pts.material as THREE.PointsMaterial).opacity = fade;
+    const pos = pts.geometry.attributes.position as THREE.BufferAttribute;
+    const r = RADIUS + ROAD_LOOK.lift * 2;
+    const step = THREE.MathUtils.degToRad(ROVER_LOOK.speed) / 60;
+    this.vehicles.forEach((v, i) => {
+      const road = this.roadArcs[v.road]!;
+      v.t += (v.dir * step) / Math.max(road.angle, 1e-4);
+      if (v.t > 1 || v.t < 0) {
+        v.t = THREE.MathUtils.clamp(v.t, 0, 1);
+        v.dir = v.dir === 1 ? -1 : 1;
+      }
+      const q = slerpUnit(road.a, road.b, v.t).multiplyScalar(r);
+      pos.setXYZ(i, q.x, q.y, q.z);
+    });
+    pos.needsUpdate = true;
+  }
+
+  /** The moon's name, that it is a moon of Mars, and one true fact (the next one on each click). */
+  private showMoonCard(moon: (typeof this.moons)[number]) {
+    const { def } = moon;
+    const fact = def.facts[moon.facts % def.facts.length]!;
+    moon.facts++;
+    if (!this.moonCard) {
+      const el = document.createElement('div');
+      el.className = 'planet-moon-card';
+      el.addEventListener('click', () => this.closeMoonCard());
+      this.labelLayer.appendChild(el);
+      this.moonCard = { el, moon: def.id, until: 0 };
+    }
+    this.moonCard.moon = def.id;
+    this.moonCard.until = performance.now() + MOON_LOOK.cardSeconds * 1000;
+    this.moonCard.el.innerHTML = `<strong>${escapeHtml(def.name)}</strong><span>${escapeHtml(def.subtitle)}</span><p>${escapeHtml(fact)}</p>`;
+  }
+
+  private closeMoonCard() {
+    this.moonCard?.el.remove();
+    this.moonCard = null;
+  }
+
+  /** The moons circle Mars the same way it turns; Phobos overtakes the planet, Deimos lags behind it. */
+  private updateMoons() {
+    const camPos = this.camera.position;
+    const local = new THREE.Vector3();
+    for (const m of this.moons) {
+      m.angle = (m.angle + PLANET_SPIN * (MOON_LOOK.marsDayHours / m.def.periodHours)) % (Math.PI * 2);
+      local.set(Math.cos(m.angle) * m.def.orbit, 0, -Math.sin(m.angle) * m.def.orbit).applyQuaternion(m.tilt);
+      m.mesh.position.copy(local);
+      // Tidally locked: the long side always points at Mars.
+      m.mesh.lookAt(0, 0, 0);
+      const near = camPos.distanceTo(local);
+      const fade = THREE.MathUtils.clamp((near - MOON_LOOK.fadeNear) / (MOON_LOOK.fadeFar - MOON_LOOK.fadeNear), 0, 1);
+      const mat = m.mesh.material as THREE.MeshStandardMaterial;
+      mat.opacity = fade;
+      mat.transparent = fade < 1;
+      m.mesh.visible = fade > 0.02;
+    }
+    const card = this.moonCard;
+    if (!card) return;
+    const moon = this.moons.find((m) => m.def.id === card.moon);
+    if (!moon || !moon.mesh.visible || performance.now() > card.until) {
+      this.closeMoonCard();
+      return;
+    }
+    const p = moon.mesh.position.clone().project(this.camera);
+    const { clientWidth: w, clientHeight: h } = this.container;
+    card.el.style.display = p.z > 1 ? 'none' : '';
+    // Above the moon, but always inside the planet pane.
+    const cw = card.el.offsetWidth;
+    const ch = card.el.offsetHeight;
+    const x = THREE.MathUtils.clamp(((p.x + 1) / 2) * w, cw / 2 + 8, Math.max(cw / 2 + 8, w - cw / 2 - 8));
+    const y = Math.max(((1 - p.y) / 2) * h, ch + 22);
+    card.el.style.transform = `translate(-50%, calc(-100% - 14px)) translate(${x}px, ${y}px)`;
+  }
+
   /** The icon under the mouse, if any (only icons that can be seen count). */
   private iconAt(clientX: number, clientY: number): PlanetIcon | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -604,9 +935,11 @@ export class PlanetView {
     requestAnimationFrame(() => {
       this.hoverQueued = false;
       const icon = this.iconAt(e.clientX, e.clientY);
+      const moon = icon ? null : this.moonAt(e.clientX, e.clientY);
+      const ark = icon || moon ? null : this.arkAt(e.clientX, e.clientY);
       const el = this.renderer.domElement;
-      el.title = icon?.title ?? '';
-      el.style.cursor = icon ? 'pointer' : '';
+      el.title = icon?.title ?? (moon ? `${moon.def.name} · ${moon.def.subtitle}` : ark?.title ?? '');
+      el.style.cursor = icon || moon ? 'pointer' : '';
     });
   };
 
@@ -624,6 +957,12 @@ export class PlanetView {
   private onPointerUp = (e: PointerEvent) => {
     // Ignore drags (rotation).
     if (Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > 5) return;
+    const moon = this.moonAt(e.clientX, e.clientY);
+    if (moon) {
+      this.showMoonCard(moon);
+      return;
+    }
+    this.closeMoonCard();
     const icon = this.iconAt(e.clientX, e.clientY);
     if (icon) {
       this.flyTo(icon.lat, icon.lon, 1.6);
@@ -688,10 +1027,16 @@ export class PlanetView {
     if (this.shield?.group.visible) {
       // The section being assembled pulses; the ring turns slowly.
       const t = performance.now() / 1000;
-      this.shield.group.rotateZ(0.0008);
       const busy = this.shield.arcs[this.shield.sections];
       if (this.shield.building && busy) (busy.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.3 * Math.sin(t * 3);
       this.shield.core.material.opacity = 0.4 + 0.15 * this.shield.sections;
+    }
+    this.updateMoons();
+    this.updateSky(dist);
+    // Dust swirls slowly: the veil drifts over the planet, a regional cloud turns around its centre.
+    for (const { mesh, global } of this.dust.values()) {
+      if (global) mesh.rotation.y += PLANET_SPIN + DUST_LOOK.swirl * 0.5;
+      else mesh.rotateY(DUST_LOOK.swirl);
     }
     this.renderer.render(this.scene, this.camera);
   };
@@ -747,6 +1092,72 @@ function compactCount(n: number): string {
   if (n < 1000) return String(n);
   if (n < 1e6) return `${+(n / 1000).toFixed(n < 1e4 ? 1 : 0)}k`;
   return `${+(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M`;
+}
+
+/** A soft round light (arks, vehicles), made once and shared. */
+let glow: THREE.CanvasTexture | null = null;
+function glowTexture(): THREE.CanvasTexture {
+  if (glow) return glow;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const c = canvas.getContext('2d')!;
+  const grad = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.25, 'rgba(255,255,255,0.85)');
+  grad.addColorStop(0.6, 'rgba(255,255,255,0.18)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = grad;
+  c.fillRect(0, 0, 32, 32);
+  glow = new THREE.CanvasTexture(canvas);
+  return glow;
+}
+
+/** Alpha for a regional dust cap: thick in the middle, soft at the rim (rows run centre → rim). */
+let radialFadeCanvas: HTMLCanvasElement | null = null;
+function radialFade(): THREE.CanvasTexture {
+  if (!radialFadeCanvas) {
+    radialFadeCanvas = document.createElement('canvas');
+    radialFadeCanvas.width = 4;
+    radialFadeCanvas.height = 64;
+    const c = radialFadeCanvas.getContext('2d')!;
+    const grad = c.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.55, '#d0d0d0');
+    grad.addColorStop(1, '#000000');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 4, 64);
+  }
+  return new THREE.CanvasTexture(radialFadeCanvas);
+}
+
+/** The point a share t of the way from unit vector a to unit vector b along the great circle. */
+function slerpUnit(a: THREE.Vector3, b: THREE.Vector3, t: number): THREE.Vector3 {
+  const angle = a.angleTo(b);
+  if (angle < 1e-6) return a.clone();
+  const s = Math.sin(angle);
+  return a.clone().multiplyScalar(Math.sin((1 - t) * angle) / s).addScaledVector(b, Math.sin(t * angle) / s);
+}
+
+/** A lumpy little moon: a sphere pushed in and out by a few fixed waves, stretched into a potato. */
+function createMoonMesh(def: MoonDef): THREE.Mesh {
+  const geo = new THREE.IcosahedronGeometry(1, 3);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  const seed = def.id === 'phobos' ? 1.3 : 2.7;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const bump =
+      Math.sin(v.x * 3.1 + seed) * Math.cos(v.y * 2.7 - seed) * 0.6 +
+      Math.sin(v.z * 5.3 + seed * 2) * Math.sin(v.x * 4.1) * 0.3 +
+      Math.cos(v.y * 7.7 + v.z * 6.1 + seed) * 0.15;
+    // One big dent, like Stickney on Phobos.
+    const dent = Math.max(0, v.dot(new THREE.Vector3(0.7, 0.3, 0.65).normalize()) - 0.8) * 2.5;
+    v.multiplyScalar(1 + def.lumps * bump - def.lumps * dent);
+    // x is up/down, y sideways, z (the long axis) points at Mars after lookAt.
+    pos.setXYZ(i, v.x * def.size[1], v.y * def.size[2], v.z * def.size[0]);
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: def.color, roughness: 1, metalness: 0, flatShading: true }));
 }
 
 function baseMesh(): THREE.Mesh {
