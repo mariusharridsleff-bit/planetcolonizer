@@ -20,7 +20,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Tastatursnarveier, bare disse (Marius 08.12): mellomrom = pause, 1–9 = bytt base. Laget 08.12.
 - [x] Autolagring hvert 30. sek og eksport av lagringsfil (Marius 08.12). Laget 08.12: «Download save file» og «Load save file» i Settings (tekst-eksport finnes fortsatt).
 - [x] Ingen navngitte kolonister; arkene heter bare «3rd ark» osv. (Marius 08.12). Laget 08.12.
-- [ ] Terraforming-metoder: atmosfære (drivhusgass), vann (smelte iskapper, kometer), liv (alger, mose, skog). Styre is-kometer mot Mars som stort sent prosjekt med animasjon (Marius 08.12).
+- [x] Terraforming-metoder: atmosfære (drivhusgass), vann (smelte iskapper, kometer), liv (alger, mose, skog). Styre is-kometer mot Mars som stort sent prosjekt med animasjon (Marius 08.12). Laget 08.12: 8 forskninger, 7 bygg med egne tegninger, målere som påvirker hverandre, L1-magnetskjold i 4 seksjoner med ring-animasjon, milde is-kometer med hale og nedslag.
 - [ ] Moral som i SimCity, men med arbeid i stedet for penger (Marius 08.12).
 - [x] Gi nytt navn til en base etter at Pressure Dome er bygget (Marius 08.12). Laget 08.12: ✎ ved basenavnet når domen står, maks 24 tegn, to baser kan ikke hete det samme.
 - [x] Korte tutorial-hint de første minuttene, lette å skru av (Marius 08.12). Laget 08.12: 9 små hint, ett om gangen ved den delen av skjermen det gjelder; «Got it», «Hide hints» og bryter i Settings. Bare de første 10 min (ikke etter rebirth), unntatt to hint når Pressure Dome står.
@@ -29,7 +29,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] 3–4 achievements som bare kan fås etter rebirth (Marius 08.12). Laget 08.12: Born Again, Veteran, Beat Your Record, Over the Rainbow.
 - [x] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12). Laget 08.12: planet-målere i lagringen, blåere atmosfære og dis, vann fyller kratre og lavland først (basene holdes tørre), grønt sprer seg fra vannkanten, iskappene krymper litt, tynne skyer som driver. Achievements ved 25/50/75/100 %. Glidebryter i ?dev-modus.
 - [ ] Bylys på nattsiden når basene vokser (Marius 08.12: ja, egen oppgave senere).
-- [ ] Terraforming-metoder som faktisk øker målerne (fase 5), og målere som påvirker hverandre.
+- [x] Terraforming-metoder som faktisk øker målerne (fase 5), og målere som påvirker hverandre (laget 08.12).
 - [x] Rebirth-boosts: stor pool av forslag, 3 tilfeldige å velge mellom hver gang (Marius 08.12). Laget 08.12: 17 vanlige + 4 sjeldne boosts, de stabler seg.
 - [x] Flere milde ulykker sent i spillet: Dust Storm, Tunnel Collapse, Reactor Scram, Dome Breach (fase 3), Global Dust Storm, Coolant Leak (fase 4). Forskning Hazard Monitoring (en tredjedel sjeldnere) og Storm Hardening (halv skade), Repair Drones i fase 4 (fikser feil, stopp og lekkasjer med en gang for 2 spools) (08.12).
 - [x] Rolig bakgrunnsmusikk og lydeffekter, av/på og volum i Settings (Marius 08.12). Laget 08.12: generativ ambient-musikk (pad, glassklokker, vind, mørkere om natta) og nye lyder for ark i bane, landing, forskning, melding fra Jorda, ulykke, tapte kolonister og ny base. Alt syntetisert, ingen lydfiler.
@@ -107,7 +107,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [~] Forekomster som tynnes ut: laget 03.12 (deposits). Gruvedybde og sjeldne stoffer (palladium, platina, helium-3) gjenstår.
 - [ ] Eksotiske stoffer: Aserith, Vyrelium, Pyronth, Sylvex, og Stoffkodeks i History.
 - [ ] Energisystemet videre (reaktorer, fusjon), fullt teknologitre som zoombart nettverk.
-- [ ] Terraforming-målere som påvirker hverandre (planeten som endrer farge, is og skyer er laget 08.12; bylys gjenstår).
+- [x] Terraforming-målere som påvirker hverandre, planeten som endrer farge, is og skyer (laget 08.12). Bylys står som egen oppgave.
 - [x] Ulykker og hendelser utover fase 1: gruveras, støvstormer i større skala (08.12).
 - [ ] Asteroidebeltet: gruveskip, ruter, last. Ingenting om beltet (tekst, meldinger, teknologi) skal vises før Launch Pad er bygd (Marius 29.11).
 - [x] Rebirth: favorittfarge, meteor i motsatt farge, regnbuemeteor ved 10. rebirth, boosts å ta med (laget 08.12). Kommer automatisk 2,5 min etter 1 milliard kolonister og ferdig terraformert Mars; sjeldne gull-boosts fra 3. run.
