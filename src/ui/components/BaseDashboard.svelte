@@ -8,6 +8,7 @@
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
     buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    queueBuild, unqueueBuild,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
@@ -177,8 +178,26 @@
     sfx.fail();
   }
 
+  /** Print Scheduler (Marius, 08.12): a building you cannot pay for yet can be put in the build queue. */
+  let canQueue = $derived(isTechDone(s, 'printScheduler'));
+  function queueable(id: BuildingId): boolean {
+    const blocker = buildBlocker(s, base, id);
+    if (!canQueue || !(blocker === null || blocker === 'cost' || blocker === 'housing')) return false;
+    const q = base.queue ?? [];
+    return q.some((e) => e.type === id) || q.length < BALANCE.buildQueue.maxTypes;
+  }
+
   function onBuild(id: BuildingId, e: MouseEvent) {
     const plan = buyPlan(id);
+    if (plan.n === 0 && queueable(id)) {
+      const want = $ui.buyAmount === 'max' ? BALANCE.buildQueue.maxPress : $ui.buyAmount;
+      const n = act((st) => queueBuild(st, base.id, id, want));
+      if (n === 0) return fail(e);
+      const p = eventPoint(e);
+      floatText(p.x, p.y, `Queued ${n > 1 ? n + '× ' : ''}${BUILDINGS[id].name}`);
+      sfx.toggle();
+      return;
+    }
     if (plan.n === 0) return fail(e);
     const n = act((st) => buildMany(st, base.id, id, plan.n));
     if (n === 0) return fail(e);
@@ -509,6 +528,19 @@
       {/if}
     {/each}
 
+    {#if canQueue && base.queue?.length}
+      <div class="queue" title="Print Scheduler: printed in this order as soon as the base can pay. Nothing is paid until a print starts.">
+        <span class="eyebrow">Build queue {base.queue.length}/{BALANCE.buildQueue.maxTypes}</span>
+        {#each base.queue as q, i (q.type)}
+          {@const missing = missingResources(s, buildingCost(s, base, q.type), base)}
+          <span class="qitem" class:head={i === 0}>
+            <strong>{BUILDINGS[q.type].name}</strong> ×{q.count}
+            {#if i === 0}<small>{buildBlocker(s, base, q.type) === 'housing' ? 'waiting for room in the dome' : missing.length ? 'waiting for ' + missing.map((r) => RESOURCES[r].name).join(', ') : 'next up'}</small>{/if}
+            <button class="x" title="Take it off the queue" aria-label={`Remove ${BUILDINGS[q.type].name} from the queue`} onclick={() => act((st) => unqueueBuild(st, base.id, q.type))}>×</button>
+          </span>
+        {/each}
+      </div>
+    {/if}
     <button class="card add" data-tip="build" onclick={() => (showBuild = !showBuild)}>{showBuild ? 'Close build menu' : '+ Print a building'}</button>
   </div>
 
@@ -520,7 +552,7 @@
           {a === 'max' ? 'Max' : `×${a}`}
         </button>
       {/each}
-      <span class="hint">Prints are queued. The printer makes one at a time.</span>
+      <span class="hint">{canQueue ? `The printer makes one at a time. Short of materials? Click to put it in the build queue (up to ${BALANCE.buildQueue.maxTypes} buildings).` : 'Prints are queued. The printer makes one at a time.'}</span>
     </div>
     <div class="buildmenu" bind:this={menuEl}>
       {#each menuGroups as gr (gr.name)}
@@ -536,7 +568,7 @@
                   <span class="row"><strong>{def.name}{plan.n > 1 ? ` ×${plan.n}` : ''}</strong><span class={`tag cat-${def.category}`}>{def.category}</span></span>
                   <small>{def.description}</small>
                   <small class="cost">{costText(plan.cost)}{countOnBase(base, id) ? ` · ${countOnBase(base, id)} here` : ''}</small>
-                  {#if plan.problem}<small class="not-enough">{plan.problem}</small>{/if}
+                  {#if plan.problem}<small class="not-enough">{plan.problem}{plan.n === 0 && queueable(id) ? ' · click to queue' : ''}</small>{/if}
                 </button>
                 {#if hints.length}
                   <div class="makes">
@@ -578,6 +610,12 @@
   .buildings { display: flex; flex-direction: column; gap: 6px; }
   .card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--card); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
   .card.off { opacity: 0.55; }
+  .queue { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 4px; font-size: 12px; }
+  .qitem { display: inline-flex; gap: 6px; align-items: center; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--card); }
+  .qitem.head { border-color: var(--teal); }
+  .qitem small { color: var(--muted); }
+  .qitem .x { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 4px; }
+  .qitem .x:hover { color: var(--red); }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .card > .row { align-items: center; }
   .grow { flex: 1 1 auto; }

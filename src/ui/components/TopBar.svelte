@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { g, goTo } from '../game.svelte';
-  import { BALANCE, RESOURCES, type ResourceId } from '../../data';
+  import { flowBreakdown, g, goTo } from '../game.svelte';
+  import { BALANCE, BUILDINGS, RESOURCES, SPOOL_EXTRUDER, type BuildingId, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
   import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, recordCounts, isAfk, secondsToDaylightChange, isDay, batteryOutlook, weatherReport } from '../../core';
   import { flip as flipAnim } from 'svelte/animate';
@@ -33,6 +33,32 @@
     const h = howToMake(s, id);
     return h ? `\n${h.text}.${h.click ? '' : ' Click to go there.'}` : '';
   }
+  /**
+   * Hover breakdown (Marius, 08.12): made and used per minute, and by what. Whole colony; manual
+   * work is not counted (it comes in bursts).
+   */
+  const SOURCE_NAMES: Record<string, string> = { colonists: 'Colonists (and you)', spoolMaker: 'Spool Maker (capsule)', spoolExtruder: SPOOL_EXTRUDER.name };
+  function perMin(id: ResourceId, v: number): string {
+    const unit = RESOURCES[id].unit;
+    const n = v * 60;
+    return `${n < 10 ? n.toFixed(1) : num(n)}${unit ? ' ' + unit : ''}/min`;
+  }
+  function flowText(id: ResourceId, _tick: unknown): string {
+    const f = flowBreakdown(id);
+    if (!f.made.length && !f.used.length) return '';
+    const total = (l: [string, number][]) => l.reduce((a, [, v]) => a + v, 0);
+    const line = ([src, v]: [string, number]) => {
+      const name = SOURCE_NAMES[src] ?? BUILDINGS[src as BuildingId]?.name ?? src;
+      const count = BUILDINGS[src as BuildingId] ? s.bases.reduce((n, b) => n + b.buildings.filter((x) => x.type === src && x.status === 'active').length, 0) : 0;
+      return `  ${name}${count > 1 ? ` ×${count}` : ''}: ${perMin(id, v)}`;
+    };
+    const scope = s.bases.length > 1 ? ' (all bases)' : '';
+    const out = [''];
+    if (f.made.length) out.push(`+${perMin(id, total(f.made))} made${scope}`, ...f.made.map(line));
+    if (f.used.length) out.push(`−${perMin(id, total(f.used))} used${scope}`, ...f.used.map(line));
+    return '\n' + out.join('\n').trimStart();
+  }
+
   function more(id: ResourceId) {
     const h = howToMake(s, id);
     if (h && !h.click) goTo(makeTarget(h, s.currentBaseId));
@@ -45,7 +71,7 @@
   <div class="group" data-tip="topbar">
     {#each LIFE as id}
       {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
-      <button class="res" class:warn={amountAt(s, id) < storageCap(s, id) * 0.1} title={RESOURCES[id].name + hintFor(id)} onclick={() => more(id)}>
+      <button class="res" class:warn={amountAt(s, id) < storageCap(s, id) * 0.1} title={RESOURCES[id].name + flowText(id, g.rates[id]) + hintFor(id)} onclick={() => more(id)}>
         <span class="label">{RESOURCES[id].name}</span>
         <span class="value">{amount(id, amountAt(s, id))}</span>
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>
@@ -98,7 +124,7 @@
     {#if !isPooled(s) && s.bases.length > 1}<div class="where">{currentBase(s).name}</div>{/if}
     {#each shown as id (id)}
       {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
-      <button class="res" animate:flipAnim={{ duration: 250 }} in:fade={{ duration: 250 }} out:fade={{ duration: 150 }} title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})${hintFor(id)}`} onclick={() => more(id)}>
+      <button class="res" animate:flipAnim={{ duration: 250 }} in:fade={{ duration: 250 }} out:fade={{ duration: 150 }} title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})${flowText(id, g.rates[id])}${hintFor(id)}`} onclick={() => more(id)}>
         <span class="label">{RESOURCES[id].name}</span>
         <span class="value">{amount(id, amountAt(s, id))}</span>
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>

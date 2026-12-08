@@ -186,6 +186,7 @@ export type TechId =
   | 'domeEngineering'
   | 'printerMk2'
   | 'largeFormatPrinter'
+  | 'printScheduler'
   | 'colonyAutomation'
   | 'processControl'
   | 'landingGuidance'

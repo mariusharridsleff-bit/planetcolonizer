@@ -10,9 +10,10 @@ import { updateAccidents, updateLog } from './systems/events';
 import { updateLife, updateMorale, clampMorale } from './systems/life';
 import { updateArrivals } from './systems/arrivals';
 import { updatePower, type PowerReport } from './systems/power';
-import { runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
+import { addFlowBy, runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
 import { updateHistory, updateMilestones } from './systems/history';
 import { runAutomation } from './systems/automation';
+import { updateBuildQueue } from './actions';
 import { updateConstruction, updateResearch, updateRover, updateSpoolMaker } from './systems/progress';
 
 /** Everything the UI needs that is derived per tick and not saved. */
@@ -50,13 +51,14 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   const productionMultiplier = moraleMultiplier(state.morale) * achievementMultiplier(state) * rebirthMultiplier(state, 'production') * afkMultiplier;
 
   updateConstruction(state, dt);
+  updateBuildQueue(state);
   updateLog(state, dt);
   const accidentSolar = updateAccidents(state, dt);
   const day = isDay(state);
   const solarMultiplier = (day ? 1 : 0) * accidentSolar;
 
   const ratesByBase: Record<string, Rates> = {};
-  const flows: Flows = { made: {}, used: {} };
+  const flows: Flows = { made: {}, used: {}, by: { made: {}, used: {} } };
   const runs: Record<number, BuildingRun> = {};
   const output: Record<number, Rates> = {};
   const power: Record<string, PowerReport> = {};
@@ -76,7 +78,10 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
     }
     if (report.brownout && !day) state.daylight.nightClean = false;
     if (base.buildings.some((b) => b.type === 'escapeCapsule')) {
-      if (state.spoolJob !== null && report.spoolMakerPowered) flows.made.spool = (flows.made.spool ?? 0) + 1 / SPOOL_MAKER.seconds;
+      if (state.spoolJob !== null && report.spoolMakerPowered) {
+        flows.made.spool = (flows.made.spool ?? 0) + 1 / SPOOL_MAKER.seconds;
+        addFlowBy(flows, 'made', 'spool', 'spoolMaker', 1 / SPOOL_MAKER.seconds);
+      }
       updateSpoolMaker(state, base, dt, report.spoolMakerPowered, storageCap(state, 'spool', base));
     }
     const toolFraction = updateTools(state, base, dt);

@@ -1,7 +1,7 @@
 import { BALANCE } from '../../data';
 import { consumptionPerColonist, rationsCap, storageCap, totalBeds } from '../queries';
 import type { GameState } from '../state';
-import type { Flows, Rates } from './production';
+import { addFlowBy, type Flows, type Rates } from './production';
 
 const LIFE = ['oxygen', 'water', 'food'] as const;
 
@@ -14,6 +14,7 @@ export function updateLife(state: GameState, dt: number, rates: Rates, flows?: F
     state.resources[id] = Math.max(0, before - use);
     rates[id] = (rates[id] ?? 0) - use / dt;
     if (flows) flows.used[id] = (flows.used[id] ?? 0) + use / dt;
+    addFlowBy(flows, 'used', id, 'colonists', use / dt);
 
     // Food that is not there comes out of the Emergency Rations, as long as they last.
     const fed = id === 'food' && eatRations(state, use - before);

@@ -160,6 +160,8 @@ export const BALANCE = {
 
   /** "Buy more" choices in the build menu (Marius, 29.11). Max is added by the UI. */
   buyAmounts: [1, 5, 10, 25, 100],
+  /** Build queue (Print Scheduler, Marius 08.12): different buildings per base, and how many a Max press lines up. */
+  buildQueue: { maxTypes: 4, maxCount: 100, maxPress: 25 },
 
   alerts: {
     /** Warn when a life resource runs out within this many seconds. */

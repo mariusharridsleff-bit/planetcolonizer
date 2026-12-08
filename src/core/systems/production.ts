@@ -8,6 +8,18 @@ export type Rates = Partial<Record<ResourceId, number>>;
 export interface Flows {
   made: Rates;
   used: Rates;
+  /**
+   * The same flows split by where they come from or go to (Marius, 08.12: hover a resource to see
+   * it). Keys are building ids, or 'colonists' and 'spoolMaker'.
+   */
+  by?: { made: Partial<Record<ResourceId, Record<string, number>>>; used: Partial<Record<ResourceId, Record<string, number>>> };
+}
+
+/** Adds a flow to the per-source split (if the caller keeps one). */
+export function addFlowBy(flows: Flows | undefined, kind: 'made' | 'used', id: ResourceId, source: string, perSecond: number): void {
+  if (!flows?.by || perSecond === 0) return;
+  const m = (flows.by[kind][id] ??= {});
+  m[source] = (m[source] ?? 0) + perSecond;
 }
 
 /** What a producing building did this tick: running, short of an input, or idle because its output is full. */
@@ -98,6 +110,7 @@ export function runBuildings(
       b.extruderKg = (b.extruderKg ?? 0) + kg;
       rates.spool = (rates.spool ?? 0) + kg / perSpool / dt;
       if (flows) add(flows.made, 'spool', kg / perSpool / dt);
+      addFlowBy(flows, 'made', 'spool', 'spoolExtruder', kg / perSpool / dt);
       if (runs) runs[b.uid] = 'running';
       if (perBuilding) perBuilding[b.uid] = { spool: kg / perSpool / dt };
       while (b.extruderKg >= perSpool && spools.spool < caps.spool) {
@@ -120,6 +133,7 @@ export function runBuildings(
       stockOf(state, base, id)[id] -= used;
       rates[id] = (rates[id] ?? 0) - used / dt;
       if (flows) add(flows.used, id, used / dt);
+      addFlowBy(flows, 'used', id, b.type, used / dt);
     }
     for (const [id, perSec] of Object.entries(def.outputs) as [ResourceId, number][]) {
       const store = stockOf(state, base, id);
@@ -130,6 +144,7 @@ export function runBuildings(
       addProduced(state, id, gained);
       rates[id] = (rates[id] ?? 0) + gained / dt;
       if (flows) add(flows.made, id, gained / dt);
+      addFlowBy(flows, 'made', id, b.type, gained / dt);
       if (perBuilding) add((perBuilding[b.uid] ??= {}), id, gained / dt);
     }
   }

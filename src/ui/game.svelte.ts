@@ -63,7 +63,35 @@ export function togglePause(): void {
 
 /** Rates shown in the UI are smoothed over ~2 s so they do not jump between + and − every tick. */
 const RATE_SMOOTHING = 0.06;
+
+/**
+ * Where each resource comes from and goes to, per second, smoothed like the rates (Marius, 08.12:
+ * hover a resource in the top bar). Not reactive on its own; the top bar reads it when rates change.
+ */
+const flowBy: { made: Record<string, Record<string, number>>; used: Record<string, Record<string, number>> } = { made: {}, used: {} };
+function smoothFlowBy(t: Telemetry) {
+  for (const kind of ['made', 'used'] as const) {
+    const now = (t.flows.by?.[kind] ?? {}) as Record<string, Record<string, number>>;
+    for (const id of new Set([...Object.keys(flowBy[kind]), ...Object.keys(now)])) {
+      const prev = (flowBy[kind][id] ??= {});
+      const cur = now[id] ?? {};
+      for (const src of new Set([...Object.keys(prev), ...Object.keys(cur)])) {
+        const v = (prev[src] ?? 0) + ((cur[src] ?? 0) - (prev[src] ?? 0)) * RATE_SMOOTHING;
+        if (Math.abs(v) < 1e-6 && !cur[src]) delete prev[src];
+        else prev[src] = v;
+      }
+    }
+  }
+}
+
+/** Per-source flows for one resource, biggest first, per second. */
+export function flowBreakdown(id: ResourceId): { made: [string, number][]; used: [string, number][] } {
+  const sort = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).filter(([, v]) => v > 1e-5).sort((a, b) => b[1] - a[1]);
+  return { made: sort(flowBy.made[id]), used: sort(flowBy.used[id]) };
+}
+
 function smoothRates(t: Telemetry) {
+  smoothFlowBy(t);
   const next: Partial<Record<ResourceId, number>> = {};
   // While bases keep their own materials, show the rates of the base the Commander is on.
   const here = currentBase(g.s);

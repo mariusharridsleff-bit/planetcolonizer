@@ -23,6 +23,8 @@ export const TECHS: Record<TechId, TechDef> = {
   domeEngineering: { id: 'domeEngineering', name: 'Dome Engineering', costRp: 300, requires: ['habitatModules'], description: 'Expand a Pressure Dome into a Grand Dome that houses 1 000 colonists (1 200 at Alpha).' },
   // Printer technology (Marius, 29.11).
   printerMk2: { id: 'printerMk2', name: 'Printer Mk II', costRp: 100, requires: [], description: 'Prints 50 % faster and two buildings at a time. Unlocks the Print Bay.' },
+  // Marius, 08.12: a build queue for up to 4 different buildings, unlocked by research.
+  printScheduler: { id: 'printScheduler', name: 'Print Scheduler', costRp: 150, requires: ['printerMk2'], description: 'A build queue on every base: line up to 4 different buildings you cannot pay for yet. The printer starts each one, in order, as soon as the materials are there.' },
   largeFormatPrinter: { id: 'largeFormatPrinter', name: 'Large-Format Printer', costRp: 250, requires: ['printerMk2'], description: 'Prints the big structures: the Grand Dome now, SMRs and SuperDomes later.' },
   // Data & AI branch (design doc ch. 9 and 12): simple automation rules.
   // Marius, 08.12: a simple controller, not an AI. Easy to switch on and off on every base.

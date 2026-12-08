@@ -65,6 +65,8 @@ export interface Base {
   /** Which base site in the region (0 = Site A). Several bases can share a region (Marius, 08.12). */
   site: number;
   buildings: PlacedBuilding[];
+  /** Build queue (Print Scheduler): waits until it can be paid, then prints in order. */
+  queue?: { type: BuildingId; count: number }[];
   /** Energy stored in this base's Battery Banks (kJ). */
   batteryKj: number;
   /** Brownout shutdown order (first = switched off LAST). */

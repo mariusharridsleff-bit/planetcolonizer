@@ -56,7 +56,7 @@ import { createBase, newBuilding, type Base, type GameState } from './state';
 import { markActive } from './systems/afk';
 import { addProduced } from './systems/production';
 import { applyLogEffects, messageDef } from './systems/events';
-import { surveyTarget } from './systems/progress';
+import { printSlots, surveyTarget } from './systems/progress';
 import { rebirthMultiplier } from './boosts';
 
 const BASE_NAMES = [
@@ -149,10 +149,73 @@ export function build(state: GameState, baseId: string, type: BuildingId, now = 
   const base = getBase(state, baseId);
   if (!base || buildBlocker(state, base, type) !== null) return false;
   markActive(state, now);
-  const def = BUILDINGS[type];
-  pay(state, buildingCost(state, base, type), base);
-  base.buildings.push(newBuilding(state, type, true, def.printSeconds));
+  startPrint(state, base, type);
   return true;
+}
+
+function startPrint(state: GameState, base: Base, type: BuildingId): void {
+  pay(state, buildingCost(state, base, type), base);
+  base.buildings.push(newBuilding(state, type, true, BUILDINGS[type].printSeconds));
+}
+
+// ---------- Build queue (Print Scheduler, Marius 08.12) ----------
+
+/**
+ * Lines up `count` of a building on a base's build queue. At most BALANCE.buildQueue.maxTypes
+ * different buildings; the same building again adds to its line. Returns how many were added.
+ */
+export function queueBuild(state: GameState, baseId: string, type: BuildingId, count: number, now = Date.now()): number {
+  const base = getBase(state, baseId);
+  if (!base || !isTechDone(state, 'printScheduler') || count <= 0) return 0;
+  const blocker = buildBlocker(state, base, type);
+  if (blocker === 'locked' || blocker === 'unique' || blocker === 'deposit') return 0;
+  const q = (base.queue ??= []);
+  let entry = q.find((e) => e.type === type);
+  if (!entry) {
+    if (q.length >= BALANCE.buildQueue.maxTypes) return 0;
+    entry = { type, count: 0 };
+    q.push(entry);
+  }
+  const add = Math.min(count, BALANCE.buildQueue.maxCount - entry.count);
+  entry.count += add;
+  markActive(state, now);
+  return add;
+}
+
+/** Takes a building off the build queue (nothing was paid for it). */
+export function unqueueBuild(state: GameState, baseId: string, type: BuildingId, now = Date.now()): boolean {
+  const base = getBase(state, baseId);
+  const i = base?.queue?.findIndex((e) => e.type === type) ?? -1;
+  if (!base?.queue || i < 0) return false;
+  base.queue.splice(i, 1);
+  markActive(state, now);
+  return true;
+}
+
+/**
+ * Each tick: when the printer has a free slot, the first building in the queue is paid for and
+ * started as soon as the base can afford it. Strictly in order, so a big one is not starved.
+ * Buildings that can no longer be printed at all (a unique one already stands) leave the queue.
+ */
+export function updateBuildQueue(state: GameState): void {
+  if (!isTechDone(state, 'printScheduler')) return;
+  for (const base of state.bases) {
+    const q = base.queue;
+    if (!q?.length) continue;
+    let free = printSlots(state, base) - base.buildings.filter((b) => b.status === 'printing').length;
+    while (free > 0 && q.length) {
+      const head = q[0]!;
+      const blocker = buildBlocker(state, base, head.type);
+      if (blocker === 'cost' || blocker === 'housing') break;
+      if (blocker !== null || head.count <= 0) {
+        q.shift();
+        continue;
+      }
+      startPrint(state, base, head.type);
+      free--;
+      if (--head.count <= 0) q.shift();
+    }
+  }
 }
 
 /** Buy more: queue up to `count` prints (Infinity = Max). Returns how many were queued. */
