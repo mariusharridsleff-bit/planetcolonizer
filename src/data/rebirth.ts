@@ -147,3 +147,28 @@ export const BOOSTS: Record<RebirthBoostId, RebirthBoostDef> = {
   quantumArchive: { id: 'quantumArchive', name: 'Quantum Archive', description: 'Research +60 %.', effect: { kind: 'category', categories: ['research'], multiplier: 1.6 }, rare: true },
 };
 export const BOOST_IDS = Object.keys(BOOSTS) as RebirthBoostId[];
+
+/**
+ * Split times shown in the run summary (Marius, 08.12): when each moment of the run was reached, on
+ * the record clock. Kept per run in History after the meteor.
+ */
+export type MilestoneCheck =
+  | { kind: 'dome' }
+  | { kind: 'phase'; phase: 3 | 4 | 5 | 6 }
+  | { kind: 'colonists'; count: number }
+  | { kind: 'terraformed' }
+  | { kind: 'earthCollapsed' };
+
+export const RUN_MILESTONES: { id: string; name: string; check: MilestoneCheck }[] = [
+  { id: 'dome', name: 'First Pressure Dome', check: { kind: 'dome' } },
+  { id: 'col1k', name: '1 000 colonists', check: { kind: 'colonists', count: 1_000 } },
+  { id: 'phase3', name: 'Phase 3 · The City', check: { kind: 'phase', phase: 3 } },
+  { id: 'phase4', name: 'Phase 4 · The Metropolis', check: { kind: 'phase', phase: 4 } },
+  { id: 'col1m', name: '1 million colonists', check: { kind: 'colonists', count: 1_000_000 } },
+  { id: 'phase5', name: 'Phase 5 · Terraforming', check: { kind: 'phase', phase: 5 } },
+  { id: 'col500m', name: '500 million colonists', check: { kind: 'colonists', count: 500_000_000 } },
+  { id: 'terraformed', name: 'Mars terraformed', check: { kind: 'terraformed' } },
+  { id: 'phase6', name: 'Phase 6 · Megacities', check: { kind: 'phase', phase: 6 } },
+  { id: 'collapse', name: 'Earth fell silent', check: { kind: 'earthCollapsed' } },
+  { id: 'goal', name: '1 billion colonists', check: { kind: 'colonists', count: 1_000_000_000 } },
+];

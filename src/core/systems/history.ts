@@ -1,5 +1,6 @@
-import { HISTORY, RESOURCE_IDS } from '../../data';
-import { amountTotal } from '../queries';
+import { HISTORY, RESOURCE_IDS, RUN_MILESTONES, type MilestoneCheck } from '../../data';
+import { amountTotal, recordSeconds } from '../queries';
+import { terraformProgress } from './terraform';
 import type { GameState } from '../state';
 import type { PowerReport } from './power';
 import { earthHabitability } from './arrivals';
@@ -44,5 +45,29 @@ export function updateHistory(state: GameState, power: Record<string, PowerRepor
     h.t = h.t.filter(keep);
     for (const key of Object.keys(h.series)) h.series[key] = h.series[key]!.filter(keep);
     h.every *= 2;
+  }
+}
+
+function milestoneReached(state: GameState, check: MilestoneCheck): boolean {
+  switch (check.kind) {
+    case 'dome':
+      return state.domeAt !== null;
+    case 'phase':
+      return state.phase >= check.phase;
+    case 'colonists':
+      return state.colonists >= check.count;
+    case 'terraformed':
+      return terraformProgress(state) >= 1;
+    case 'earthCollapsed':
+      return state.arrivals.collapsedAt !== undefined;
+  }
+}
+
+/** Notes the record-clock time of each run milestone the first time it is reached (run summary). */
+export function updateMilestones(state: GameState, now: number): void {
+  const m = (state.stats.milestones ??= {});
+  for (const def of RUN_MILESTONES) {
+    if (m[def.id] !== undefined || !milestoneReached(state, def.check)) continue;
+    m[def.id] = Math.round(recordSeconds(state, now));
   }
 }

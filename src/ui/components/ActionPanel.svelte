@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g } from '../game.svelte';
-  import { ARRIVALS, BALANCE, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, ClickGuard, bedsForNextArk, buyUpgrade, click, clickShortage, earthCollapsed, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
+  import { ARRIVALS, BALANCE, REBIRTH, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
+  import { amountAt, arkName, ClickGuard, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -107,6 +107,11 @@
       <div class="row"><span>Habitability</span><strong class:low={earth < 25}>{Math.round(earth)} %</strong></div>
       <span class="meter"><span style={`width:${earth}%`} class:low={earth < 25}></span></span>
       <div class="row"><span>Evacuated</span><strong>{(a.sent ?? 0).toLocaleString('en-US')} of {(ARRIVALS.plannedEvacuation / 1e9).toLocaleString('en-US')} billion planned</strong></div>
+      {#if !earthCollapsed(s) && colonyLimit(s) < REBIRTH.goalColonists && stillNeeded(s) === 0}
+        {@const held = Math.max(0, REBIRTH.goalColonists - s.colonists - waitingInOrbit(s))}
+        <div class="row"><span>Waiting on Earth</span><strong class="low">{held.toLocaleString('en-US')}</strong></div>
+        <small class="not-enough">Mars is full at {(ARRIVALS.limitBeforeTerraformed / 1e6).toLocaleString('en-US')} million until it is terraformed. The arks wait on the pads.</small>
+      {/if}
       {#if earthCollapsed(s)}
         <small class="not-enough">Earth has fallen silent. No more arks are coming{a.collapseSeen ? ', and what broke it is on course for Mars' : ''}.</small>
         {#if a.announced && a.size > 0 && a.nextAt !== null}<div class="row ark"><span>Straggler ship</span><strong>{a.size} · {clock(a.nextAt - s.simSeconds)}</strong></div>{/if}

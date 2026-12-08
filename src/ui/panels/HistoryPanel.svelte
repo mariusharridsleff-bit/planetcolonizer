@@ -1,7 +1,7 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
-  import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
+  import { RUN_MILESTONES, ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
   import { achievementBonus, boostStacks, recordSeconds } from '../../core';
   import { pct } from '../format';
   import { amount, clock } from '../format';
@@ -40,6 +40,9 @@
         <li>Clicks: {s.stats.clicks}</li>
         <li>Colonists arrived: {s.stats.colonistsArrived} · died: {s.stats.colonistsDied}</li>
         <li>Peak colonists: {s.stats.peakColonists}</li>
+        {#each RUN_MILESTONES.filter((m) => s.stats.milestones?.[m.id] !== undefined) as m (m.id)}
+          <li class="split"><span>{m.name}</span><span>{clock(s.stats.milestones![m.id]!)}</span></li>
+        {/each}
         {#each Object.entries(s.stats.produced) as [id, n]}
           <li>{RESOURCES[id as ResourceId].name} produced: {amount(id as ResourceId, n ?? 0)}</li>
         {/each}
@@ -59,7 +62,31 @@
           <ul class="runs">
             {#each s.legacy.runs as r (r.rebirth)}
               {@const hex = r.meteor === 'rainbow' ? 'var(--gold)' : METEOR_COLORS[r.meteor].hex}
-              <li><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: {clock(r.seconds)} · peak {r.peakColonists.toLocaleString('en-US')} colonists</li>
+              <li>
+                <details>
+                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: {clock(r.seconds)} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
+                  {#if r.milestones}
+                    <div class="summary">
+                      {#each RUN_MILESTONES.filter((m) => r.milestones?.[m.id] !== undefined) as m (m.id)}
+                        <div class="split"><span>{m.name}</span><span>{clock(r.milestones[m.id]!)}</span></div>
+                      {/each}
+                      <div class="split"><span>Died</span><span>{(r.died ?? 0).toLocaleString('en-US')}</span></div>
+                      <div class="split"><span>Lost in orbit</span><span>{(r.lostInOrbit ?? 0).toLocaleString('en-US')}</span></div>
+                      {#if r.achievements?.length}
+                        <div class="ach-run">Achievements: {r.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id).join(', ')}</div>
+                      {/if}
+                      {#if r.facts}
+                        <ul class="facts">
+                          <li>{r.facts.arks.toLocaleString('en-US')} arks brought {r.facts.arrived.toLocaleString('en-US')} people down to Mars.</li>
+                          <li>{r.facts.bases} bases, {r.facts.research} research projects finished.</li>
+                          <li>{Math.round(r.facts.regolithKg / 1000).toLocaleString('en-US')} t of Regolith dug, {r.facts.clicks.toLocaleString('en-US')} clicks by hand.</li>
+                          <li>{r.facts.accidents.toLocaleString('en-US')} faults, storms and leaks dealt with.</li>
+                        </ul>
+                      {/if}
+                    </div>
+                  {/if}
+                </details>
+              </li>
             {/each}
           </ul>
         {/if}
@@ -71,7 +98,7 @@
           <li><small>{clock(m.arrivedAt)}</small> {LOG_MESSAGES.find((d) => d.id === m.id)?.text}</li>
         {/each}
       </ul>
-      <p class="todo">Coming later: rebirth record splits, meteor gallery, material codex.</p>
+      <p class="todo">Coming later: how your time compares with your other runs, meteor gallery, material codex.</p>
     </section>
   </div>
 </Modal>
@@ -104,6 +131,12 @@
   .rebirth { margin-bottom: 14px; }
   .boosts small { display: block; }
   .x { margin-left: 5px; color: var(--teal); }
+  .split { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+  .split span:last-child { color: var(--teal); font-variant-numeric: tabular-nums; }
+  summary { cursor: pointer; }
+  .summary { padding: 6px 0 2px 14px; }
+  .ach-run { font-size: 11px; color: var(--gold); margin: 4px 0; }
+  .facts li { border: none; padding: 1px 0; font-size: 11px; color: var(--text-dim); }
   .m { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 
 </style>

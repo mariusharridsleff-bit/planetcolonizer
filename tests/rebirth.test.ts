@@ -130,7 +130,7 @@ describe('rebirth boosts', () => {
     expect(next.legacy.boosts).toEqual([boost]);
     expect(next.legacy.favoriteColor).toBe('green');
     expect(next.legacy.offer).toBeNull();
-    expect(next.legacy.runs).toEqual([{ rebirth: 0, seconds: 3600, peakColonists: 1_000, meteor: 'magenta' }]);
+    expect(next.legacy.runs).toMatchObject([{ rebirth: 0, seconds: 3600, peakColonists: 1_000, meteor: 'magenta' }]);
     expect(next.achievements).toEqual(['firstBreath']);
     expect(next.runStartedAt).toBe(NOW + 3_600_000);
   });

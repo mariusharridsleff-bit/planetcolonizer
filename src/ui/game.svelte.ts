@@ -8,9 +8,11 @@ import { writable } from 'svelte/store';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
 import { playSfx, setMusicMood, setMusicPhase } from './audio';
 import { detectSoundEvents, SoundEventGate, soundCounters } from './soundEvents';
+import { isScenesOn } from './prefs';
 import { BALANCE, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
+  collapseScreenDue,
   holdClocks,
   travelTo,
   type AlertTarget,
@@ -48,6 +50,11 @@ export const g = $state<{
   used: {},
   paused: false,
 });
+
+/** A screen to read is open: everything stands still, the run clock too. */
+export function readingScreenOpen(s: GameState): boolean {
+  return (s.scenes.queue.length > 0 && isScenesOn()) || collapseScreenDue(s);
+}
 
 /** Pause or resume the colony (Space). */
 export function togglePause(): void {
@@ -197,10 +204,12 @@ export function startLoop(): void {
     const nowPerf = performance.now();
     const dt = Math.min((nowPerf - last) / 1000, MAX_CATCHUP_SECONDS);
     const nowWall = Date.now();
-    if (g.paused) holdClocks(g.s, nowWall - g.now);
+    // Reading screens (chapter and phase scenes, Earth's final transmission) pause the game too (Marius, 08.12).
+    const hold = g.paused || readingScreenOpen(g.s);
+    if (hold) holdClocks(g.s, nowWall - g.now);
     last = nowPerf;
     g.now = nowWall;
-    const t = g.paused ? null : advance(g.s, dt, g.now);
+    const t = hold ? null : advance(g.s, dt, g.now);
     if (t) {
       g.t = t;
       smoothRates(t);

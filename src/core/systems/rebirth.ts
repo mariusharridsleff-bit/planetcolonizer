@@ -1,9 +1,9 @@
-import { BOOST_IDS, BOOSTS, METEOR_COLORS, REBIRTH, type MeteorColorId, type RebirthBoostId } from '../../data';
+import { BOOST_IDS, BOOSTS, METEOR_COLORS, REBIRTH, SCENES, type MeteorColorId, type RebirthBoostId } from '../../data';
 import { boostStacks } from '../boosts';
 import { recordSeconds, storageCap } from '../queries';
 import { terraformProgress } from './terraform';
 import { nextRandom } from '../rng';
-import { createInitialState, type GameState } from '../state';
+import { createInitialState, type GameState, type PastRun } from '../state';
 
 /**
  * Rebirth (Marius, 28.11 and 08.12): you pick your favourite colour, the meteor comes in the opposite
@@ -115,16 +115,41 @@ export function rebirth(state: GameState, boost: RebirthBoostId, favorite: Meteo
     meteorIn: null,
     runs: [
       ...state.legacy.runs,
-      { rebirth: state.rebirths, seconds: Math.round(recordSeconds(state, now)), peakColonists: state.stats.peakColonists, meteor: meteorFor(state, favorite) },
+      runSummary(state, favorite, now),
     ],
   };
   // Achievements stay over rebirths (Marius, 08.12), each only once, so no double bonus.
   next.achievements = [...new Set(state.achievements)];
-  // Story scenes already seen are not replayed every run.
-  next.scenes.seen = [...state.scenes.seen];
+  next.stats.achievementsAtStart = [...next.achievements];
+  // Story scenes already seen are not replayed every run, but the phase screens are (Marius, 08.12).
+  next.scenes.seen = state.scenes.seen.filter((id) => SCENES.find((d) => d.id === id)?.trigger.kind !== 'phase');
   next.rng = (state.rng ^ now) >>> 0;
   applyStartBoosts(next);
   return next;
+}
+
+/** What History keeps of a run (Marius, 08.12: split times, deaths, achievements and some facts). */
+export function runSummary(state: GameState, favorite: MeteorColorId, now = Date.now()): PastRun {
+  const before = new Set(state.stats.achievementsAtStart ?? []);
+  return {
+    rebirth: state.rebirths,
+    seconds: Math.round(recordSeconds(state, now)),
+    peakColonists: state.stats.peakColonists,
+    meteor: meteorFor(state, favorite),
+    milestones: { ...(state.stats.milestones ?? {}) },
+    died: state.stats.colonistsDied,
+    lostInOrbit: state.stats.colonistsLost,
+    achievements: state.achievements.filter((id) => !before.has(id)),
+    facts: {
+      arks: Math.max(0, state.arrivals.wave - 1),
+      bases: state.bases.length,
+      research: state.research.done.length,
+      clicks: state.stats.clicks,
+      arrived: state.stats.colonistsArrived,
+      regolithKg: Math.round(state.stats.produced.regolith ?? 0),
+      accidents: state.stats.faultsRepaired + state.stats.stormsSurvived + (state.stats.droneRepairs ?? 0),
+    },
+  };
 }
 
 /** Boosts that act once, when a run starts: extra resources and research already done. */

@@ -145,6 +145,14 @@ export interface PastRun {
   peakColonists: number;
   /** The meteor that ended it. */
   meteor: MeteorColorId | 'rainbow';
+  /** Run summary (Marius, 08.12). Missing in runs from before it existed. */
+  milestones?: Record<string, number>;
+  died?: number;
+  lostInOrbit?: number;
+  /** Achievements earned in this run. */
+  achievements?: string[];
+  /** A few numbers for fun facts. */
+  facts?: { arks: number; bases: number; research: number; clicks: number; arrived: number; regolithKg: number; accidents: number };
 }
 
 /**
@@ -286,6 +294,10 @@ export interface GameState {
     faultsRepaired: number;
     peakColonists: number;
     everBuilt: BuildingId[];
+    /** Record-clock second each RUN_MILESTONES moment was reached this run. */
+    milestones?: Record<string, number>;
+    /** Achievements already earned when this run started (so the summary shows only new ones). */
+    achievementsAtStart?: string[];
   };
 }
 

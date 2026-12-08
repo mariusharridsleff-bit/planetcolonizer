@@ -11,7 +11,7 @@ import { updateLife, updateMorale, clampMorale } from './systems/life';
 import { updateArrivals } from './systems/arrivals';
 import { updatePower, type PowerReport } from './systems/power';
 import { runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
-import { updateHistory } from './systems/history';
+import { updateHistory, updateMilestones } from './systems/history';
 import { runAutomation } from './systems/automation';
 import { updateConstruction, updateResearch, updateRover, updateSpoolMaker } from './systems/progress';
 
@@ -95,6 +95,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   const newAchievements = updateAchievements(state);
   updateScenes(state);
   updateHistory(state, power);
+  updateMilestones(state, now);
   runAutomation(state, dt, power, day, now);
   updateRebirth(state, dt);
 
