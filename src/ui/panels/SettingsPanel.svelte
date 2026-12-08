@@ -1,7 +1,8 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import { getState, replaceState, resetGame } from '../game.svelte';
-  import { exportSave, importSave, saveToStorage } from '../../core';
+  import { BALANCE } from '../../data';
+  import { exportSave, importSave, saveFileName, saveToStorage } from '../../core';
   import { sfx } from '../feedback';
   import { getMusicVolume, getSfxVolume, isMusicOn, isSoundOn, setMusic, setMusicVolume, setSfxVolume, setSound } from '../audio';
   import { isScenesOn, setScenes } from '../prefs';
@@ -21,6 +22,30 @@
     text = exportSave(getState());
     message = 'Copy this text somewhere safe.';
   }
+  /** Marius, 08.12: export to a file, handy before there are user accounts. */
+  function downloadSave() {
+    const blob = new Blob([exportSave(getState())], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = saveFileName();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message = 'Save file downloaded.';
+  }
+  let fileInput: HTMLInputElement;
+  async function loadFile(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      replaceState(importSave(await file.text()));
+      message = `Loaded ${file.name}.`;
+    } catch (err) {
+      message = `Could not load ${file.name}: ${(err as Error).message}`;
+    }
+    input.value = '';
+  }
   function doImport() {
     try {
       replaceState(importSave(text));
@@ -34,8 +59,11 @@
 <Modal title="Settings">
   <div class="row">
     <button onclick={() => { saveToStorage(getState()); message = 'Saved.'; }}>Save now</button>
-    <button onclick={doExport}>Export save</button>
-    <button onclick={doImport} disabled={!text.trim()}>Import save</button>
+    <button onclick={downloadSave}>Download save file</button>
+    <button onclick={() => fileInput.click()}>Load save file</button>
+    <input class="file" type="file" accept=".pcsave,.txt,.json" bind:this={fileInput} onchange={loadFile} />
+    <button onclick={doExport}>Export as text</button>
+    <button onclick={doImport} disabled={!text.trim()}>Import text</button>
   </div>
   <div class="audio">
     <label class="toggle">
@@ -64,7 +92,8 @@
   </div>
   <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
   {#if message}<p class="msg">{message}</p>{/if}
-  <p class="hint">The game autosaves every 15 seconds in this browser. Nothing runs while the tab is closed, but the run clock keeps counting.</p>
+  <p class="hint">The game autosaves every {BALANCE.autosaveSeconds} seconds in this browser. Nothing runs while the tab is closed, but the run clock keeps counting.</p>
+  <p class="hint">Keys: <kbd>Space</kbd> pause / resume · <kbd>1</kbd>–<kbd>9</kbd> go to base 1–9.</p>
   <div class="reset">
     <button class="reset-btn" onclick={() => (confirmReset = true)}>⚠ Reset game</button>
     <p class="hint">Wipes this run and starts over from the beginning.</p>
@@ -77,7 +106,7 @@
       <div class="eyebrow">Warning</div>
       <h2 id="reset-title">Reset the game?</h2>
       <p>You are about to wipe everything: your colonists, bases, buildings, research, history, achievements, rebirth boosts and the run clock. A reset gives no new boost. <strong>All progress will be lost</strong>, and it cannot be undone.</p>
-      <p>Want to keep this run? Press Export save first and store the text somewhere safe.</p>
+      <p>Want to keep this run? Press Download save file first and keep the file somewhere safe.</p>
       <div class="row">
         <button class="reset-btn" onclick={resetGame}>Yes, reset everything</button>
         <button onclick={() => (confirmReset = false)}>Cancel</button>
@@ -87,6 +116,8 @@
 {/if}
 
 <style>
+  .file { display: none; }
+  kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; background: var(--card); }
   .hints-row { display: flex; align-items: center; gap: 12px; }
   .small { font-size: 11px; padding: 3px 8px; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }

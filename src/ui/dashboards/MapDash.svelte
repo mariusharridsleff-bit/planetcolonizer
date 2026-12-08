@@ -50,6 +50,7 @@
       {#if g.s.exploredRegions.includes(info.id)}
         <p class="note">{info.description}</p>
         <p>{info.tags.map((t) => REGION_TAG_TEXT[t]).join(' · ')}</p>
+        <p class="note">Real Mars: {info.fact}</p>
       {:else}<p class="note">Send the Rover to find out what is here.</p>{/if}
     {:else}
       <table><tbody>

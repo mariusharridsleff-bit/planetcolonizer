@@ -96,7 +96,7 @@ function scoutSite(state: GameState, regionId: string) {
   pushCustomLog(state, {
     id: `site-${regionId}-${found}`,
     from: 'Rover',
-    text: `Found ${siteName(found - 1)} in ${region?.name ?? regionId}: room for another base, with fresh deposits.`,
+    text: `Found ${siteName(regionId, found - 1)} in ${region?.name ?? regionId}: room for another base, with fresh deposits.`,
     trigger: { kind: 'domeBuilt' },
   });
 }

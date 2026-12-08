@@ -60,13 +60,14 @@
         <li>{TAG_TEXT[tag]}</li>
       {/each}
     </ul>
+    <p class="fact" title="A true fact about the real place on Mars"><strong>Real Mars:</strong> {region.fact}</p>
   {/if}
 
   {#if explored}
     <div class="sites">
       <strong>Base sites:</strong> {found} of {BASE_SITES.perRegion} found
       {#each bases as b}
-        <span class="site">{siteName(b.site ?? 0)}: <button onclick={() => { act((st) => travelTo(st, b.id)); showDash('base'); }}>Go to {b.name}</button></span>
+        <span class="site">{siteName(region.id, b.site ?? 0)}: <button onclick={() => { act((st) => travelTo(st, b.id)); showDash('base'); }}>Go to {b.name}</button></span>
       {/each}
     </div>
   {/if}
@@ -75,7 +76,7 @@
     {#if explored}
       {#if free !== null}
         {@const missing = missingResources(s, BALANCE.newBaseKit.cost)}
-        <button disabled={!canFoundBase(s, region.id) && missing.length === 0} onclick={() => act((st) => foundBase(st, region.id))}>Found a base at {siteName(free)}</button>
+        <button disabled={!canFoundBase(s, region.id) && missing.length === 0} onclick={() => act((st) => foundBase(st, region.id))}>Found a base at {siteName(region.id, free)}</button>
         <small class="cost">New Base Kit: {costText(BALANCE.newBaseKit.cost)}</small>
         {#if missing.length}<small class="not-enough">{notEnoughText(missing)}</small>{/if}
       {/if}
@@ -83,7 +84,7 @@
         <span class="busy">Rover scouting a new site · {clock(s.rover.remaining)} left</span>
       {:else if siteToScout(s, region.id) && free === null}
         {@const missing = missingResources(s, BALANCE.rover.cost)}
-        <button disabled={!canLaunchRover(s, region.id) && missing.length === 0} onclick={() => act((st) => launchRover(st, region.id))}>Scout {siteName(found)}</button>
+        <button disabled={!canLaunchRover(s, region.id) && missing.length === 0} onclick={() => act((st) => launchRover(st, region.id))}>Scout {siteName(region.id, found)}</button>
         <small class="cost">{costText(BALANCE.rover.cost)} · {clock(expeditionSeconds(s, region.id))} trip{isRoverBusy(s) ? ' · Rover is out' : ''}</small>
         {#if missing.length}<small class="not-enough">{notEnoughText(missing)}</small>{/if}
       {:else if found < BASE_SITES.perRegion && !extraSitesUnlocked(s)}
@@ -116,7 +117,7 @@
   .unknown { position: absolute; right: 12%; top: 26%; font-family: var(--font-display); font-size: 28px; color: var(--muted); z-index: 1; }
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
   h2 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; }
-  .sub { font-size: 12px; color: var(--muted); }
+  .sub { font-size: 12px; color: var(--text-dim); }
   .tags { margin: 10px 0; padding-left: 18px; font-size: 12px; color: var(--text-dim); }
   .sites { font-size: 12px; color: var(--text-dim); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .site { color: var(--teal); }
@@ -129,4 +130,6 @@
   .not-enough { color: var(--red); }
   .busy { color: var(--gold); font-size: 12px; }
   .later { color: var(--muted); font-size: 11px; margin: 10px 0 0; }
+  .fact { margin: 8px 0 0; padding: 6px 10px; border-left: 2px solid var(--teal); font-size: 12px; color: var(--text-dim); }
+  .fact strong { color: var(--teal); font-weight: 600; }
 </style>

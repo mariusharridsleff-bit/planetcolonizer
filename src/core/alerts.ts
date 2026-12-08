@@ -129,7 +129,7 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
     alerts.push({
       id: `orbit-${ark.wave}`,
       level: orbitSecondsLeft(ark) < 180 ? 'danger' : 'warn',
-      text: `${ark.waiting} colonist${ark.waiting === 1 ? '' : 's'} waiting in orbit on ${ark.name} (supplies for ${mmss(orbitSecondsLeft(ark))}). ${fix}`,
+      text: `${ark.waiting} colonist${ark.waiting === 1 ? '' : 's'} waiting in orbit on the ${ark.name} (supplies for ${mmss(orbitSecondsLeft(ark))}). ${fix}`,
       target: noBeds || !isBuildingUnlocked(state, 'landingPad') ? { baseId: housingBase?.id, category: 'housing' } : { baseId: housingBase?.id, category: 'landing' },
     });
   }
@@ -139,7 +139,7 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
       alerts.push({
         id: 'ark-beds',
         level: 'warn',
-        text: `${arkName(a.wave)} arrives in ${mmss(a.nextAt - state.simSeconds)} with ${a.size}: beds for ${room}. Print housing`,
+        text: `The ${arkName(a.wave)} arrives in ${mmss(a.nextAt - state.simSeconds)} with ${a.size}: beds for ${room}. Print housing`,
         target: { baseId: housingBase?.id, category: 'housing' },
       });
     }

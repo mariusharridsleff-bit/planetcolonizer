@@ -62,12 +62,6 @@ export const ARRIVALS = {
   moraleLeftBehindCap: -8,
 } as const;
 
-/** Arks are named; the list repeats with a number when it runs out (Ark Ceres II…). */
-export const ARK_NAMES = [
-  'Ceres', 'Hesperus', 'Meridian', 'Kestrel', 'Long Haul', 'Tamsin Reye', 'Second Chance', 'Pilgrim',
-  'Aurora', 'Saint Brendan', 'Halcyon', 'Northwind', 'Lantern', 'Osprey', 'Good Hope', 'Arcadia',
-  'Ilse Weber', 'Kepler', 'Tern', 'Promise', 'Baobab', 'Juniper', 'Calloway', 'Last Light',
-];
 
 /**
  * Earth's habitability over the run (run hours → %). Shown as a clock in the Earth panel. Earth gets

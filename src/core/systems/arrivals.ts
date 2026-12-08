@@ -5,7 +5,7 @@
  * on board is lost.
  * Pure game logic: no DOM.
  */
-import { ARK_NAMES, ARRIVALS, BUILDINGS, EARTH_HABITABILITY, type ArkStage, type LogChoice } from '../../data';
+import { ARRIVALS, BUILDINGS, EARTH_HABITABILITY, type ArkStage, type LogChoice } from '../../data';
 import { categoryBoost, domeCapacity, lerpCurve, plannedBeds, totalBeds } from '../queries';
 import type { ArkInOrbit, GameState } from '../state';
 import { clampMorale, releaseExcessWorkers } from './life';
@@ -47,12 +47,12 @@ export function arkLeadSeconds(wave: number): number {
   return Math.min(ARRIVALS.leadSeconds, arkGapSeconds(wave) * ARRIVALS.leadShareOfGap);
 }
 
-const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'];
-
+/** Arks go by their number (Marius, 08.12): "1st ark", "3rd ark", "12th ark". */
 export function arkName(wave: number): string {
-  const i = wave - 1;
-  const round = Math.floor(i / ARK_NAMES.length);
-  return `Ark ${ARK_NAMES[i % ARK_NAMES.length]}${ROMAN[round] ?? ` ${round + 1}`}`;
+  const n = Math.max(1, Math.round(wave));
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix} ark`;
 }
 
 /** Earth's habitability right now, in % (falls over the run). */
@@ -158,7 +158,7 @@ function announce(state: GameState): void {
   const eta = Math.max(0, (a.nextAt ?? state.simSeconds) - state.simSeconds);
   const room = bedsForNextArk(state);
   const short = a.size - room;
-  let text = `${name} has launched with ${people(a.size)}. It reaches Mars orbit in ${mmss(eta)}.`;
+  let text = `The ${name} has launched with ${people(a.size)}. It reaches Mars orbit in ${mmss(eta)}.`;
   let choices: LogChoice[] | undefined;
   if (short > 0) {
     text += ` You have free beds for ${room.toLocaleString('en-US')}. Whoever has no bed waits on board, and the ark has supplies for ${Math.round(orbitSupplySeconds(state) / 60)} minutes.`;

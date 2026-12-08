@@ -11,7 +11,7 @@
    * Graphs over the whole run. Each view keeps one unit on its one axis: measures of different
    * scale get their own view instead of a second axis.
    */
-  interface View { id: string; name: string; series: { key: string; name: string; color: string }[]; format: (v: number) => string }
+  interface View { id: string; name: string; series: { key: string; name: string; color: string }[]; format: (v: number) => string; resource?: ResourceId }
 
   let views = $derived<View[]>([
     { id: 'colonists', name: 'Colonists', series: [{ key: 'colonists', name: 'Colonists', color: 'var(--cat-housing)' }], format: (v) => num(v, 0) },
@@ -20,11 +20,29 @@
     { id: 'life', name: 'Life support', series: [{ key: 'oxygen', name: 'Oxygen', color: 'var(--cat-oxygen)' }, { key: 'water', name: 'Water', color: 'var(--cat-water)' }, { key: 'food', name: 'Food', color: 'var(--cat-food)' }], format: (v) => num(v) },
     ...knownResources(g.s, g.made)
       .filter((id) => RESOURCES[id].kind !== 'life')
-      .map((id) => ({ id, name: resName(id), series: [{ key: id, name: resName(id), color: 'var(--teal)' }], format: (v: number) => amount(id as ResourceId, v) })),
+      .map((id) => ({ id, name: resName(id), resource: id as ResourceId, series: [{ key: id, name: resName(id), color: 'var(--teal)' }], format: (v: number) => amount(id as ResourceId, v) })),
   ]);
   let pick = $state('colonists');
+  /** Resource views: what is in store, or how fast it is made (Marius, 08.12). */
+  let mode = $state<'stock' | 'made'>('made');
   let view = $derived(views.find((v) => v.id === pick) ?? views[0]!);
   let h = $derived(g.s.history);
+
+  /** Made per minute between two points, from the running total. */
+  function perMinute(t: number[], total: number[]): number[] {
+    return t.map((ti, i) => {
+      if (i === 0) return 0;
+      const dt = ti - t[i - 1]!;
+      return dt > 0 ? Math.max(0, ((total[i] ?? 0) - (total[i - 1] ?? 0)) / dt) * 60 : 0;
+    });
+  }
+  let lines = $derived.by(() => {
+    const r = view.resource;
+    if (r && mode === 'made') {
+      return { series: [{ name: `${resName(r)} made`, color: 'var(--cat-research)', values: perMinute(h.t, h.series[`made:${r}`] ?? []) }], format: (v: number) => `${amount(r, v)}/min` };
+    }
+    return { series: view.series.map((x) => ({ name: x.name, color: x.color, values: h.series[x.key] ?? [] })), format: view.format };
+  });
   let st = $derived(g.s.stats);
   let produced = $derived(
     (Object.entries(st.produced) as [ResourceId, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]),
@@ -44,7 +62,13 @@
 <div class="chips">
   {#each views as v}<button class:on={v.id === view.id} onclick={() => (pick = v.id)}>{v.name}</button>{/each}
 </div>
-<LineChart x={h.t} series={view.series.map((s) => ({ name: s.name, color: s.color, values: h.series[s.key] ?? [] }))} height={170} format={view.format} />
+{#if view.resource}
+  <div class="chips mode">
+    <button class:on={mode === 'made'} onclick={() => (mode = 'made')}>Made per minute</button>
+    <button class:on={mode === 'stock'} onclick={() => (mode = 'stock')}>In store</button>
+  </div>
+{/if}
+<LineChart x={h.t} series={lines.series} height={170} format={lines.format} />
 <p class="note">One point every {clock(h.every)}; older points thin out as the run gets longer.</p>
 
 <h4>Made this run</h4>

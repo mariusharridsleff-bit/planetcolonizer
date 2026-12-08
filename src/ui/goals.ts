@@ -86,7 +86,7 @@ export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>
   const room = bedsForNextArk(s);
   if (s.domeAt !== null && a.nextAt !== null && a.announced && a.size > room)
     return {
-      title: `Beds for ${arkName(a.wave)}`,
+      title: `Beds for the ${arkName(a.wave)}`,
       text: `${a.size} colonists arrive in ${clock(a.nextAt - s.simSeconds)} and you have free beds for ${room}. Print Bunk Pods (or bigger housing) before they land, or they wait in orbit until the ark's supplies run out (about ${Math.round(ARRIVALS.orbitSupplySeconds / 60)} minutes).`,
     };
   const waiting = a.orbit.reduce((n, ark) => n + ark.waiting, 0);

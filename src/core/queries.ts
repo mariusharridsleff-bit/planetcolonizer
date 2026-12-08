@@ -623,9 +623,9 @@ export function siteToScout(state: GameState, regionId: string): boolean {
   return state.exploredRegions.includes(regionId) && extraSitesUnlocked(state) && sitesFound(state, regionId) < BASE_SITES.perRegion;
 }
 
-/** "Site B" etc. */
-export function siteName(site: number): string {
-  return BASE_SITES.names[site] ?? `Site ${site + 1}`;
+/** A base site's name: a real place in the region (Marius, 08.12), e.g. "Eagle Crater". */
+export function siteName(regionId: string, site: number): string {
+  return REGIONS.find((r) => r.id === regionId)?.sites[site] ?? `Site ${site + 1}`;
 }
 
 /** Where a base site sits on the globe. */

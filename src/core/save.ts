@@ -2,6 +2,7 @@ import { createInitialState, regionDeposits, SAVE_VERSION, type ArkInOrbit, type
 import { markScenesSeen } from './systems/scenes';
 import { BUILDINGS, TECHS, type BuildingId, type TechId } from '../data';
 import { techForBuilding } from './queries';
+import { arkName } from './systems/arrivals';
 
 export const SAVE_KEY = 'planetcolonizer.save';
 
@@ -69,6 +70,9 @@ export function migrate(raw: unknown): GameState {
   // v6: chapter scenes. A run that is already under way does not replay the moments it has passed.
   if (from < 6) markScenesSeen(merged);
   grantEarlyResearch(merged);
+  // Arks go by their number now (Marius, 08.12): rename arks that were already in orbit.
+  for (const ark of merged.arrivals?.orbit ?? []) ark.name = arkName(ark.wave);
+  fillMadeHistory(merged);
   return merged;
 }
 
@@ -88,6 +92,18 @@ function grantEarlyResearch(state: GameState): void {
         state.research.progressRp = 0;
       }
     }
+  }
+}
+
+/**
+ * The production graph (08.12) reads `made:<id>` from the history. A run saved before it has none:
+ * fill the old points with today's totals so the graph starts flat instead of with one huge spike.
+ */
+function fillMadeHistory(state: GameState): void {
+  const h = state.history;
+  if (!h || h.t.length === 0 || Object.keys(h.series).some((k) => k.startsWith('made:'))) return;
+  for (const [id, n] of Object.entries(state.stats.produced)) {
+    if (n) h.series[`made:${id}`] = new Array<number>(h.t.length).fill(Math.round(n * 100) / 100);
   }
 }
 
@@ -114,8 +130,17 @@ export function exportSave(state: GameState): string {
   return btoa(unescape(encodeURIComponent(serialize(state))));
 }
 
+/** Reads an exported save: the base64 text, or the plain JSON. */
 export function importSave(text: string): GameState {
-  return deserialize(decodeURIComponent(escape(atob(text.trim()))));
+  const t = text.trim();
+  if (t.startsWith('{')) return deserialize(t);
+  return deserialize(decodeURIComponent(escape(atob(t))));
+}
+
+/** File name for a downloaded save, e.g. planetcolonizer-2026-12-08-1930.pcsave. */
+export function saveFileName(at: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `planetcolonizer-${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}-${p(at.getHours())}${p(at.getMinutes())}.pcsave`;
 }
 
 export function saveToStorage(state: GameState, storage: Storage = localStorage): void {

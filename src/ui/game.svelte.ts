@@ -36,6 +36,8 @@ export const g = $state<{
   /** Smoothed gross flows over the whole colony (dashboards). */
   made: Partial<Record<ResourceId, number>>;
   used: Partial<Record<ResourceId, number>>;
+  /** Space pauses the colony (Marius, 08.12). Not saved; the run clock keeps counting. */
+  paused: boolean;
 }>({
   s: loadFromStorage() ?? createInitialState(),
   t: null,
@@ -43,7 +45,13 @@ export const g = $state<{
   rates: {},
   made: {},
   used: {},
+  paused: false,
 });
+
+/** Pause or resume the colony (Space). */
+export function togglePause(): void {
+  g.paused = !g.paused;
+}
 
 /** Rates shown in the UI are smoothed over ~2 s so they do not jump between + and − every tick. */
 const RATE_SMOOTHING = 0.06;
@@ -189,7 +197,7 @@ export function startLoop(): void {
     const dt = Math.min((nowPerf - last) / 1000, MAX_CATCHUP_SECONDS);
     last = nowPerf;
     g.now = Date.now();
-    const t = advance(g.s, dt, g.now);
+    const t = g.paused ? null : advance(g.s, dt, g.now);
     if (t) {
       g.t = t;
       smoothRates(t);

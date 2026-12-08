@@ -255,6 +255,10 @@ export interface RegionDef {
   lon: number;
   tags: RegionTag[];
   description: string;
+  /** Real places in the region, one per base site (BASE_SITES.perRegion). */
+  sites: [string, string, string];
+  /** A short, true fact about the real place. */
+  fact: string;
   /** Deposits (kg) a base founded here starts with. */
   deposits: Partial<Record<DepositKind, number>>;
 }

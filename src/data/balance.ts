@@ -168,5 +168,5 @@ export const BALANCE = {
     foodWarningSeconds: 300,
   },
 
-  autosaveSeconds: 15,
+  autosaveSeconds: 30,
 } as const;

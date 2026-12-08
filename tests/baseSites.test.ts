@@ -38,7 +38,7 @@ function fund(s: GameState) {
 describe('base sites per region (Marius, 08.12)', () => {
   it('each region has at least 3 sites', () => {
     expect(BASE_SITES.perRegion).toBeGreaterThanOrEqual(3);
-    expect(BASE_SITES.names.length).toBeGreaterThanOrEqual(BASE_SITES.perRegion);
+    for (const r of REGIONS) expect(new Set(r.sites).size).toBe(BASE_SITES.perRegion);
     expect(BASE_SITES.depositScale.length).toBeGreaterThanOrEqual(BASE_SITES.perRegion);
   });
 

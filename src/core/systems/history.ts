@@ -4,7 +4,10 @@ import type { GameState } from '../state';
 import type { PowerReport } from './power';
 import { earthHabitability } from './arrivals';
 
-/** The series the Statistics dashboard can draw. Resource series use the resource id. */
+/**
+ * The series the Statistics dashboard can draw. Resource series use the resource id, and
+ * `made:<id>` holds how much of it was made so far this run.
+ */
 export const HISTORY_EXTRA = ['colonists', 'morale', 'earth', 'powerGen', 'powerUse', 'died', 'rp'] as const;
 
 /** Records one sample every `history.every` seconds (pure, runs headless too). */
@@ -23,6 +26,8 @@ export function updateHistory(state: GameState, power: Record<string, PowerRepor
   row.powerUse = reports.reduce((s, p) => s + p.requestedKw, 0);
   row.died = state.stats.colonistsDied;
   row.rp = state.research.done.length;
+  // Everything made so far (Marius, 08.12: a production graph). The dashboard turns it into a rate.
+  for (const [id, n] of Object.entries(state.stats.produced)) if (n) row[`made:${id}`] = n;
 
   const n = h.t.length;
   h.t.push(Math.round(state.simSeconds));

@@ -36,10 +36,10 @@
           <td class="act">
             {#if explored && free !== null}
               {@const missing = missingResources(s, BALANCE.newBaseKit.cost)}
-              <button disabled={!canFoundBase(s, r.id)} onclick={() => act((st) => foundBase(st, r.id))}>Found base ({siteName(free)})</button>
+              <button disabled={!canFoundBase(s, r.id)} onclick={() => act((st) => foundBase(st, r.id))}>Found base ({siteName(r.id, free)})</button>
               {#if missing.length}<br /><small class="not-enough">{notEnoughText(missing)}</small>{/if}
             {:else if explored && siteToScout(s, r.id)}
-              <button disabled={!canLaunchRover(s, r.id)} onclick={() => act((st) => launchRover(st, r.id))}>Scout {siteName(sitesFound(s, r.id))}</button>
+              <button disabled={!canLaunchRover(s, r.id)} onclick={() => act((st) => launchRover(st, r.id))}>Scout {siteName(r.id, sitesFound(s, r.id))}</button>
             {:else if explored}
               <span class="ok">{here.length ? 'All found sites in use' : ''}</span>
             {:else}

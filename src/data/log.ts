@@ -52,7 +52,7 @@ export const LOG_MESSAGES: LogMessageDef[] = [
     text: 'Third year of the impact winter. The dust still blocks a tenth of the sunlight, and the wheat fields of southern Europe failed again.',
   },
   {
-    id: 'cargoRoom', from: 'Ark Hesperus', trigger: { kind: 'runTime', seconds: 35 * 60 },
+    id: 'cargoRoom', from: 'Exodus Command', trigger: { kind: 'runTime', seconds: 35 * 60 },
     text: 'We have spare mass on the next launch. Spools or seeds?',
     choices: [
       { label: 'Spools', hint: '+10 Composite Spools', effects: [{ kind: 'resources', amounts: { spool: 10 } }] },

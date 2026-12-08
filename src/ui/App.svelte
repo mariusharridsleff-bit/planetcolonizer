@@ -15,7 +15,7 @@
   import HistoryPanel from './panels/HistoryPanel.svelte';
   import SettingsPanel from './panels/SettingsPanel.svelte';
   import DashboardsPanel from './dashboards/DashboardsPanel.svelte';
-  import { g, ui } from './game.svelte';
+  import { g, togglePause, ui } from './game.svelte';
   import { canRebirth } from '../core';
   import { LAYOUT, getSplit, setSplit } from './prefs';
 
@@ -88,6 +88,9 @@
 {#if g.s.legacy.meteorIn !== null && g.s.legacy.meteorIn > 0}
   <div class="meteor-warning" role="status">☄ Goal reached. A meteor hits in {Math.floor(g.s.legacy.meteorIn / 60)}:{String(Math.floor(g.s.legacy.meteorIn % 60)).padStart(2, '0')}</div>
 {/if}
+{#if g.paused}
+  <button class="paused" onclick={togglePause} title="The colony stands still. The run clock keeps counting.">⏸ PAUSED · press Space or click to resume</button>
+{/if}
 {#if canRebirth(g.s)}<RebirthScreen />{/if}
 
 <style>
@@ -105,4 +108,6 @@
   .right > :global(aside) { flex: 1 1 auto; min-height: 0; }
   .meteor-warning { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 65; padding: 8px 16px; border: 1px solid var(--gold); border-radius: 4px;
     background: var(--panel-glass); color: var(--gold); font-family: var(--font-display); letter-spacing: 0.1em; font-size: 14px; box-shadow: 0 0 20px rgba(242, 193, 78, 0.25); }
+  .paused { position: fixed; top: 108px; left: 50%; translate: -50% 0; z-index: 66; padding: 8px 18px; border: 1px solid var(--teal); border-radius: 4px; cursor: pointer;
+    background: var(--panel-glass); color: var(--teal); font-family: var(--font-display); letter-spacing: 0.1em; font-size: 14px; box-shadow: 0 0 20px rgba(60, 200, 190, 0.2); }
 </style>
