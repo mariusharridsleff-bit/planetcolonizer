@@ -10,7 +10,7 @@ export type { Rates } from './systems/production';
 export * from './alerts';
 export { nextRandom } from './rng';
 export { printSlots, surveyTarget } from './systems/progress';
-export { arkGapSeconds, arkName, arkSize, arkSizeFor, orbitSupplySeconds, bedsForNextArk, earthHabitability, landingPerMinute, orbitSecondsLeft, waitingInOrbit } from './systems/arrivals';
+export { arkGapSeconds, arkName, arkSize, arkSizeFor, orbitSupplySeconds, bedsForNextArk, earthCollapsed, earthHabitability, landingPerMinute, stillNeeded, orbitSecondsLeft, waitingInOrbit } from './systems/arrivals';
 export { accidentSafety, messageDef } from './systems/events';
 export { powerDraw } from './systems/power';
 export { markScenesSeen, sceneTriggered } from './systems/scenes';

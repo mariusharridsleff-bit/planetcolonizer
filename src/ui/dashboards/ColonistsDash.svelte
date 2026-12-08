@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ARRIVALS, BUILDINGS, type BuildingCategory } from '../../data';
-  import { arkGapSeconds, arkName, arkSizeFor, bedsAt, bedsForNextArk, earthHabitability, idleColonists, landingPerMinute, moraleMultiplier, totalBeds, waitingInOrbit } from '../../core';
+  import { arkGapSeconds, arkName, arkSizeFor, bedsAt, bedsForNextArk, earthCollapsed, earthHabitability, idleColonists, landingPerMinute, moraleMultiplier, totalBeds, waitingInOrbit } from '../../core';
   import { g } from '../game.svelte';
   import { clock } from '../format';
   import { CATEGORY_NAMES, catColor } from './util';
@@ -41,7 +41,7 @@
   <div class="tile"><div class="k">Colonists</div><div class="v">{g.s.colonists}</div><div class="s">{g.s.colonists - idle} working · {idle} idle</div></div>
   <div class="tile"><div class="k">Beds</div><div class="v">{g.s.colonists}<span class="dim">/{beds}</span></div><div class="s">{Math.max(0, beds - g.s.colonists)} free</div></div>
   <div class="tile"><div class="k">Morale</div><div class="v" class:bad={g.s.morale < 40} class:good={g.s.morale >= 70}>{Math.round(g.s.morale)} %</div><div class="s">production ×{moraleMultiplier(g.s.morale).toFixed(2)}</div></div>
-  <div class="tile"><div class="k">Earth</div><div class="v" class:bad={earthHabitability(g.s) < 25}>{Math.round(earthHabitability(g.s))} %</div><div class="s">habitable, and falling</div></div>
+  <div class="tile"><div class="k">Earth</div><div class="v" class:bad={earthHabitability(g.s) < 25}>{Math.round(earthHabitability(g.s))} %</div><div class="s">{earthCollapsed(g.s) ? 'Earth has fallen silent' : 'habitable, and falling'}</div></div>
   <div class="tile"><div class="k">Next ark</div><div class="v">{a.nextAt === null ? '–' : clock(a.nextAt - g.s.simSeconds)}</div><div class="s">{a.nextAt === null ? 'after the first dome' : `${a.announced ? a.size : '?'} colonists · beds for ${room}`}</div></div>
   <div class="tile"><div class="k">In orbit</div><div class="v" class:bad={orbit > 0}>{orbit}</div><div class="s">landing {landingPerMinute(g.s)}/min</div></div>
 </div>

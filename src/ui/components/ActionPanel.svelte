@@ -1,7 +1,7 @@
 <script lang="ts">
   import { act, g } from '../game.svelte';
-  import { BALANCE, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, bedsForNextArk, buyUpgrade, click, clickShortage, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
+  import { ARRIVALS, BALANCE, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
+  import { amountAt, arkName, bedsForNextArk, buyUpgrade, click, clickShortage, earthCollapsed, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -93,7 +93,11 @@
       <div class="eyebrow">Earth</div>
       <div class="row"><span>Habitability</span><strong class:low={earth < 25}>{Math.round(earth)} %</strong></div>
       <span class="meter"><span style={`width:${earth}%`} class:low={earth < 25}></span></span>
-      {#if a.nextAt !== null}
+      <div class="row"><span>Evacuated</span><strong>{(a.sent ?? 0).toLocaleString('en-US')} of {(ARRIVALS.plannedEvacuation / 1e9).toLocaleString('en-US')} billion planned</strong></div>
+      {#if earthCollapsed(s)}
+        <small class="not-enough">Earth has fallen silent. No more arks are coming.</small>
+        {#if a.announced && a.size > 0 && a.nextAt !== null}<div class="row ark"><span>Straggler ship</span><strong>{a.size} · {clock(a.nextAt - s.simSeconds)}</strong></div>{/if}
+      {:else if a.nextAt !== null}
         <div class="row ark"><span>{a.announced && a.size > 0 ? arkName(a.wave) : 'Next ark'}</span><strong>{a.announced ? (a.size > 0 ? `${a.size} · ${clock(a.nextAt - s.simSeconds)}` : 'not sent') : `in ${clock(a.nextAt - s.simSeconds)}`}</strong></div>
         {#if a.announced && a.size > room}<small class="not-enough">Beds for {room} of {a.size}. Print housing before they land.</small>{/if}
       {/if}

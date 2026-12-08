@@ -5,7 +5,7 @@
  * on board is lost.
  * Pure game logic: no DOM.
  */
-import { ARRIVALS, BUILDINGS, EARTH_HABITABILITY, type ArkStage, type LogChoice } from '../../data';
+import { ARRIVALS, BUILDINGS, EARTH_COLLAPSE, EARTH_EXODUS_HABITABILITY, EARTH_HABITABILITY, REBIRTH, type ArkStage, type LogChoice } from '../../data';
 import { categoryBoost, domeCapacity, lerpCurve, plannedBeds, totalBeds } from '../queries';
 import type { ArkInOrbit, GameState } from '../state';
 import { clampMorale, releaseExcessWorkers } from './life';
@@ -55,9 +55,22 @@ export function arkName(wave: number): string {
   return `${n}${suffix} ark`;
 }
 
-/** Earth's habitability right now, in % (falls over the run). */
+/** Earth's habitability right now, in %: falls with time and as people leave; 0 once Earth has collapsed. */
 export function earthHabitability(state: GameState): number {
-  return lerpCurve(EARTH_HABITABILITY, state.simSeconds / 3600);
+  if (earthCollapsed(state)) return 0;
+  const byTime = lerpCurve(EARTH_HABITABILITY, state.simSeconds / 3600);
+  const byExodus = lerpCurve(EARTH_EXODUS_HABITABILITY, Math.log10(1 + (state.arrivals.sent ?? 0)));
+  return Math.min(byTime, byExodus);
+}
+
+/** The last of the billion has left Earth (Marius, 08.12). */
+export function earthCollapsed(state: GameState): boolean {
+  return state.arrivals.collapsedAt !== undefined;
+}
+
+/** Colonists the colony still needs to reach the run's goal, counting everyone waiting in orbit. */
+export function stillNeeded(state: GameState): number {
+  return Math.max(0, REBIRTH.goalColonists - state.colonists - waitingInOrbit(state));
 }
 
 /** Colonists per minute that can come down from orbit: drop pods plus every working Landing Pad / Spaceport. */
@@ -137,13 +150,38 @@ export function bedsComing(state: GameState): number {
 
 /**
  * Earth fills the ark for the people you can take in (Marius, 03.12: the schedule is the best case;
- * a player who is behind gets smaller arks and a longer run), and only while people are left.
+ * a player who is behind gets smaller arks and a longer run), and never past the run's goal of a
+ * billion (Marius, 08.12). Returns true when this ark carries the last of them.
  */
-function fitArk(state: GameState): void {
+function fitArk(state: GameState): boolean {
   const a = state.arrivals;
   const cap = Math.max(ARRIVALS.minAdaptiveSize, Math.round(ARRIVALS.readyShare * bedsComing(state)));
-  const left = Math.max(0, ARRIVALS.earthPopulation - (a.sent ?? 0));
+  const left = stillNeeded(state);
   a.size = Math.max(0, Math.min(a.size, cap, left));
+  return a.size > 0 && a.size >= left;
+}
+
+/** The last ark has left: Exodus Command's final message, habitability 0 %, no more planned arks. */
+function collapseEarth(state: GameState): void {
+  const a = state.arrivals;
+  if (a.collapsedAt !== undefined) return;
+  a.collapsedAt = state.simSeconds;
+  pushCustomLog(state, { id: 'earth-collapse', from: EARTH_COLLAPSE.message.from, text: EARTH_COLLAPSE.message.text, trigger: { kind: 'domeBuilt' }, tone: 'dark' });
+}
+
+/** After the collapse: a ship nobody scheduled brings people the colony still needs (no dead end). */
+function announceStraggler(state: GameState): void {
+  const a = state.arrivals;
+  const list = EARTH_COLLAPSE.stragglers;
+  const pick = list[a.wave % list.length]!;
+  const eta = Math.max(0, (a.nextAt ?? state.simSeconds) - state.simSeconds);
+  pushCustomLog(state, {
+    id: `straggler-${a.wave}`,
+    from: pick.from,
+    text: `${pick.text} ${people(a.size)} on board, in Mars orbit in ${mmss(eta)}.`,
+    trigger: { kind: 'domeBuilt' },
+    tone: 'dark',
+  });
 }
 
 const people = (n: number) => `${n.toLocaleString('en-US')} colonist${n === 1 ? '' : 's'}`;
@@ -152,15 +190,21 @@ const people = (n: number) => `${n.toLocaleString('en-US')} colonist${n === 1 ? 
 function announce(state: GameState): void {
   const a = state.arrivals;
   a.announced = true;
-  fitArk(state);
+  const last = fitArk(state);
   if (a.size <= 0) return;
+  if (earthCollapsed(state)) return announceStraggler(state);
+  a.final = last;
   const name = arkName(a.wave);
   const eta = Math.max(0, (a.nextAt ?? state.simSeconds) - state.simSeconds);
   const room = bedsForNextArk(state);
   const short = a.size - room;
   let text = `The ${name} has launched with ${people(a.size)}. It reaches Mars orbit in ${mmss(eta)}.`;
   let choices: LogChoice[] | undefined;
-  if (short > 0) {
+  if (last) text += ` ${EARTH_COLLAPSE.finalArkText}`;
+  if (short > 0 && last) {
+    // No next ark to wait for, and nobody stays behind on Earth now.
+    text += ` You have free beds for ${room.toLocaleString('en-US')}. Whoever has no bed waits on board, and the ark has supplies for ${Math.round(orbitSupplySeconds(state) / 60)} minutes.`;
+  } else if (short > 0) {
     text += ` You have free beds for ${room.toLocaleString('en-US')}. Whoever has no bed waits on board, and the ark has supplies for ${Math.round(orbitSupplySeconds(state) / 60)} minutes.`;
     choices = [
       { label: `Send all ${a.size.toLocaleString('en-US')}`, hint: `Build beds for ${short.toLocaleString('en-US')} more before they land`, effects: [] },
@@ -169,6 +213,7 @@ function announce(state: GameState): void {
     ];
   }
   pushCustomLog(state, { id: `ark-${a.wave}`, from: 'Exodus Command', text, trigger: { kind: 'domeBuilt' }, choices, worst: choices ? 0 : undefined });
+  if (last) collapseEarth(state);
 }
 
 /** The ark reaches orbit; the next one is scheduled. */
@@ -176,8 +221,10 @@ function arrive(state: GameState): void {
   const a = state.arrivals;
   if (a.size > 0) {
     a.sent = (a.sent ?? 0) + a.size;
-    a.orbit.push({ wave: a.wave, name: arkName(a.wave), waiting: a.size, supplies: a.size * orbitSupplySeconds(state) });
+    const name = earthCollapsed(state) && !a.final ? 'Straggler ship' : arkName(a.wave);
+    a.orbit.push({ wave: a.wave, name, waiting: a.size, supplies: a.size * orbitSupplySeconds(state) });
   }
+  a.final = false;
   a.wave += 1;
   a.size = arkSizeFor(state, a.wave) + (a.carry ?? 0);
   a.carry = 0;

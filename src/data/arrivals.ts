@@ -37,8 +37,12 @@ export const ARRIVALS = {
    */
   readyShare: 2,
   minAdaptiveSize: 10,
-  /** People left on Earth who can still be evacuated. When they have all left, no more arks come. */
-  earthPopulation: 1_500_000_000,
+  /**
+   * Exodus Command's plan was to evacuate this many people (Marius, 08.12). It only ever gets one
+   * billion out: Earth fills arks until the colony (on Mars and in orbit) reaches the run's goal of
+   * 1 billion, and when the last of that billion leaves, Earth collapses (EARTH_COLLAPSE).
+   */
+  plannedEvacuation: 3_000_000_000,
   /** Earth announces an ark this long before it lands (at most; the first arks come sooner). */
   leadSeconds: 6 * 60,
   /** Share of the gap used as warning time when the gap is short. */
@@ -65,7 +69,8 @@ export const ARRIVALS = {
 
 /**
  * Earth's habitability over the run (run hours → %). Shown as a clock in the Earth panel. Earth gets
- * worse slowly; it never reaches 0 before the meteor (rebirth) does.
+ * worse slowly with time, and faster as people leave (EARTH_EXODUS_HABITABILITY); the lower of the
+ * two counts. It reaches 0 % only when the last ark has left (EARTH_COLLAPSE).
  */
 export const EARTH_HABITABILITY: [number, number][] = [
   [0, 61],
@@ -77,6 +82,45 @@ export const EARTH_HABITABILITY: [number, number][] = [
   [48, 6],
   [96, 1],
 ];
+
+/**
+ * Habitability by how many people have left Earth (log10 of colonists sent → %): every launch site,
+ * factory and farm that goes into the arks is one Earth no longer has. 10^9 is the last of the billion.
+ */
+export const EARTH_EXODUS_HABITABILITY: [number, number][] = [
+  [0, 61],
+  [2, 58],
+  [3, 54],
+  [4, 48],
+  [5, 40],
+  [6, 31],
+  [7, 22],
+  [8, 12],
+  [9, 3],
+];
+
+/**
+ * Earth's collapse (Marius, 08.12): the plan was 3 billion, but when the last of the billion leaves
+ * Earth, Exodus Command sends its final message and habitability hits 0 %. No more arks are planned.
+ * If the colony still falls short of a billion later (people lost in orbit, deaths), straggler ships
+ * that nobody scheduled bring the rest, so the run's goal can always be reached.
+ */
+export const EARTH_COLLAPSE = {
+  /** Added to the announcement of the ark that carries the last of the billion. */
+  finalArkText: 'This is the last ark. There will not be another.',
+  /** The log message when the last ark has left (the chapter scene "earthFalls" tells it in full). */
+  message: {
+    from: 'Exodus Command',
+    text: 'The last ark has cleared orbit. The plan was three billion; we got one billion out. The launch sites are gone, and this relay runs on batteries. Look after them. There is nowhere else.',
+  },
+  /** Senders and where they come from, in turn, for straggler ships after the collapse. */
+  stragglers: [
+    { from: 'Unknown ship', text: 'Survivors from a shelter in the Andes, on a rocket rebuilt from three wrecks.' },
+    { from: 'Unknown ship', text: 'A mining crew from Svalbard, flying a cargo hauler that was never meant to carry people.' },
+    { from: 'Unknown ship', text: 'A hospital ship from the Pacific fleet, launched from a drowned spaceport.' },
+    { from: 'Unknown ship', text: 'Nobody on board has said where they launched from. They only ask for beds.' },
+  ],
+} as const;
 
 // ---------- Deposits ----------
 

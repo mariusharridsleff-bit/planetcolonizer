@@ -218,8 +218,12 @@ export interface GameState {
     carry: number;
     orbit: ArkInOrbit[];
     landingCredit: number;
-    /** Colonists Earth has sent so far (arks stop when Earth's population has left). */
+    /** Colonists Earth has sent so far. */
     sent?: number;
+    /** The announced ark carries the last of the billion (Marius, 08.12). */
+    final?: boolean;
+    /** Run second when the last ark left and Earth collapsed (EARTH_COLLAPSE), if it has. */
+    collapsedAt?: number;
   };
   deathTimers: Record<'oxygen' | 'water' | 'food', number>;
   /** Emergency Rations in kg (BALANCE.rations). Eaten when Food is empty. */
