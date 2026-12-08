@@ -124,6 +124,7 @@ export type BuildingId =
   | 'researchLab'
   | 'storageDepot'
   | 'rationStore'
+  | 'rationSilo'
   | 'oreDrill'
   | 'smelter'
   | 'workshop'

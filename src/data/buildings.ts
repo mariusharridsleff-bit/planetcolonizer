@@ -261,6 +261,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     unlock: { kind: 'research', tech: 'industrialLogistics' },
     description: '+3 000 to every storage cap on this base.',
   },
+  // Marius, 08.12: Emergency Rations for a big colony.
+  rationSilo: {
+    id: 'rationSilo', name: 'Ration Silo', category: 'storage',
+    costGrowth: 1.3, cost: { spool: 8, steel: 60, regolith: 300 }, powerKw: -1, rationsBonus: 1000, workerSlots: 0, printSeconds: 30,
+    unlock: { kind: 'research', tech: 'agriDomes' },
+    description: 'A chilled silo for 1 000 kg more Emergency Rations. Packed from spare Food.',
+  },
   researchInstitute: {
     id: 'researchInstitute', name: 'Research Institute', category: 'research',
     cost: { spool: 20, steel: 60, glass: 60, regolith: 200 }, powerKw: -8, rpPerWorker: 1.5, workerSlots: 8, printSeconds: 40,

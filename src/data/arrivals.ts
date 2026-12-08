@@ -50,6 +50,8 @@ export const ARRIVALS = {
    * run out, whoever is still on board is lost.
    */
   orbitSupplySeconds: 15 * 60,
+  /** The ark sends a last warning when its supplies last this long (Marius, 08.12). */
+  orbitFinalWarningSeconds: 2 * 60,
   /** Colonists per minute that can land with no landing infrastructure (small drop pods at the dome). */
   podLandingPerMinute: 3,
   /** Morale per colonist lost in orbit, and the most one ark can cost. */

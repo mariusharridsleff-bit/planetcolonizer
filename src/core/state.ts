@@ -101,6 +101,8 @@ export interface ArkInOrbit {
    * orbit with dwindling supplies). Everyone waiting uses 1 per second; at 0 they are lost.
    */
   supplies: number;
+  /** The last warning (ARRIVALS.orbitFinalWarningSeconds) has gone out; cleared if supplies recover. */
+  warned?: boolean;
 }
 
 export interface ActiveLogMessage {

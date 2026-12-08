@@ -37,7 +37,7 @@ export const TECHS: Record<TechId, TechDef> = {
   industrialLogistics: { id: 'industrialLogistics', name: 'Industrial Logistics', costRp: 1000, requires: ['steelMetallurgy'], description: 'Silo Complex: +3 000 to every storage cap on a base.' },
   advancedResearch: { id: 'advancedResearch', name: 'Advanced Research', costRp: 1200, requires: ['steelMetallurgy'], description: 'Upgrade Research Labs to Research Institutes (8 researchers, 3× faster each).' },
   advancedLifeSupport: { id: 'advancedLifeSupport', name: 'Advanced Life Support', costRp: 1500, requires: ['steelMetallurgy'], description: 'Electrolysis Plant and Deep Ice Mine: oxygen and water for hundreds.' },
-  agriDomes: { id: 'agriDomes', name: 'Agricultural Domes', costRp: 1200, requires: ['steelMetallurgy', 'hydroponics2'], description: 'Farm Dome: food for over a hundred people each.' },
+  agriDomes: { id: 'agriDomes', name: 'Agricultural Domes', costRp: 1200, requires: ['steelMetallurgy', 'hydroponics2'], description: 'Farm Dome: food for over a hundred people each. Ration Silo: 1 000 kg more Emergency Rations.' },
   highDensityHousing: { id: 'highDensityHousing', name: 'High-Density Housing', costRp: 2000, requires: ['steelMetallurgy', 'habitatModules'], description: 'Habitat Block: 500 beds.' },
   fission: { id: 'fission', name: 'Fission Power', costRp: 3000, requires: ['steelMetallurgy', 'geothermal'], description: 'Small Modular Reactor: +150 kW day and night.' },
   groundRadar: { id: 'groundRadar', name: 'Ground-Penetrating Radar', costRp: 2500, requires: ['heavyIndustry'], surveyMultiplier: 4, description: 'The Rover sees deep under the surface: surveys find 4× bigger deposits.' },

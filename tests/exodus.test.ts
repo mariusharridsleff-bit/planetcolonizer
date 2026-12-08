@@ -96,6 +96,9 @@ describe('arks from Earth (Marius, 03.12)', () => {
     expect(s.stats.colonistsLost).toBe(ARRIVALS.firstSize);
     expect(s.morale).toBeLessThan(morale);
     expect(s.log.some((m) => m.custom?.tone === 'dark' && m.custom.text.includes('never made it down'))).toBe(true);
+    // The ark sent one last call 2 minutes before (Marius, 08.12).
+    const lastCall = s.log.filter((m) => m.id.startsWith('last-call-1-'));
+    expect(lastCall).toHaveLength(1);
   });
 
   it('the supplies on board last longer when some of the people have landed (Marius, 03.12)', () => {

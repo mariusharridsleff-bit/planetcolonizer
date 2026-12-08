@@ -114,3 +114,12 @@ describe('Ration Store (Marius, 08.12)', () => {
     expect(s.rations).toBeCloseTo(rationsCap(s), 5);
   });
 });
+
+describe('Ration Silo (Marius, 08.12)', () => {
+  it('adds 1 000 kg to the ration cap', async () => {
+    const { rationsCap } = await import('../src/core');
+    const s = createInitialState(NOW);
+    s.bases[0]!.buildings.push({ uid: 950, type: 'rationSilo', status: 'active', timer: 0, enabled: true, powered: true, workers: 0, boost: 0, boostCooldown: 0 });
+    expect(rationsCap(s)).toBe(BALANCE.rations.max + 1000);
+  });
+});

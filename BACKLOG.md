@@ -3,9 +3,16 @@
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
 ## ❓ Åpne spørsmål til Marius (lagt til side 08.12)
-- Skal kolonister som ikke får landet gå tapt (nå), eller snu og bli igjen på jorda?
+- (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [ ] Mer forskning helt frem til 1 milliard kolonister, siste trinn knyttet til terraforming (Marius 08.12). Første time skal IKKE gjøres raskere.
+- [x] Ration Silo, +1 000 kg nødrasjoner sent i spillet (Marius 08.12, laget 08.12).
+- [x] Varsel 2 min før kolonister i bane går tapt (Marius 08.12, laget 08.12).
+- [x] Research for enkel automatikk (ikke KI): slår f.eks. av en matmaskin en kort periode når råvaren er lav og det er mye mat. Lett å skru av og på (Marius 08.12). Laget 08.12: forskningen Process Control, regelen «Spare the inputs» og knappen «Auto-pause: On/Off» på basen.
+- [x] Gradvis opplåsing (Marius 08.12, laget 08.12): mindre åpent fra start, én og én ting låses opp. Lab-fanen skjules til man har en Research Lab, og ikke alle research-oppgraderinger er synlige fra start. Lab låses opp tidligere, men frem til dagens lab-punkt kan man bare forske frem nye bygg og teknologier (slik låses bygg opp). Ferdig research legges i en sammenslått bunke som er lukket som standard. Print-oppskrifter sorteres i kategorier som de andre byggene.
+- [x] Hint når en ressurs mangler (Marius 08.12): f.eks. mangler vann, så vises hva man må kjøpe for å lage mer. Laget 08.12: tekst og knapp i varsler, byggmenyen og topplinja.
+- [ ] Flere achievements som popper fint opp på skjermen, med mockup først (Marius 08.12).
 - [x] Mulighet for mer Emergency Rations: nytt bygg Ration Store, +60 kg per stk., 35 % dyrere for hver (Marius 08.12, laget 08.12).
 - [x] Nytt narrativ (Marius 03.12): asteroidenedslag og klimakatastrofer, jorda blir ubeboelig, ingen romstasjoner. Kolonister kommer i arker fra jorda som varsles på forhånd og vokser over mange timer (ca. 45 etter 1 t, 300 etter 3 t, 4 300 etter 8 t, 24 000 etter 12 t). Senger, livsgrunnlag og landing må være klare før de lander; uten seng venter de i bane i 10 min og går så tapt. Valg når du ikke er klar: «Send all», «Only N», «Next ark». Earth-panel med beboelighet som synker (laget 03.12).
 - [x] Landing som flaskehals: dropp-kapsler 3/min, Landing Pad +15/min (Landing Guidance), Spaceport +150/min (Orbital Logistics) (laget 03.12).

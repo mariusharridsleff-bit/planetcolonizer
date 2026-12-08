@@ -213,6 +213,25 @@ function loseArk(state: GameState, name: string, lost: number): void {
   });
 }
 
+/** A last call from an ark 2 minutes before its supplies run out (Marius, 08.12). */
+function warnArk(state: GameState, ark: ArkInOrbit): void {
+  const left = orbitSecondsLeft(ark);
+  const limit = ARRIVALS.orbitFinalWarningSeconds;
+  if (ark.warned) {
+    if (left > limit * 1.5) ark.warned = false;
+    return;
+  }
+  if (ark.waiting <= 0 || left > limit || ark.supplies <= 0) return;
+  ark.warned = true;
+  pushCustomLog(state, {
+    id: `last-call-${ark.wave}-${Math.round(state.simSeconds)}`,
+    from: ark.name,
+    text: `Two minutes of supplies left on board. ${ark.waiting.toLocaleString('en-US')} colonist${ark.waiting === 1 ? '' : 's'} will be lost unless they can come down. Free beds and landing capacity now.`,
+    trigger: { kind: 'domeBuilt' },
+    tone: 'dark',
+  });
+}
+
 /** Runs the ark schedule. Returns how many colonists landed this tick (for the drop pod picture). */
 export function updateArrivals(state: GameState, dt: number): number {
   const a = state.arrivals;
@@ -230,6 +249,7 @@ export function updateArrivals(state: GameState, dt: number): number {
   }
   for (const ark of a.orbit) {
     ark.supplies = Math.max(0, ark.supplies - ark.waiting * dt);
+    warnArk(state, ark);
     if (ark.supplies <= 0 && ark.waiting > 0) {
       loseArk(state, ark.name, ark.waiting);
       ark.waiting = 0;
