@@ -86,11 +86,11 @@ describe('morale (Decorations cost work, not money)', () => {
     expect(moraleTarget(s).target).toBe(BALANCE.morale.targetBase + BALANCE.morale.rationsTarget);
   });
 
-  it('old saves get Decorations in the brownout order, after research', () => {
+  it('old saves get Decorations in the brownout order, after research and terraforming', () => {
     const s = bigColony();
     s.bases[0]!.powerPriority = s.bases[0]!.powerPriority.filter((c) => c !== 'decoration');
     const order = deserialize(serialize(s)).bases[0]!.powerPriority;
-    expect(order.indexOf('decoration')).toBe(order.indexOf('research') + 1);
+    expect(order.indexOf('decoration')).toBe(order.indexOf('terraform') + 1);
   });
 
   it('all five Decorations together lift the target to 100', () => {

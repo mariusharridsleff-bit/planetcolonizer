@@ -86,7 +86,8 @@ describe('terraforming methods', () => {
     const dp = s.terraform.pressure - p0;
     const dt = s.terraform.temperature - t0;
     expect(dt).toBeGreaterThan(2);
-    expect(dt).toBeLessThan(2.5);
+    // Morale 70 % works at ×1.08 since the morale change (08.12).
+    expect(dt).toBeLessThan(2.7);
     // Pressure gets the same soft cap, then loses half to the solar wind.
     expect(dp / dt).toBeCloseTo(0.5, 1);
   });
