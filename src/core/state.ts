@@ -142,6 +142,8 @@ export interface PastRun {
   rebirth: number;
   /** Record-clock seconds the run lasted. */
   seconds: number;
+  /** The autoclicker shield caught this run too often: its time does not count as a record. */
+  recordVoid?: boolean;
   peakColonists: number;
   /** The meteor that ended it. */
   meteor: MeteorColorId | 'rainbow';
@@ -291,6 +293,8 @@ export interface GameState {
     stormsSurvived: number;
     /** Accidents Repair Drones fixed at once (optional: older saves lack it). */
     droneRepairs?: number;
+    /** Times the autoclicker shield blocked clicks this run (Marius, 08.12). */
+    autoclicker?: number;
     meteorsSeen: number;
     faultsRepaired: number;
     peakColonists: number;

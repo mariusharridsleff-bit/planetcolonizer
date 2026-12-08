@@ -68,4 +68,6 @@ export const CLICK_GUARD = {
   toleranceMs: 8,
   toleranceShare: 0.04,
   humanMovePx: 40,
+  /** Caught this many times in one run: its record time does not count (Marius, 08.12). */
+  voidRecordAfter: 10,
 } as const;

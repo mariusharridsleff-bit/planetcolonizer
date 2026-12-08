@@ -73,3 +73,16 @@ describe('autoclicker shield (Marius, 08.12)', () => {
     expect(out[19]).toBe(false);
   });
 });
+
+describe('autoclicker caught 10 times (Marius, 08.12)', () => {
+  it('voids the run record and keeps that in History', async () => {
+    const { createInitialState, noteAutoclicker, recordCounts, runSummary } = await import('../src/core');
+    const s = createInitialState(0);
+    for (let i = 1; i < CLICK_GUARD.voidRecordAfter; i++) expect(noteAutoclicker(s)).toBe(i);
+    expect(recordCounts(s)).toBe(true);
+    expect(runSummary(s, 'red', 1000).recordVoid).toBeUndefined();
+    noteAutoclicker(s);
+    expect(recordCounts(s)).toBe(false);
+    expect(runSummary(s, 'red', 1000).recordVoid).toBe(true);
+  });
+});

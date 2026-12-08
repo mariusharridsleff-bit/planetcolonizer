@@ -1,4 +1,5 @@
 import { CLICK_GUARD } from '../data';
+import type { GameState } from './state';
 
 /**
  * Autoclicker shield (Marius, 08.12). Pure and headless: the UI feeds it the time of each click
@@ -66,6 +67,17 @@ export class ClickGuard {
 /** True if every value matches the one `cycle` places before it. */
 function repeats(values: number[], cycle: number, same: (a: number, b: number) => boolean): boolean {
   return values.length > cycle * 2 && values.every((v, i) => i < cycle || same(v, values[i - cycle]!));
+}
+
+/** The shield caught an autoclicker: counts it for this run and returns the new count. */
+export function noteAutoclicker(state: GameState): number {
+  state.stats.autoclicker = (state.stats.autoclicker ?? 0) + 1;
+  return state.stats.autoclicker;
+}
+
+/** False once the shield caught an autoclicker `voidRecordAfter` times this run. */
+export function recordCounts(state: GameState): boolean {
+  return (state.stats.autoclicker ?? 0) < CLICK_GUARD.voidRecordAfter;
 }
 
 function alike(a: number, b: number): boolean {

@@ -22,4 +22,4 @@ export type { TerraformLook } from './systems/terraform';
 export * from './boosts';
 export { applyStartBoosts, boostPool, canRebirth, collapseScreenDue, meteorApproach, meteorFor, pickMeteorColor, rebirth, rebirthOffer, runSummary, runFunFacts, marsFactsFor, runTimeChange, runGoalReached } from './systems/rebirth';
 export { tutorialConditionMet, tutorialHint, tutorialHintDone } from './tutorial';
-export { ClickGuard } from './clickGuard';
+export { ClickGuard, noteAutoclicker, recordCounts } from './clickGuard';

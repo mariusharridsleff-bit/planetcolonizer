@@ -1,6 +1,7 @@
 import { BOOST_IDS, BOOSTS, MARS_FACTS, MARS_FACTS_PER_RUN, METEOR_COLORS, REBIRTH, RUN_FUN_FACTS, SCENES, type MeteorColorId, type RebirthBoostId } from '../../data';
 import { boostStacks } from '../boosts';
 import { recordSeconds, storageCap } from '../queries';
+import { recordCounts } from '../clickGuard';
 import { terraformProgress } from './terraform';
 import { nextRandom } from '../rng';
 import { createInitialState, type GameState, type PastRun } from '../state';
@@ -134,6 +135,7 @@ export function runSummary(state: GameState, favorite: MeteorColorId, now = Date
   return {
     rebirth: state.rebirths,
     seconds: Math.round(recordSeconds(state, now)),
+    ...(recordCounts(state) ? {} : { recordVoid: true }),
     peakColonists: state.stats.peakColonists,
     meteor: meteorFor(state, favorite),
     milestones: { ...(state.stats.milestones ?? {}) },

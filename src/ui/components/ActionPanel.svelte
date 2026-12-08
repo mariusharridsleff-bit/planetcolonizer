@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { AUTOCLICK_WARNING_MS, autoclickWarning } from '../autoclickWarning.svelte';
   import { act, g } from '../game.svelte';
   import { ARRIVALS, BALANCE, REBIRTH, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, ClickGuard, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
+  import { amountAt, arkName, ClickGuard, noteAutoclicker, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -41,7 +42,15 @@
 
   function onClick(id: ClickActionId, e: MouseEvent) {
     const el = e.currentTarget as HTMLElement;
-    if (!guard.allows(performance.now())) return;
+    const wasBlocked = guard.blocked;
+    if (!guard.allows(performance.now())) {
+      // Marius, 08.12: warn every time; 10 times in a run and its record time does not count.
+      if (!wasBlocked && guard.blocked) {
+        autoclickWarning.count = act((st) => noteAutoclicker(st));
+        autoclickWarning.until = Date.now() + AUTOCLICK_WARNING_MS;
+      }
+      return;
+    }
     if (id === 'makeSpool' && s.spoolJob !== null) return showFail(id, 'The Spool Maker is busy', el);
     const missing = shortage(id);
     if (missing.length) return showFail(id, notEnoughText(missing), el);
