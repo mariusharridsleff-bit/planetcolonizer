@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- rationStore: 160×120, ground at y=100. A sealed, half-buried pantry with racks of ration packs. -->
+  <path d="M40 100 V58 Q40 44 54 44 H106 Q120 44 120 58 V100 Z" class="ba-b"/>
+  <rect x="50" y="54" width="60" height="40" rx="2" class="ba-d"/>
+  <path d="M50 68 H110 M50 81 H110" class="ba-l"/>
+  <rect x="54" y="59" width="10" height="8" class="ba-m"/><rect x="66" y="59" width="10" height="8" class="ba-m"/><rect x="78" y="59" width="10" height="8" class="ba-m"/><rect x="90" y="59" width="10" height="8" class="ba-m"/>
+  <rect x="54" y="72" width="10" height="8" class="ba-m"/><rect x="66" y="72" width="10" height="8" class="ba-m"/><rect x="78" y="72" width="10" height="8" class="ba-m"/>
+  <rect x="54" y="85" width="10" height="8" class="ba-m"/><rect x="66" y="85" width="10" height="8" class="ba-m"/>
+  <rect x="50" y="54" width="60" height="40" rx="2" class="ba-gl ba-shimmer"/>
+  <circle cx="114" cy="50" r="2.2" fill="var(--teal)" class="ba-blink"/>
+  <path d="M60 44 V38 H74 V44" class="ba-l"/>
+</svg>

@@ -53,7 +53,7 @@ export const BALANCE = {
    * manual work gives 50 %. Food buildings keep full speed, so growing more food is the way out.
    */
   rations: {
-    /** kg in the capsule at the start, and the most the colony keeps. */
+    /** kg in the capsule at the start, and the most the colony keeps without a Ration Store. */
     start: 60,
     max: 60,
     /** 1 kg of rations covers 4 kg of Food (Commander alone: ~2.4 h, 12 colonists: ~45 min). */
@@ -66,6 +66,7 @@ export const BALANCE = {
     clickShare: 0.5,
     /** Spent rations are packed again from Food while Food is above this share of its storage. */
     refillAboveFoodShare: 0.5,
+    /** kg per second for the first 60 kg of capacity; a bigger reserve packs faster in step (Ration Store). */
     refillPerSecond: 0.05,
   },
 

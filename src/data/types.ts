@@ -82,6 +82,8 @@ export interface BuildingDef {
   batteryKj?: number;
   /** Added to every storage cap on this base (Storage Depot). */
   storageBonus?: number;
+  /** kg of Emergency Rations it adds to the colony's ration reserve (Ration Store). */
+  rationsBonus?: number;
   /** Seconds the 3D printer needs to print it. */
   printSeconds: number;
   unlock: UnlockCondition;
@@ -111,6 +113,7 @@ export type BuildingId =
   | 'batteryBank'
   | 'researchLab'
   | 'storageDepot'
+  | 'rationStore'
   | 'oreDrill'
   | 'smelter'
   | 'workshop'

@@ -2,7 +2,9 @@
   import { g } from '../game.svelte';
   import { BALANCE, RESOURCES, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
-  import { amountAt, currentBase, isPooled, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
+  import { amountAt, currentBase, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
+  import { flip as flipAnim } from 'svelte/animate';
+  import { fade } from 'svelte/transition';
 
   const LIFE: ResourceId[] = ['oxygen', 'water', 'food'];
   const MATERIALS: ResourceId[] = ['regolith', 'ice', 'spool', 'silica', 'glass', 'ironOre', 'iron', 'ironTools', 'aluminiumOre', 'aluminium', 'steel', 'aserith'];
@@ -28,32 +30,20 @@
       </div>
     {/each}
     <div class="res rations" class:active={s.onRations}
-      title={`Emergency Rations: eaten when Food is empty. 1 kg covers ${num(1 / BALANCE.rations.useShare)} kg Food. While you live on them everything runs at half speed and manual work gives 50 % (food buildings keep full speed). Refilled from spare Food.`}>
+      title={`Emergency Rations: eaten when Food is empty. 1 kg covers ${num(1 / BALANCE.rations.useShare)} kg Food. While you live on them everything runs at half speed and manual work gives 50 % (food buildings keep full speed). Refilled from spare Food, up to ${num(rationsCap(s))} kg. Each Ration Store keeps more.`}>
       <span class="label">Rations</span>
       <span class="value">{amount('food', s.rations)}</span>
       <span class="rate" class:neg={s.onRations}>{s.onRations ? `IN USE · ×${BALANCE.rations.slowdown}` : 'Reserve'}</span>
     </div>
   </div>
 
-  <div class="group" class:local={!isPooled(s) && s.bases.length > 1} title={!isPooled(s) && s.bases.length > 1 ? `Materials at ${currentBase(s).name}. Each base keeps its own until Inter-Base Transport.` : undefined}>
-    {#if !isPooled(s) && s.bases.length > 1}<div class="where">{currentBase(s).name}</div>{/if}
-    {#each shown as id}
-      {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
-      <div class="res" title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})`}>
-        <span class="label">{RESOURCES[id].name}</span>
-        <span class="value">{amount(id, amountAt(s, id))}</span>
-        <span class="rate" class:neg={r < 0}>{rate(r)}</span>
-      </div>
-    {/each}
-  </div>
-
   <div class="group">
-    <div class="res" class:warn={power?.brownout} title="Power produced / power your buildings need (kW)">
+    <div class="res power" class:warn={power?.brownout} title="Power produced / power your buildings need (kW)">
       <span class="label">Power</span>
       <span class="value">{num(power?.generationKw ?? 0)} / {num(power?.requestedKw ?? 0)} kW</span>
       <span class="rate">{power?.batteryCapKj ? `${num(power.batteryKj)} / ${num(power.batteryCapKj)} kJ` : power?.brownout ? 'BROWNOUT' : 'grid'}</span>
     </div>
-    <div class="res">
+    <div class="res colonists">
       <span class="label">Colonists</span>
       <span class="value">{s.colonists} / {totalBeds(s)}</span>
       <span class="rate">Morale {Math.round(s.morale)} %</span>
@@ -72,13 +62,30 @@
       <span class="rate" class:neg={afk}>{afk ? `AFK ×${(t?.afkMultiplier ?? 0).toFixed(2)}` : 'Active'}</span>
     </div>
   </div>
+  <!-- Materials come and go; they sit last, so Power and everything before them never
+       move. The group wraps inside itself, and gets its own row when the window is narrow (Marius, 08.12). -->
+  <div class="group materials" class:local={!isPooled(s) && s.bases.length > 1} title={!isPooled(s) && s.bases.length > 1 ? `Materials at ${currentBase(s).name}. Each base keeps its own until Inter-Base Transport.` : undefined}>
+    {#if !isPooled(s) && s.bases.length > 1}<div class="where">{currentBase(s).name}</div>{/if}
+    {#each shown as id (id)}
+      {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
+      <div class="res" animate:flipAnim={{ duration: 250 }} in:fade={{ duration: 250 }} out:fade={{ duration: 150 }} title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})`}>
+        <span class="label">{RESOURCES[id].name}</span>
+        <span class="value">{amount(id, amountAt(s, id))}</span>
+        <span class="rate" class:neg={r < 0}>{rate(r)}</span>
+      </div>
+    {/each}
+  </div>
 </header>
 
 <style>
   .topbar { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: stretch; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
   .brand { font-family: var(--font-display); letter-spacing: 0.2em; color: var(--gold); align-self: center; font-size: 13px; }
-  .group { display: flex; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
-  .group.right { margin-left: auto; }
+  .group { display: flex; flex: none; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); align-self: flex-start; }
+  .group.materials { flex: 1 1 420px; min-width: 0; flex-wrap: wrap; row-gap: 6px; align-content: flex-start; }
+  /* Fixed widths so changing numbers never nudge the bars next to them. */
+  .power { width: 150px; }
+  .colonists { width: 96px; }
+  .group.right .res { width: 92px; }
   .group.local { position: relative; }
   .where { position: absolute; top: -7px; left: 14px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
   .res { display: flex; flex-direction: column; min-width: 78px; }

@@ -99,6 +99,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     // Balance 01.12: needed in phase 1, the Pressure Dome costs more than one base can store.
     unlock: { kind: 'built', building: 'glassKiln' }, description: '+300 to every storage cap on this base.',
   },
+  // Marius, 08.12: a way to keep more Emergency Rations. Cheap at first, but each one costs 35 % more.
+  rationStore: {
+    id: 'rationStore', name: 'Ration Store', category: 'storage',
+    costGrowth: 1.35, cost: { spool: 2, regolith: 80, glass: 8 }, powerKw: 0, rationsBonus: 60, workerSlots: 0, printSeconds: 10,
+    unlock: { kind: 'built', building: 'hydroBox' },
+    description: 'Sealed racks for 60 kg more Emergency Rations. Packed from spare Food like the rest.',
+  },
   oreDrill: {
     id: 'oreDrill', name: 'Ore Drill', category: 'mine',
     costGrowth: 1.1, cost: { spool: 4, regolith: 60 }, powerKw: -2, outputs: { ironOre: 0.5 }, workerSlots: 2,

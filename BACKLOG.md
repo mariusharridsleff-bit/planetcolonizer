@@ -2,7 +2,12 @@
 
 Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra før hver økt og flytter ting til "Ferdig" i PROGRESS_REPORT.md når de er gjort. Nyeste øverst i hver seksjon.
 
+## ❓ Åpne spørsmål til Marius (lagt til side 08.12)
+- Hva tas først: (1) Mass Driver Terminal og større boligtrinn etter ~1 500 kolonister (anbefalt), (2) flere baseplasser per region, (3) små byggikoner på planeten?
+- Skal kolonister som ikke får landet gå tapt (nå), eller snu og bli igjen på jorda?
+
 ## 💡 Kommende features (ideer)
+- [x] Mulighet for mer Emergency Rations: nytt bygg Ration Store, +60 kg per stk., 35 % dyrere for hver (Marius 08.12, laget 08.12).
 - [x] Nytt narrativ (Marius 03.12): asteroidenedslag og klimakatastrofer, jorda blir ubeboelig, ingen romstasjoner. Kolonister kommer i arker fra jorda som varsles på forhånd og vokser over mange timer (ca. 45 etter 1 t, 300 etter 3 t, 4 300 etter 8 t, 24 000 etter 12 t). Senger, livsgrunnlag og landing må være klare før de lander; uten seng venter de i bane i 10 min og går så tapt. Valg når du ikke er klar: «Send all», «Only N», «Next ark». Earth-panel med beboelighet som synker (laget 03.12).
 - [x] Landing som flaskehals: dropp-kapsler 3/min, Landing Pad +15/min (Landing Guidance), Spaceport +150/min (Orbital Logistics) (laget 03.12).
 - [x] Deposits som driver for nye baser (Marius 03.12): hver base har deposits fra regionen (tonn), gruvene går for fullt de første 40 % og så stadig saktere ned til 25 %. Roveren: «Survey nearby» finner små deposits nær en base, ekspedisjoner til fjerne regioner tar lengre tid og har større deposits (laget 03.12).
@@ -78,6 +83,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [x] Når nye ressurslinjer (bars) dukker opp eller forsvinner, dyttes strømlinjen ned en rad. Layouten skal holde seg stabil (Marius 08.12, fikset 08.12: materialene står sist og glir inn og ut).
 - [ ] En test feilet én gang av fire under deploy på laptopen 02.12 og gikk grønt ellers (trolig tidsgrensen i simulatortesten). Finn testen og gjør den stabil.
 - [x] Maten gikk tom rett etter domen, og det var uklart hvordan man lager mer. Hydro Box gir nå 0,04 kg/s (var 0,02), Greenhouse 0,08 (var 0,06), mat varsler 5 min før, og målet «Grow more food» sier hva du skal gjøre (Marius 02.12).
 - [x] Maskiner som ble satt til å jobbe hardere (arbeidere, Overdrive), produserte mer uten å trekke mer strøm. Nå følger strømforbruket effekten (Marius 29.11).

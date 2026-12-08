@@ -353,6 +353,13 @@ export function rationsFactor(state: GameState, category?: BuildingCategory): nu
   return BALANCE.rations.slowdown;
 }
 
+/** The most Emergency Rations the colony keeps: the capsule's reserve plus every Ration Store (Marius, 08.12). */
+export function rationsCap(state: GameState): number {
+  let bonus = 0;
+  for (const base of state.bases) for (const b of base.buildings) if (b.status === 'active') bonus += BUILDINGS[b.type].rationsBonus ?? 0;
+  return BALANCE.rations.max + bonus;
+}
+
 /** Seconds the rations last at today's head count. */
 export function rationsSeconds(state: GameState): number {
   const perSec = consumptionPerColonist(state, 'food') * (state.colonists + 1) * BALANCE.rations.useShare;

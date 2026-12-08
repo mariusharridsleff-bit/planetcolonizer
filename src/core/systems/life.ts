@@ -1,5 +1,5 @@
 import { BALANCE } from '../../data';
-import { consumptionPerColonist, storageCap, totalBeds } from '../queries';
+import { consumptionPerColonist, rationsCap, storageCap, totalBeds } from '../queries';
 import type { GameState } from '../state';
 import type { Flows, Rates } from './production';
 
@@ -52,8 +52,11 @@ function eatRations(state: GameState, missing: number): boolean {
 
 /** Spent rations are packed again from spare Food. */
 function refillRations(state: GameState, dt: number, rates: Rates): void {
-  const { max, refillAboveFoodShare, refillPerSecond } = BALANCE.rations;
+  const { refillAboveFoodShare } = BALANCE.rations;
+  const max = rationsCap(state);
   if (state.rations >= max) return;
+  // A bigger reserve packs faster, so a full refill always takes about as long.
+  const refillPerSecond = BALANCE.rations.refillPerSecond * (max / BALANCE.rations.max);
   const spare = state.resources.food - storageCap(state, 'food') * refillAboveFoodShare;
   if (spare <= 0) return;
   const packed = Math.min(refillPerSecond * dt, max - state.rations, spare);

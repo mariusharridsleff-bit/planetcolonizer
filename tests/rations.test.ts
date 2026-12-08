@@ -98,3 +98,19 @@ describe('Emergency Rations (Marius, 02.12)', () => {
     expect(nextGoal(s, t?.rates).title).toBe('Grow more food');
   });
 });
+
+describe('Ration Store (Marius, 08.12)', () => {
+  it('raises the ration cap and refills up to it from spare Food', async () => {
+    const { rationsCap } = await import('../src/core');
+    const s = createInitialState(NOW);
+    expect(rationsCap(s)).toBe(BALANCE.rations.max);
+    for (let i = 0; i < 2; i++) s.bases[0]!.buildings.push({ uid: 900 + i, type: 'rationStore', status: 'active', timer: 0, enabled: true, powered: true, workers: 0, boost: 0, boostCooldown: 0 });
+    expect(rationsCap(s)).toBe(BALANCE.rations.max + 120);
+    s.resources.oxygen = s.resources.water = 200;
+    for (let i = 0; i < 40; i++) {
+      s.resources.food = 1000;
+      advance(s, 60, NOW);
+    }
+    expect(s.rations).toBeCloseTo(rationsCap(s), 5);
+  });
+});
