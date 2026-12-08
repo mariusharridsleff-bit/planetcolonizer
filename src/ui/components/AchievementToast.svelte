@@ -99,6 +99,8 @@
   .g-industry { --ring: var(--cat-factory); }
   .g-science { --ring: var(--cat-research); }
   .g-survival { --ring: var(--cat-oxygen); }
+  .g-terraforming { --ring: var(--cat-food); }
+  .g-legacy { --ring: var(--gold); }
   .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .eyebrow { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .name { font-family: var(--font-display); font-weight: 500; font-size: 18px; letter-spacing: 0.06em; margin-top: 3px; }

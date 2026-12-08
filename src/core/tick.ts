@@ -92,7 +92,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   updateMorale(state, dt, rates);
   const landed = updateArrivals(state, dt);
   updateDaylight(state, day);
-  const newAchievements = updateAchievements(state);
+  const newAchievements = updateAchievements(state, now);
   updateScenes(state);
   updateHistory(state, power);
   updateMilestones(state, now);

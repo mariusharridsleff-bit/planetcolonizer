@@ -4,8 +4,8 @@ import { createInitialState } from '../src/core';
 import { updateAchievements } from '../src/core/systems/achievements';
 
 describe('achievements', () => {
-  it('has 40 with unique ids, each in a known group', () => {
-    expect(ACHIEVEMENTS.length).toBe(40);
+  it('has 44 with unique ids, each in a known group', () => {
+    expect(ACHIEVEMENTS.length).toBe(44);
     expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
     const groups = ACHIEVEMENT_GROUPS.map((x) => x.id);
     for (const a of ACHIEVEMENTS) expect(groups).toContain(a.group);
@@ -55,6 +55,41 @@ describe('achievement bonus by tier (Marius 08.12)', () => {
     expect(achievementBonus(['secondEarth'])).toBeCloseTo(0.015);
     const all = achievementBonus(ACHIEVEMENTS.map((a) => a.id));
     expect(all).toBeGreaterThan(0.3);
-    expect(all).toBeLessThan(0.4);
+    expect(all).toBeLessThan(0.5);
+  });
+});
+
+describe('legacy achievements: only after a rebirth (Marius 08.12)', () => {
+  it('none in the first run, Born Again after the first meteor, Veteran after 3, rainbow after 10', () => {
+    const s = createInitialState();
+    expect(updateAchievements(s)).not.toContain('bornAgain');
+    s.rebirths = 1;
+    expect(updateAchievements(s)).toContain('bornAgain');
+    s.rebirths = 3;
+    expect(updateAchievements(s)).toContain('veteran');
+    s.rebirths = 10;
+    expect(updateAchievements(s)).toContain('overTheRainbow');
+  });
+
+  it('Beat Your Record: goal reached faster than every earlier run', async () => {
+    const { REBIRTH } = await import('../src/data');
+    const { TERRAFORMING_METERS } = await import('../src/data');
+    const now = 1_000_000_000;
+    const make = (seconds: number) => {
+      const s = createInitialState(now - seconds * 1000);
+      s.rebirths = 2;
+      s.legacy.runs = [{ rebirth: 0, seconds: 30_000, peakColonists: 1, meteor: 'rainbow' }, { rebirth: 1, seconds: 28_000, peakColonists: 1, meteor: 'rainbow' }];
+      s.colonists = REBIRTH.goalColonists;
+      s.terraform = Object.fromEntries(TERRAFORMING_METERS.map((m) => [m.id, m.target])) as typeof s.terraform;
+      return s;
+    };
+    const fast = make(20_000);
+    expect(updateAchievements(fast, now)).toContain('beatYourRecord');
+    // Not before the goal: a fast clock alone is not enough.
+    const early = make(20_000);
+    early.colonists = 10;
+    expect(updateAchievements(early, now)).not.toContain('beatYourRecord');
+    const slow = make(29_000);
+    expect(updateAchievements(slow, now)).not.toContain('beatYourRecord');
   });
 });

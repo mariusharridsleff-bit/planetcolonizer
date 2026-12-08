@@ -1,11 +1,22 @@
 import { ACHIEVEMENT_GOALS as G, TECH_IDS, type AchievementId } from '../../data';
 import type { GameState } from '../state';
+import { recordSeconds } from '../queries';
+import { runGoalReached } from './rebirth';
 import { terraformProgress } from './terraform';
 
 const made = (s: GameState, id: keyof GameState['resources']) => s.stats.produced[id] ?? 0;
 const pop = (s: GameState, n: number) => s.colonists >= n;
 
-const CHECKS: Record<AchievementId, (s: GameState) => boolean> = {
+/**
+ * Reached the goal faster than every earlier run (needs at least one earlier run).
+ * When a run stops counting for the record (autoclicker, Marius 08.12), this should check that too.
+ */
+function beatRecord(s: GameState, now: number): boolean {
+  const earlier = s.legacy.runs.map((r) => r.seconds).filter((x) => x > 0);
+  return earlier.length > 0 && runGoalReached(s) && recordSeconds(s, now) < Math.min(...earlier);
+}
+
+const CHECKS: Record<AchievementId, (s: GameState, now: number) => boolean> = {
   // Colony
   notAlone: (s) => s.stats.colonistsArrived > 0,
   tenStrong: (s) => pop(s, G.colonists.tenStrong),
@@ -52,13 +63,18 @@ const CHECKS: Record<AchievementId, (s: GameState) => boolean> = {
   halfwayHome: (s) => terraformProgress(s) >= G.terraformed.halfwayHome - 1e-9,
   almostEarth: (s) => terraformProgress(s) >= G.terraformed.almostEarth - 1e-9,
   newWorld: (s) => terraformProgress(s) >= G.terraformed.newWorld - 1e-9,
+  // Legacy: only after a rebirth (Marius, 08.12)
+  bornAgain: (s) => s.rebirths >= G.rebirths.bornAgain,
+  veteran: (s) => s.rebirths >= G.rebirths.veteran,
+  beatYourRecord: beatRecord,
+  overTheRainbow: (s) => s.rebirths >= G.rebirths.overTheRainbow,
 };
 
 /** Returns newly earned achievements this tick. */
-export function updateAchievements(state: GameState): AchievementId[] {
+export function updateAchievements(state: GameState, now = Date.now()): AchievementId[] {
   const earned: AchievementId[] = [];
   for (const id of Object.keys(CHECKS) as AchievementId[]) {
-    if (!state.achievements.includes(id) && CHECKS[id](state)) {
+    if (!state.achievements.includes(id) && CHECKS[id](state, now)) {
       state.achievements.push(id);
       earned.push(id);
     }

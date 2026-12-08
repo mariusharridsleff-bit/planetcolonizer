@@ -4,7 +4,7 @@
  * Unearned achievements are hidden: History only shows an empty slot for them (Marius, 08.12).
  * The check functions live in core/systems/achievements.ts, keyed by id; the numbers are here.
  */
-export type AchievementGroup = 'colony' | 'expansion' | 'industry' | 'science' | 'survival' | 'terraforming';
+export type AchievementGroup = 'colony' | 'expansion' | 'industry' | 'science' | 'survival' | 'terraforming' | 'legacy';
 
 /** Easy ones give less, hard ones more (Marius 08.12: easy +0.5 %, hard +1.5 %). */
 export type AchievementTier = 'easy' | 'normal' | 'hard';
@@ -62,7 +62,12 @@ export type AchievementId =
   | 'firstQuarter'
   | 'halfwayHome'
   | 'almostEarth'
-  | 'newWorld';
+  | 'newWorld'
+  // 08.12: only after a rebirth
+  | 'bornAgain'
+  | 'veteran'
+  | 'beatYourRecord'
+  | 'overTheRainbow';
 
 export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; name: string }[] = [
   { id: 'colony', name: 'Colony' },
@@ -71,6 +76,7 @@ export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; name: string }[] = [
   { id: 'science', name: 'Science' },
   { id: 'survival', name: 'Survival' },
   { id: 'terraforming', name: 'Terraforming' },
+  { id: 'legacy', name: 'Legacy' },
 ];
 
 /** Thresholds for the checks in core/systems/achievements.ts. */
@@ -87,6 +93,8 @@ export const ACHIEVEMENT_GOALS = {
   storms: { stormChaser: 1, weathered: 5 },
   faultsRepaired: 10,
   clicks: { clickHappy: 1_000, ironFinger: 10_000 },
+  /** Rebirths done (Over the Rainbow = the rainbow meteor, REBIRTH.rainbowAt). */
+  rebirths: { bornAgain: 1, veteran: 3, overTheRainbow: 10 },
   /** Overall terraforming (mean of the planet meters), 0..1. */
   terraformed: { firstQuarter: 0.25, halfwayHome: 0.5, almostEarth: 0.75, newWorld: 1 },
 } as const;
@@ -138,6 +146,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'halfwayHome', tier: 'normal', group: 'terraforming', name: 'Halfway Home', description: 'Terraform Mars 50 %.' },
   { id: 'almostEarth', tier: 'hard', group: 'terraforming', name: 'Almost Earth', description: 'Terraform Mars 75 %.' },
   { id: 'newWorld', tier: 'hard', group: 'terraforming', name: 'New World', description: 'Terraform Mars 100 %. Breathable air under a blue sky.' },
+  // Legacy: only after a rebirth (Marius 08.12, 3–4 of them)
+  { id: 'bornAgain', tier: 'easy', group: 'legacy', name: 'Born Again', description: 'Start a new run after the meteor.' },
+  { id: 'veteran', tier: 'normal', group: 'legacy', name: 'Veteran', description: 'Live through 3 meteors.' },
+  { id: 'beatYourRecord', tier: 'hard', group: 'legacy', name: 'Beat Your Record', description: 'Reach the goal faster than any run before.' },
+  { id: 'overTheRainbow', tier: 'hard', group: 'legacy', name: 'Over the Rainbow', description: 'Live through the rainbow meteor.' },
 ];
 
 /** The achievement popup ("pling") on screen. */

@@ -119,6 +119,8 @@
   .g-industry { --ring: var(--cat-factory); }
   .g-science { --ring: var(--cat-research); }
   .g-survival { --ring: var(--cat-oxygen); }
+  .g-terraforming { --ring: var(--cat-food); }
+  .g-legacy { --ring: var(--gold); }
   .grp-head { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
   .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--ring); }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
