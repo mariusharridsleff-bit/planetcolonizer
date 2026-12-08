@@ -6,6 +6,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [x] Batterinedtelling om natta, nattlys i vinduene, Weather-felt for stormer, ikon og mange flere hint (aldri før de kan brukes), «Return settings to normal» etter rebirth (Marius 08.12). Laget 08.12.
 - [ ] SENERE (Marius 08.12): vis hvilken prosent tiden din fikk blant alle spillernes tider (krever innlogging/server).
 - [x] Run summary i History med tider, døde, achievements og fakta; Earth-panel viser hvor mange som venter på jorda; lese-skjermer pauser spillet; fase-skjermer hver runde (Marius 08.12). Laget 08.12.
 - [ ] SENERE: vis hvilken prosentil tiden din fikk blant alle spilleres tider (Marius 08.12).
