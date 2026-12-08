@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { ARRIVALS, BUILDINGS, type BuildingCategory } from '../../data';
-  import { arkGapSeconds, arkName, arkSizeFor, bedsAt, bedsForNextArk, earthCollapsed, earthHabitability, idleColonists, landingPerMinute, moraleMultiplier, totalBeds, waitingInOrbit } from '../../core';
+  import { ARRIVALS, BALANCE, BUILDINGS, DECORATIONS_UNLOCK_COLONISTS, type BuildingCategory } from '../../data';
+  import { amenityServed, moraleTarget, arkGapSeconds, arkName, arkSizeFor, bedsAt, bedsForNextArk, earthCollapsed, earthHabitability, idleColonists, landingPerMinute, moraleMultiplier, totalBeds, waitingInOrbit } from '../../core';
   import { g } from '../game.svelte';
-  import { clock } from '../format';
+  import { clock, num } from '../format';
   import { CATEGORY_NAMES, catColor } from './util';
 
   /** Jobs, idle hands, morale, housing and the arks from Earth. */
@@ -20,6 +20,9 @@
     return [...m.entries()].sort((a, b) => b[1].workers - a[1].workers);
   });
   let idle = $derived(idleColonists(g.s));
+  /** Where morale is heading and why (08.12: amenities cost work instead of money). */
+  let mt = $derived(moraleTarget(g.s));
+  let served = $derived(amenityServed(g.s));
   let beds = $derived(totalBeds(g.s));
   let a = $derived(g.s.arrivals);
   let room = $derived(bedsForNextArk(g.s));
@@ -40,7 +43,7 @@
 <div class="tiles">
   <div class="tile"><div class="k">Colonists</div><div class="v">{g.s.colonists}</div><div class="s">{g.s.colonists - idle} working · {idle} idle</div></div>
   <div class="tile"><div class="k">Beds</div><div class="v">{g.s.colonists}<span class="dim">/{beds}</span></div><div class="s">{Math.max(0, beds - g.s.colonists)} free</div></div>
-  <div class="tile"><div class="k">Morale</div><div class="v" class:bad={g.s.morale < 40} class:good={g.s.morale >= 70}>{Math.round(g.s.morale)} %</div><div class="s">production ×{moraleMultiplier(g.s.morale).toFixed(2)}</div></div>
+  <div class="tile"><div class="k">Morale</div><div class="v" class:bad={g.s.morale < 40} class:good={g.s.morale >= 70}>{Math.round(g.s.morale)} %</div><div class="s">production ×{moraleMultiplier(g.s.morale).toFixed(2)} · heading to {Math.round(mt.target)} %</div></div>
   <div class="tile"><div class="k">Earth</div><div class="v" class:bad={earthHabitability(g.s) < 25}>{Math.round(earthHabitability(g.s))} %</div><div class="s">{earthCollapsed(g.s) ? 'Earth has fallen silent' : 'habitable, and falling'}</div></div>
   <div class="tile"><div class="k">Next ark</div><div class="v">{a.nextAt === null ? '–' : clock(a.nextAt - g.s.simSeconds)}</div><div class="s">{a.nextAt === null ? 'after the first dome' : `${a.announced ? a.size : '?'} colonists · beds for ${room}`}</div></div>
   <div class="tile"><div class="k">In orbit</div><div class="v" class:bad={orbit > 0}>{orbit}</div><div class="s">landing {landingPerMinute(g.s)}/min</div></div>
@@ -79,6 +82,20 @@
         {/each}
       </tbody>
     </table>
+    <h4>Morale</h4>
+    <table>
+      <thead><tr><th>Heading to {Math.round(mt.target)} %</th><th class="n">Morale</th><th class="n">Serves</th></tr></thead>
+      <tbody>
+        {#each mt.parts as p (p.label)}
+          <tr>
+            <td>{p.label}</td>
+            <td class="n" class:warn={p.value < 0}>{p.value >= 0 ? '+' : '−'}{Math.abs(Math.round(p.value))}</td>
+            <td class="n dim">{p.kind ? `${num(Math.floor(served[p.kind]))}/${num(g.s.colonists)}` : ''}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">Morale sets how hard everyone works: up to 50 % is normal speed, 100 % is ×{moraleMultiplier(100).toFixed(1)}. Low morale never slows anyone down. From {num(DECORATIONS_UNLOCK_COLONISTS)} colonists, Decorations (side menu) lift it: Canteens, Parks, Clinics, Rec Halls and Holo Theatres, but only with colonists on staff, and every one there is a worker missing somewhere else. Deaths, brownouts and ignored messages knock it down at once; it then moves {BALANCE.morale.driftPerMinute} points a minute toward where it is heading.</p>
     <h4>Arks from Earth</h4>
     <table>
       <thead><tr><th>Ark</th><th class="n">Colonists</th><th class="n">Arrives</th></tr></thead>

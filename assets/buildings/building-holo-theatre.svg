@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- holoTheatre: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-b" d="M30 100 V60 H130 V100z"/>
+  <path class="ba-gl" d="M30 60 L80 38 L130 60z"/>
+  <rect x="44" y="68" width="72" height="22" rx="3" class="ba-d"/>
+  <path d="M68 88 L80 72 L92 88z" fill="var(--c)" opacity=".7" class="ba-shimmer"/>
+  <circle cx="80" cy="70" r="3" fill="var(--teal)" class="ba-glow"/>
+  <rect x="36" y="64" width="4" height="4" fill="var(--gold)" class="ba-blink" style="animation-delay:0s"/><rect x="120" y="64" width="4" height="4" fill="var(--gold)" class="ba-blink" style="animation-delay:-1.2s"/>
+  <rect x="30" y="96" width="100" height="4" class="ba-d"/>
+</svg>

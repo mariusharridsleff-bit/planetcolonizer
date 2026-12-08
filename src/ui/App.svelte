@@ -14,6 +14,7 @@
   import RebirthScreen from './components/RebirthScreen.svelte';
   import EarthCollapseScreen from './components/EarthCollapseScreen.svelte';
   import ResearchPanel from './panels/ResearchPanel.svelte';
+  import DecorationsPanel from './panels/DecorationsPanel.svelte';
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
   import SettingsPanel from './panels/SettingsPanel.svelte';
@@ -84,6 +85,7 @@
           {:else if $ui.panel === 'history'}<HistoryPanel />
           {:else if $ui.panel === 'settings'}<SettingsPanel />
           {:else if $ui.panel === 'dashboards'}<DashboardsPanel />
+          {:else if $ui.panel === 'decorations'}<DecorationsPanel />
           {/if}
         </div>
       {/if}

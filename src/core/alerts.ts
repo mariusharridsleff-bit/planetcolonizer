@@ -6,6 +6,7 @@ import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSITS, RESOURCES, TECHS, type Bui
 import { REPAIR_COST } from './actions';
 import { consumptionPerColonist, depositFactor, hasBuilding, hasResearchBuilding, howToMake, isBuildingUnlocked, isTechAvailable, rationsSeconds, totalBeds, type MakeHint } from './queries';
 import { arkName, bedsForNextArk, orbitSecondsLeft } from './systems/arrivals';
+import { moraleTarget } from './systems/morale';
 import type { GameState } from './state';
 import type { Telemetry } from './tick';
 
@@ -19,7 +20,7 @@ export interface AlertTarget {
   /** ...or every building of this category on the base. */
   category?: BuildingCategory;
   /** Open a global panel instead. */
-  panel?: 'research' | 'regions' | 'log';
+  panel?: 'research' | 'regions' | 'log' | 'decorations';
   /** Open the build menu on this building (shortage hints, Marius 08.12). */
   build?: BuildingId;
 }
@@ -141,6 +142,23 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
         level: 'warn',
         text: `The ${arkName(a.wave)} arrives in ${mmss(a.nextAt - state.simSeconds)} with ${a.size}: beds for ${room}. Print housing`,
         target: { baseId: housingBase?.id, category: 'housing' },
+      });
+    }
+  }
+
+  // Morale (08.12): Decorations lift it once they open at 15 000 colonists, but only with staff.
+  if (isBuildingUnlocked(state, 'canteen')) {
+    const target = moraleTarget(state).target;
+    const decorations = state.bases.flatMap((b) => b.buildings).filter((b) => BUILDINGS[b.type].amenity && b.status === 'active');
+    const unstaffed = decorations.find((b) => b.workers === 0);
+    if (!decorations.length) {
+      alerts.push({ id: 'morale', level: 'info', text: 'Decorations are open: Canteens, Parks and more lift morale and production', target: { panel: 'decorations' } });
+    } else if (unstaffed) {
+      alerts.push({
+        id: 'morale',
+        level: 'info',
+        text: `${BUILDINGS[unstaffed.type].name} has no staff and does nothing. Put colonists to work there (morale heading to ${Math.round(target)} %)`,
+        target: { baseId: state.bases.find((b) => b.buildings.includes(unstaffed))?.id, uid: unstaffed.uid },
       });
     }
   }

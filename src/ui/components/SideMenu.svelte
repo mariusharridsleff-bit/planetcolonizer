@@ -1,7 +1,7 @@
 <script lang="ts">
   import { g, showDash, ui, type Panel } from '../game.svelte';
   import { TECH_IDS } from '../../data';
-  import { hasResearchBuilding, isResearchOpen, isTechAvailable } from '../../core';
+  import { hasResearchBuilding, isBuildingUnlocked, isResearchOpen, isTechAvailable } from '../../core';
   import { newDashboards } from '../dashboards/seen.svelte';
   import dashIcon from '../../../assets/icons/icon-menu-dashboards.svg?raw';
   import baseIcon from '../../../assets/icons/icon-menu-base.svg?raw';
@@ -9,12 +9,15 @@
   import regionsIcon from '../../../assets/icons/icon-menu-regions.svg?raw';
   import historyIcon from '../../../assets/icons/icon-menu-history.svg?raw';
   import settingsIcon from '../../../assets/icons/icon-menu-settings.svg?raw';
+  import decorationsIcon from '../../../assets/icons/icon-menu-decorations.svg?raw';
 
   // Icons are our own SVGs (assets/icons), drawn in currentColor so they follow hover/active colours.
   const items: { id: Panel; label: string; icon: string }[] = [
     { id: 'none', label: 'Base', icon: baseIcon },
     { id: 'dashboards', label: 'Dashboards', icon: dashIcon },
     { id: 'research', label: 'Research', icon: researchIcon },
+    // Marius, 08.12: under the Lab, from 15 000 colonists.
+    { id: 'decorations', label: 'Decorations', icon: decorationsIcon },
     { id: 'regions', label: 'Regions', icon: regionsIcon },
     { id: 'history', label: 'History', icon: historyIcon },
     { id: 'settings', label: 'Settings', icon: settingsIcon },
@@ -24,7 +27,7 @@
   // Marius, 08.12: the Research menu appears with the first Research Lab.
   /** New research to pick while the Lab stands idle. */
   let pickable = $derived(hasResearchBuilding(g.s) && !g.s.research.active ? TECH_IDS.filter((id) => isTechAvailable(g.s, id)).length : 0);
-  let shownItems = $derived(items.filter((i) => i.id !== 'research' || isResearchOpen(g.s)));
+  let shownItems = $derived(items.filter((i) => (i.id !== 'research' || isResearchOpen(g.s)) && (i.id !== 'decorations' || isBuildingUnlocked(g.s, 'canteen'))));
 
   function open(id: Panel) {
     if (id === 'none') return showDash('base');

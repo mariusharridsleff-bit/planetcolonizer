@@ -60,7 +60,7 @@ Don't use teal or gold for decoration.
 | mine | `#c1440e` Mars rust | factory | `#d06b9b` pink |
 | water | `#3b9ede` blue | project | `#ffffff` white |
 | oxygen | `#3ee6d6` teal | food | `#6cc56c` green |
-| landing | `#ffb07a` peach | | |
+| landing | `#ffb07a` peach | amenity | `#c8e06a` lime |
 
 Exotic substances get their own signature colour when they arrive (suggestion: Aserith violet
 crystal, Vyrelium cold silver-blue, Pyronth plasma orange, Sylvex bio-green). Add them to this

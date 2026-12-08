@@ -15,6 +15,8 @@
  */
 import { TERRAFORMING_METERS, BALANCE, BUILDINGS, BUILDING_IDS, GENERATIONS, SPOOL_EXTRUDER, genTechId, type GenRole, DEPOSIT_KINDS, DEPOSITS, REGIONS, TECHS, TECH_IDS, UPGRADE_ONLY, type BuildingCategory, type BuildingId, type DepositKind, type ResourceAmounts, type ResourceId, type TechId } from '../data';
 import {
+  AMENITY_KINDS,
+  amenityCoverage,
   amountAt,
   answerLog,
   arkName,
@@ -471,7 +473,7 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
   }
 
   // Workers: idle colonists go where there is room, life support first, then labs, then the rest.
-  const order: BuildingCategory[] = ['research', 'oxygen', 'water', 'food', 'factory', 'mine', 'power'];
+  const order: BuildingCategory[] = ['research', 'oxygen', 'water', 'food', 'decoration', 'factory', 'mine', 'power'];
   let idle = idleColonists(state);
   for (const cat of order) {
     for (const base of state.bases) {
@@ -482,6 +484,19 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
         const add = Math.min(idle, def.workerSlots - b.workers);
         if (setWorkers(state, b.uid, b.workers + add, now)) idle -= add;
       }
+    }
+  }
+
+  // Morale (08.12): enough Canteens and Parks for everyone, the best tier unlocked, when not saving up
+  // and there are idle hands to staff them (amenities cost work), and spools to spare.
+  if (powerOk && !saving && idle >= 2 && amountAt(state, 'spool', state.bases[0]!) >= 20) {
+    const cover = amenityCoverage(state);
+    for (const kind of AMENITY_KINDS) {
+      if (cover[kind] >= 0.95) continue;
+      const type = bestOf(state, (x) => (BUILDINGS[x].amenity === kind ? (BUILDINGS[x].serves ?? 0) : 0));
+      if (!type || printingAnywhere(state, type)) continue;
+      const domed = state.bases.filter((b) => b.buildings.some((x) => x.type === 'pressureDome' && x.status === 'active'));
+      if (!domed.some((base) => tryBuild(state, base, type, now)) && domed[0]) feedCost(state, buildingCost(state, domed[0], type), now);
     }
   }
 

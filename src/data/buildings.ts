@@ -410,6 +410,41 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
 
   // Marius, 29.11: the upgrade costs 2 × a Battery Bank (the difference between the tiers).
+  // ---- Decorations (Marius, 08.12): morale like SimCity, but paid in work instead of money. ----
+  // Printed from the Decorations menu (side menu, under Research) once the colony has had 15 000
+  // colonists; none of them is needed before. They need colonists on staff to do anything, and every
+  // one there is a worker not making Oxygen or Steel. Serves = colonists covered at 100 % (two
+  // workers with tools). Habitation research of each generation makes them serve ×10.
+  canteen: {
+    id: 'canteen', name: 'Canteen', category: 'decoration', amenity: 'canteen', serves: 5000,
+    costGrowth: 1.06, cost: { spool: 12, steel: 150, glass: 100, regolith: 300 }, powerKw: -15, workerSlots: 2, printSeconds: 40,
+    unlock: { kind: 'colonists', count: 15_000 },
+    description: 'Dozens of kitchens around one bright hall. Serves 5 000 colonists when staffed.',
+  },
+  park: {
+    id: 'park', name: 'Park', category: 'decoration', amenity: 'park', serves: 5000,
+    costGrowth: 1.06, cost: { spool: 12, steel: 100, glass: 200, water: 200 }, powerKw: -10, workerSlots: 2, printSeconds: 40,
+    unlock: { kind: 'colonists', count: 15_000 },
+    description: 'Trees, paths and a pond under the dome. Serves 5 000 colonists when tended.',
+  },
+  clinic: {
+    id: 'clinic', name: 'Clinic', category: 'decoration', amenity: 'clinic', serves: 5000,
+    costGrowth: 1.06, cost: { spool: 15, steel: 200, glass: 150, aluminium: 60 }, powerKw: -20, workerSlots: 2, printSeconds: 45,
+    unlock: { kind: 'colonists', count: 15_000 },
+    description: 'Doctors, scanners and a quiet ward. Serves 5 000 colonists when staffed.',
+  },
+  recHall: {
+    id: 'recHall', name: 'Rec Hall', category: 'decoration', amenity: 'recHall', serves: 5000,
+    costGrowth: 1.06, cost: { spool: 15, steel: 150, glass: 100, regolith: 300 }, powerKw: -15, workerSlots: 2, printSeconds: 45,
+    unlock: { kind: 'colonists', count: 15_000 },
+    description: 'Low-gravity courts, a gym and a climbing wall. Serves 5 000 colonists when staffed.',
+  },
+  holoTheatre: {
+    id: 'holoTheatre', name: 'Holo Theatre', category: 'decoration', amenity: 'theatre', serves: 5000,
+    costGrowth: 1.06, cost: { spool: 15, steel: 150, glass: 150, aserith: 20 }, powerKw: -25, workerSlots: 2, printSeconds: 45,
+    unlock: { kind: 'colonists', count: 15_000 },
+    description: 'Films from Earth, concerts and plays, live or as holograms. Serves 5 000 colonists when staffed.',
+  },
   batteryBank2: {
     id: 'batteryBank2', name: 'Battery Bank II', category: 'battery',
     cost: { spool: 12, regolith: 240, aluminium: 25 }, powerKw: 0, batteryKj: 6000, workerSlots: 0, printSeconds: 20,
@@ -432,6 +467,10 @@ export const UPGRADE_ONLY: ReadonlySet<BuildingId> = new Set(
  * Groups in the build menu (Marius, 08.12: the print options sorted into categories, like the
  * buildings on the base). In this order; several categories can share one group.
  */
+/** Printed from the Decorations menu (side menu, under Research), not the base's build menu. */
+export const DECORATION_IDS = BUILDING_IDS.filter((id) => BUILDINGS[id].category === 'decoration');
+export const DECORATIONS_UNLOCK_COLONISTS = 15_000;
+
 export const BUILD_GROUPS: { name: string; categories: BuildingCategory[] }[] = [
   { name: 'Dome & Housing', categories: ['project', 'housing'] },
   { name: 'Power', categories: ['power', 'battery'] },

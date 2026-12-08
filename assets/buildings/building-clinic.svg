@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- clinic: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="38" y="58" width="84" height="42" rx="8" class="ba-b"/>
+  <rect x="70" y="40" width="20" height="20" rx="3" class="ba-b"/>
+  <path d="M80 44 v12 M74 50 h12" stroke="var(--c)" stroke-width="3" class="ba-pulse"/>
+  <rect x="46" y="68" width="14" height="10" rx="2" class="ba-gl"/><rect x="100" y="68" width="14" height="10" rx="2" class="ba-gl"/>
+  <rect x="72" y="80" width="16" height="20" rx="2" class="ba-d"/>
+  <rect x="48" y="84" width="10" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-0.4s"/><rect x="102" y="84" width="10" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-1.6s"/>
+  <rect x="38" y="96" width="84" height="4" class="ba-d"/>
+</svg>

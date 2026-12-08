@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- recHall: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-b" d="M24 100 V64 Q80 34 136 64 V100z"/>
+  <path class="ba-gl" d="M34 70 Q80 46 126 70 V78 H34z"/>
+  <circle cx="64" cy="88" r="4" fill="var(--c)" class="ba-bob" style="animation-delay:0s"/>
+  <circle cx="96" cy="86" r="4" fill="var(--c)" class="ba-bob" style="animation-delay:-0.8s"/>
+  <path d="M80 100 v-14 M72 86 h16" stroke="var(--metal-hi)"/>
+  <rect x="108" y="82" width="10" height="4" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-1s"/>
+  <rect x="24" y="96" width="112" height="4" class="ba-d"/>
+</svg>

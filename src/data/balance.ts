@@ -1,3 +1,4 @@
+import type { AmenityKind } from './types';
 import type { ResourceAmounts, TechId } from './types';
 import { GEN_DOME_LEVELS } from './generations';
 
@@ -77,7 +78,7 @@ export const BALANCE = {
      * Marius, 03.12 (better a little too easy than too hard): life support runs mostly on its own,
      * so keeping everyone alive does not take half the colony's workers.
      */
-    baseEfficiencyByCategory: { oxygen: 0.8, water: 0.8, food: 0.8 } as Partial<Record<string, number>>,
+    baseEfficiencyByCategory: { oxygen: 0.8, water: 0.8, food: 0.8, decoration: 0 } as Partial<Record<string, number>>,
     perWorkerWithTools: 0.5,
     perWorkerWithoutTools: 0.25,
     /** The Commander counts as one tooled worker in every building on the base they stand on. */
@@ -87,14 +88,24 @@ export const BALANCE = {
 
   morale: {
     start: 70,
-    /** Piecewise-linear morale -> production multiplier. */
+    /** Piecewise-linear morale -> production multiplier. Morale is what the colony pays in work (08.12). */
     curve: [
-      [0, 0.8],
+      // Marius, 08.12: low morale gives no bonus and no penalty, only good morale pays.
+      [0, 1.0],
       [50, 1.0],
-      [100, 1.1],
+      [100, 1.2],
     ] as [number, number][],
-    foodSurplusPerMinute: 1,
-    freeBedsPerMinute: 0.5,
+    /**
+     * Morale drifts toward a target (Marius, 08.12: like SimCity, but work instead of money).
+     * Target = base + each amenity kind × its coverage (share of colonists it serves) + modifiers.
+     */
+    targetBase: 70,
+    /** The Decorations (after 15 000 colonists) lift it the rest of the way to 100. */
+    perAmenity: { canteen: 6, park: 6, clinic: 6, recHall: 6, theatre: 6 } as Record<AmenityKind, number>,
+    /** Living on Emergency Rations. */
+    rationsTarget: -10,
+    /** How fast morale moves toward its target, points per minute (both ways). */
+    driftPerMinute: 2,
     onColonistDeath: -10,
     onBrownout: -5,
     /** A brownout episode ends after the grid has been fine this long; morale is hit once per episode. */

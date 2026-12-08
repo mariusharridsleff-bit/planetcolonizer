@@ -52,7 +52,7 @@ export const GENERATIONS: GenerationDef[] = [
 /** What each research of a generation does. ×10 boosts apply to every building of those kinds. */
 const ROLES: Record<GenRole, { title: string; boost?: BuildingCategory[]; text: string }> = {
   computing: { title: 'Computing', boost: ['research'], text: 'Research ×10.' },
-  habitation: { title: 'Habitation', text: '' },
+  habitation: { title: 'Habitation', boost: ['decoration'], text: '' },
   lifeSupport: { title: 'Life Support', boost: ['oxygen', 'water', 'food'], text: 'Oxygen, water and food buildings make ×10 (and use ×10 inputs and power).' },
   industry: { title: 'Industry', boost: ['mine', 'factory', 'storage'], text: 'Mines and factories make ×10 (and use ×10 inputs and power), storage ×10, and Rover surveys find ×10.' },
   energy: { title: 'Energy', boost: ['power'], text: 'Power plants make ×10.' },
@@ -83,7 +83,7 @@ function buildTechs(): Record<GenTechId, TechDef> {
       const requires = role === 'computing' ? prev : [...prev, genTechId(g.gen, 'computing')];
       const description =
         role === 'habitation'
-          ? `${g.housing.name} (${g.housing.beds.toLocaleString('en-US')} beds), and expanding a dome into a ${g.dome.name} for ${g.dome.capacity.toLocaleString('en-US')}.`
+          ? `${g.housing.name} (${g.housing.beds.toLocaleString('en-US')} beds), and expanding a dome into a ${g.dome.name} for ${g.dome.capacity.toLocaleString('en-US')}. Decorations serve ×10 (and use ×10 power).`
           : r.text;
       out[id] = {
         id,

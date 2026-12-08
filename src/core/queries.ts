@@ -472,6 +472,8 @@ export function isBuildingUnlocked(state: GameState, type: BuildingId): boolean 
       return isTechDone(state, u.tech);
     case 'built':
       return state.stats.everBuilt.includes(u.building);
+    case 'colonists':
+      return Math.max(state.stats.peakColonists, state.colonists) >= u.count;
   }
 }
 

@@ -1,5 +1,5 @@
 import { BALANCE } from '../../data';
-import { consumptionPerColonist, rationsCap, storageCap, totalBeds } from '../queries';
+import { consumptionPerColonist, rationsCap, storageCap } from '../queries';
 import type { GameState } from '../state';
 import { addFlowBy, type Flows, type Rates } from './production';
 
@@ -90,12 +90,4 @@ export function releaseExcessWorkers(state: GameState): void {
 
 export function clampMorale(m: number): number {
   return Math.max(0, Math.min(100, m));
-}
-
-/** Slow morale drift: food surplus and free beds raise it. */
-export function updateMorale(state: GameState, dt: number, rates: Rates): void {
-  let delta = 0;
-  if ((rates.food ?? 0) > 0) delta += (BALANCE.morale.foodSurplusPerMinute / 60) * dt;
-  if (state.domeAt !== null && totalBeds(state) > state.colonists) delta += (BALANCE.morale.freeBedsPerMinute / 60) * dt;
-  state.morale = clampMorale(state.morale + delta);
 }

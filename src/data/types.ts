@@ -53,12 +53,15 @@ export type BuildingCategory =
   | 'battery'
   | 'landing'
   | 'project'
-  | 'terraform';
+  | 'terraform'
+  | 'decoration';
 
 export type UnlockCondition =
   | { kind: 'start' }
   | { kind: 'research'; tech: TechId }
   | { kind: 'built'; building: BuildingId }
+  /** Once the colony has ever had this many colonists (Decorations, Marius 08.12: 15 000). */
+  | { kind: 'colonists'; count: number }
   | { kind: 'never' };
 
 export interface BuildingDef {
@@ -105,6 +108,12 @@ export interface BuildingDef {
    * to the arks, so they wait longer. Person-seconds of supplies per second, oldest ark first.
    */
   orbitResupply?: number;
+  /**
+   * Decorations (Marius, 08.12: morale like SimCity, but paid in work instead of money): the kind of
+   * comfort it gives and how many colonists it serves when fully staffed. Unstaffed it serves no one.
+   */
+  amenity?: AmenityKind;
+  serves?: number;
   /** At most one per base. */
   unique?: boolean;
   /**
@@ -120,6 +129,9 @@ export interface BuildingDef {
   shieldUplink?: boolean;
   description: string;
 }
+
+/** Each kind covers its own share of morale (BALANCE.morale.perAmenity). */
+export type AmenityKind = 'canteen' | 'park' | 'clinic' | 'recHall' | 'theatre';
 
 export type BuildingId =
   | 'escapeCapsule'
@@ -188,6 +200,12 @@ export type BuildingId =
   | 'algaePond'
   | 'mossGarden'
   | 'seedForest'
+  // Decorations (08.12), from the side menu after 15 000 colonists
+  | 'canteen'
+  | 'park'
+  | 'clinic'
+  | 'recHall'
+  | 'holoTheatre'
   | GenHousingId;
 
 export type TechId =

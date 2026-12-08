@@ -159,7 +159,7 @@
     BUILD_GROUPS.map((gr) => ({ name: gr.name, ids: types.filter((id) => gr.categories.includes(BUILDINGS[id].category)) })).filter((gr) => gr.ids.length > 0),
   );
   /** Building stacks follow the same order as the build menu. */
-  const CATEGORY_ORDER = ['core', ...BUILD_GROUPS.flatMap((gr) => gr.categories)];
+  const CATEGORY_ORDER = ['core', ...BUILD_GROUPS.flatMap((gr) => gr.categories), 'decoration'];
 
   // A shortage hint opens the build menu on the building it names and flashes it.
   let focusType = $state<BuildingId | null>(null);
@@ -259,6 +259,7 @@
     let kw = 0;
     let beds = 0;
     let kj = 0;
+    let serves = 0;
     for (const b of list) {
       const def = BUILDINGS[b.type];
       if (b.status === 'active') beds += def.beds ?? 0;
@@ -270,10 +271,12 @@
       kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : -powerDraw(s, base, b, tools);
       if (b.extruder && b.extruderOn) spools += ((def.outputs?.regolith ?? 0) * eff) / extruderKgPerSpool(s);
       else for (const [id, n] of Object.entries(def.outputs ?? {}) as [ResourceId, number][]) out[id] = (out[id] ?? 0) + n * eff;
+      if (def.serves) serves += def.serves * eff;
     }
     const parts = (Object.entries(out) as [ResourceId, number][]).map(([id, n]) => `${num(n, 2)}${RESOURCES[id].unit ? ' ' + RESOURCES[id].unit : ''} ${RESOURCES[id].name}/s`);
     if (spools) parts.push(`${num(spools * 60, 1)} Spools/min`);
     if (beds) parts.push(`${beds} beds`);
+    if (serves) parts.push(`serves ${num(serves)} colonists`);
     if (kj) parts.push(`${num(kj)} kJ storage`);
     if (kw) parts.push(`${kw > 0 ? '+' : '−'}${num(Math.abs(kw), 1)} kW`);
     parts.push(`${running.length} of ${list.length} running`);
@@ -360,6 +363,7 @@
         {/if}
         {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
         {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
+        {#if def.serves}<div class="io" title={b.workers === 0 ? 'Amenities need staff: put colonists to work here.' : ''}>Serves {num(Math.round(def.serves * eff))} colonists{b.workers === 0 ? ' · needs staff' : ''}</div>{/if}
         {#if def.powerKw > 0}<div class="io">+{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>
         {:else if def.powerKw < 0}<div class="io">−{num(powerDraw(s, base, b, tools), 2)} kW{def.workerSlots ? ` at ${Math.round(eff * 100)} %` : ''}</div>{/if}
         {#if b.pausedUntil !== undefined && !b.enabled}<div class="status" title="Spare the inputs (Process Control): back on by itself, or switch it on now.">⏸ Paused to spare {Object.keys(def.inputs ?? {}).map((r) => RESOURCES[r as ResourceId].name).join(' and ')} · {Math.max(0, Math.ceil(b.pausedUntil - s.simSeconds))} s</div>{/if}
@@ -757,6 +761,7 @@
   .cat-oxygen { background: #3ee6d6; color: #3ee6d6; }
   .cat-food { background: #6cc56c; color: #6cc56c; }
   .cat-housing { background: #b58cf0; color: #b58cf0; }
+  .cat-decoration { background: #e59cff; color: #e59cff; }
   .cat-landing { background: #ffb07a; color: #ffb07a; }
   .cat-research { background: #5a7cff; color: #8aa0ff; }
   .cat-storage { background: #8d8d8d; color: #b5b5b5; }
@@ -764,5 +769,5 @@
   .cat-project { background: #ffffff; color: #ffffff; }
   .cat-terraform { background: #7bd88f; color: #7bd88f; }
   .tag.cat-core, .tag.cat-power, .tag.cat-battery, .tag.cat-mine, .tag.cat-water, .tag.cat-oxygen, .tag.cat-food,
-  .tag.cat-housing, .tag.cat-landing, .tag.cat-research, .tag.cat-storage, .tag.cat-factory, .tag.cat-project, .tag.cat-terraform { background: transparent; }
+  .tag.cat-housing, .tag.cat-decoration, .tag.cat-landing, .tag.cat-research, .tag.cat-storage, .tag.cat-factory, .tag.cat-project, .tag.cat-terraform { background: transparent; }
 </style>

@@ -342,7 +342,7 @@ export function createBase(id: string, name: string, regionId: string, site = 0)
     buildings: [],
     batteryKj: 0,
     // The capsule (Spool Maker) is switched off last: without Spools nothing can be built at all.
-    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'landing', 'project', 'research', 'terraform', 'mine', 'factory', 'storage', 'power', 'battery'],
+    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'landing', 'project', 'research', 'terraform', 'decoration', 'mine', 'factory', 'storage', 'power', 'battery'],
     brownout: false,
     deposits: regionDeposits(regionId, site),
   };

@@ -7,7 +7,8 @@ import { updateAchievements } from './systems/achievements';
 import { updateScenes } from './systems/scenes';
 import { updateAfk } from './systems/afk';
 import { updateAccidents, updateLog } from './systems/events';
-import { updateLife, updateMorale, clampMorale } from './systems/life';
+import { updateLife, clampMorale } from './systems/life';
+import { updateMorale } from './systems/morale';
 import { updateArrivals } from './systems/arrivals';
 import { updatePower, type PowerReport } from './systems/power';
 import { addFlowBy, runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
@@ -111,7 +112,7 @@ function runTick(state: GameState, dt: number, now: number): Telemetry {
   updateResearch(state, rp);
   updateRover(state, dt);
   updateLife(state, dt, rates, flows);
-  updateMorale(state, dt, rates);
+  updateMorale(state, dt);
   const landed = updateArrivals(state, dt);
   const cometHits = updateComets(state, dt);
   updateShield(state, dt);

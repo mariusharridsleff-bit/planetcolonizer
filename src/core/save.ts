@@ -80,6 +80,7 @@ export function migrate(raw: unknown): GameState {
       base.powerPriority.splice(at === -1 ? base.powerPriority.length : at + 1, 0, 'terraform');
     }
   }
+  addDecorationPriority(merged);
   return merged;
 }
 
@@ -111,6 +112,16 @@ function fillMadeHistory(state: GameState): void {
   if (!h || h.t.length === 0 || Object.keys(h.series).some((k) => k.startsWith('made:'))) return;
   for (const [id, n] of Object.entries(state.stats.produced)) {
     if (n) h.series[`made:${id}`] = new Array<number>(h.t.length).fill(Math.round(n * 100) / 100);
+  }
+}
+
+/** Decorations (08.12) get a place in every base's brownout order, after research (and terraforming). No save version, like above. */
+function addDecorationPriority(state: GameState): void {
+  for (const base of state.bases) {
+    if (!Array.isArray(base.powerPriority) || base.powerPriority.includes('decoration')) continue;
+    const after = base.powerPriority.includes('terraform') ? 'terraform' : 'research';
+    const at = base.powerPriority.indexOf(after);
+    base.powerPriority.splice(at === -1 ? base.powerPriority.length : at + 1, 0, 'decoration');
   }
 }
 

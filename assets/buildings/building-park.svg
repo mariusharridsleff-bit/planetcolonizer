@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- park: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-gl" d="M22 100 Q22 46 80 42 Q138 46 138 100z"/>
+  <path d="M22 100 Q50 90 80 94 Q110 98 138 92 V100 H22z" fill="#6cc56c" opacity=".5"/>
+  <rect x="55" y="70" width="4" height="24" class="ba-m"/>
+  <circle cx="57" cy="64" r="13" fill="var(--c)" opacity=".85" class="ba-sway" style="animation-delay:0s"/>
+  <rect x="99" y="76" width="3" height="20" class="ba-m"/>
+  <circle cx="100" cy="72" r="9" fill="var(--c)" opacity=".7" class="ba-sway" style="animation-delay:-1.1s"/>
+  <path d="M72 94 h16 M74 94 v-4 M86 94 v-4 M72 90 h16" stroke="var(--gold)"/>
+  <circle cx="80" cy="47" r="2.5" fill="var(--gold)" class="ba-blink"/>
+  <rect x="24" y="96" width="112" height="4" class="ba-d"/>
+</svg>

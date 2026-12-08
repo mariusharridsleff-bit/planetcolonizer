@@ -361,7 +361,7 @@ export function startLoop(): void {
 
 // ---- UI-only state (not saved) ----
 
-export type Panel = 'none' | 'research' | 'colonists' | 'history' | 'settings' | 'regions' | 'dashboards';
+export type Panel = 'none' | 'research' | 'decorations' | 'colonists' | 'history' | 'settings' | 'regions' | 'dashboards';
 export type ZoomLevel = 'orbit' | 'region' | 'base';
 /** Which dashboard floats over the planet. It follows the zoom level unless pinned. */
 export type Dash = 'planet' | 'region' | 'base';

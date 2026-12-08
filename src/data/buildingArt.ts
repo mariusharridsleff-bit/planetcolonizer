@@ -76,6 +76,11 @@ export const BUILDING_ART: Record<BuildingId, string> = {
   canopyBlock: 'arcology-tower',
   craterRing: 'arcology-tower',
   shellSector: 'arcology-tower',
+  canteen: 'canteen',
+  park: 'park',
+  clinic: 'clinic',
+  recHall: 'rec-hall',
+  holoTheatre: 'holo-theatre',
 };
 
 /** Drawings for things that are not buildings: add-ons, vehicles, events and links between buildings. */
@@ -162,6 +167,12 @@ export const BUILDING_SCENE: Record<BuildingId, { slot: SceneSlot; order: number
   algaePond: { slot: 'frontRight', order: 6, scale: 1.2 },
   mossGarden: { slot: 'frontRight', order: 6, scale: 1.3 },
   seedForest: { slot: 'frontRight', order: 6, scale: 1.5 },
+  // Decorations (08.12) stand with the homes, behind on the right.
+  canteen: { slot: 'backRight', order: 7, scale: 1.2 },
+  park: { slot: 'backRight', order: 8, scale: 1.2 },
+  clinic: { slot: 'backRight', order: 9, scale: 1.2 },
+  recHall: { slot: 'backRight', order: 10, scale: 1.2 },
+  holoTheatre: { slot: 'backRight', order: 11, scale: 1.2 },
 };
 
 /** Material flows drawn as conveyor belts when the two buildings stand next to each other. */
@@ -213,7 +224,7 @@ export const PLANET_ICONS = {
   /** Distance between neighbouring icons. */
   spacing: 0.038,
   /** The rows bend up at the ends like a smile, hugging the base. */
-  curve: 1.0,
+  curve: 0.8,
   /** Icon size when the camera is 0.6 above the surface (the base zoom). */
   size: 0.026,
   /** Further out the icons grow a little so they stay readable, closer in they shrink (share of size). */

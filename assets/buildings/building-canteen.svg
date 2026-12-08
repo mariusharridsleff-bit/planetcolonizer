@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- canteen: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <rect x="30" y="66" width="100" height="34" rx="6" class="ba-b"/>
+  <path class="ba-gl" d="M36 66 Q80 46 124 66z"/>
+  <rect x="104" y="44" width="8" height="22" class="ba-m"/>
+  <circle cx="108" cy="40" r="4" fill="#cfd8e3" opacity=".5" class="ba-steam" style="animation-delay:0s"/><circle cx="110" cy="34" r="3" fill="#cfd8e3" opacity=".4" class="ba-steam" style="animation-delay:-1.2s"/>
+  <rect x="38" y="74" width="40" height="14" rx="2" class="ba-gl"/>
+  <path d="M42 86 h32 M48 86 v-5 M58 86 v-5 M68 86 v-5" stroke="var(--c)"/>
+  <circle cx="48" cy="79" r="2" fill="var(--c)" class="ba-bob" style="animation-delay:0s"/><circle cx="58" cy="79" r="2" fill="var(--c)" class="ba-bob" style="animation-delay:-0.7s"/><circle cx="68" cy="79" r="2" fill="var(--c)" class="ba-bob" style="animation-delay:-1.4s"/>
+  <rect x="88" y="76" width="16" height="24" rx="2" class="ba-d"/>
+  <rect x="110" y="76" width="12" height="8" rx="1" fill="var(--gold)" class="ba-blink" style="animation-delay:-0.5s"/>
+  <rect x="30" y="96" width="100" height="4" class="ba-d"/>
+</svg>

@@ -60,7 +60,7 @@ function spareInputs(state: GameState): void {
 }
 
 /** Who gets idle colonists first. */
-const JOB_ORDER: BuildingCategory[] = ['oxygen', 'water', 'food', 'research', 'mine', 'factory'];
+const JOB_ORDER: BuildingCategory[] = ['oxygen', 'water', 'food', 'research', 'decoration', 'mine', 'factory'];
 
 /**
  * Runs the rules the player switched on (Colony Automation). The rules use the same actions as
