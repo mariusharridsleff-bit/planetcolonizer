@@ -18,6 +18,8 @@ export const AMENITY_NAMES: Record<AmenityKind, string> = { canteen: 'Canteens',
 /** Colonists each kind of amenity serves right now (staffed, powered and running). Generation boosts come in through `upgradeBoost`. */
 export function amenityServed(state: GameState): Record<AmenityKind, number> {
   const out = Object.fromEntries(AMENITY_KINDS.map((k) => [k, 0])) as Record<AmenityKind, number>;
+  // Nothing to count before they open (most of a run, and 14 000 buildings late on).
+  if (!isBuildingUnlocked(state, 'canteen')) return out;
   for (const base of state.bases) {
     const here = state.currentBaseId === base.id;
     let tools: number | null = null;
