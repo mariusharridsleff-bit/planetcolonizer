@@ -26,6 +26,7 @@ import {
   canFoundBase,
   canLaunchRover,
   canSurvey,
+  categoryBoost,
   consumptionPerColonist,
   depositFactor,
   domeCapacity,
@@ -58,6 +59,7 @@ import {
   isExtruderUnlocked,
   upgradeBuilding,
   upgradeCost,
+  upgradeMany,
   waitingInOrbit,
   type Base,
   type GameState,
@@ -74,9 +76,9 @@ const RESEARCH_FIRST: TechId[] = [
   'roverNavigation', 'geothermal', 'landingGuidance', 'interBaseTransport', 'smelting', 'printerMk2', 'habitatModules', 'toolMaking',
   'hydroponics2', 'domeEngineering', 'largeFormatPrinter', 'steelMetallurgy', 'industrialLogistics', 'heavyIndustry', 'advancedResearch',
   'advancedLifeSupport', 'agriDomes', 'highDensityHousing', 'orbitalLogistics', 'fission', 'superDomes', 'closedLoopAir', 'waterReclamation',
-  'groundRadar', 'aserithSynthesis', 'planetaryLifeSupport', 'fusion', 'arcologies', 'skyhookTech',
+  'massDriverTech', 'habitatSpires', 'groundRadar', 'aserithSynthesis', 'planetaryLifeSupport', 'fusion', 'arcologies', 'skyhookTech',
   // Each generation: computing first, power before the machines that need it.
-  ...GENERATIONS.flatMap((g) => (['computing', 'energy', 'industry', 'habitation', 'lifeSupport', 'orbital'] as GenRole[]).map((r) => genTechId(g.gen, r))),
+  ...GENERATIONS.flatMap((g) => [...(['computing', 'energy', 'industry', 'habitation', 'lifeSupport', 'orbital'] as GenRole[]).map((r) => genTechId(g.gen, r)), ...(g.gen === 5 ? (['subsurfaceCities'] as TechId[]) : [])]),
 ];
 
 const printingAt = (base: Base, type: BuildingId) => base.buildings.some((b) => (b.type === type || b.upgradeTo === type) && b.status !== 'active');
@@ -220,8 +222,10 @@ function managePower(state: GameState, t: Telemetry, now: number): boolean {
     const p = t.power[base.id];
     if (!p) continue;
     const active = base.buildings.filter((b) => b.status === 'active');
-    const steady = active.filter((b) => BUILDINGS[b.type].powerKw > 0 && !BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
-    const solar = active.filter((b) => BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
+    // Energy research makes every power plant stronger (×10 per generation).
+    const boost = categoryBoost(state, 'power');
+    const steady = active.filter((b) => BUILDINGS[b.type].powerKw > 0 && !BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw * boost, 0);
+    const solar = active.filter((b) => BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw * boost, 0);
     const want = p.requestedKw * 1.15 + 3;
     const short = p.brownout || (t.day && p.generationKw < p.requestedKw);
     if (short) ok = false;
@@ -261,8 +265,9 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
   spare = {};
   for (const base of state.bases) {
     const p = t.power[base.id];
-    const steady = base.buildings.filter((b) => b.status === 'active' && BUILDINGS[b.type].powerKw > 0 && !BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
-    const solar = base.buildings.filter((b) => b.status === 'active' && BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw, 0);
+    const boost = categoryBoost(state, 'power');
+    const steady = base.buildings.filter((b) => b.status === 'active' && BUILDINGS[b.type].powerKw > 0 && !BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw * boost, 0);
+    const solar = base.buildings.filter((b) => b.status === 'active' && BUILDINGS[b.type].solar).reduce((s, b) => s + BUILDINGS[b.type].powerKw * boost, 0);
     const printingDraw = base.buildings.filter((b) => b.status !== 'active').reduce((s, b) => s + Math.max(0, -BUILDINGS[b.upgradeTo ?? b.type].powerKw), 0);
     // What the base could run in daylight, after what it already asks for and what is printing.
     spare[base.id] = steady + solar - (p?.requestedKw ?? 0) - printingDraw;
@@ -293,9 +298,28 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
   let saving = false;
   let savingFor: ResourceAmounts = {};
   if (needBeds) {
-    const type = bestOf(state, (x) => BUILDINGS[x].beds ?? 0);
+    // The biggest housing that fits in some dome (a 50 000-bed tower does not fit in a dome with 30 000 free).
+    const housing = BUILDING_IDS.filter((x) => !UPGRADE_ONLY.has(x) && (BUILDINGS[x].beds ?? 0) > 0 && isBuildingUnlocked(state, x)).sort((x, y) => BUILDINGS[y].beds! - BUILDINGS[x].beds!);
+    const best = housing[0];
+    const type = housing.find((x) => state.bases.some((base) => roomFor(state, base, x) > 0));
     let done = false;
-    if (type) {
+    // A dome too full for the best housing: rebuild old housing one tier up (Upgrade all), if it pays off.
+    if (best && type !== best) {
+      for (const base of state.bases) {
+        const kinds = [...new Set(base.buildings.map((b) => b.type))].filter((k) => {
+          const to = BUILDINGS[k].upgradesTo;
+          return to && BUILDINGS[to].beds && BUILDINGS[to].beds! > BUILDINGS[k].beds! && isBuildingUnlocked(state, to);
+        });
+        // Smallest housing first: it gains the most per bed of dome.
+        for (const k of kinds.sort((x, y) => BUILDINGS[x].beds! - BUILDINGS[y].beds!)) {
+          const to = BUILDINGS[k].upgradesTo!;
+          if (base.buildings.some((b) => b.upgradeTo === to)) continue;
+          if (canAfford(state, upgradeCost(k, to), base)) done = upgradeMany(state, base.id, k, 20, now) > 0 || done;
+          else feedCost(state, upgradeCost(k, to), now);
+        }
+      }
+    }
+    if (type && !done) {
       // Biggest housing where it fits; else upgrade small housing in place; else grow a dome.
       for (const base of state.bases) {
         if (done || printingAt(base, type)) continue;
@@ -307,20 +331,6 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
             savingFor = buildingCost(base, type);
           }
           if (!done) done = true; // wait for this one rather than spreading out
-        }
-      }
-      if (!done) {
-        for (const base of state.bases) {
-          for (const b of base.buildings) {
-            const to = BUILDINGS[b.type].upgradesTo;
-            if (!to || !BUILDINGS[to].beds || b.status !== 'active' || !isBuildingUnlocked(state, to)) continue;
-            if (plannedBeds(base) + (BUILDINGS[to].beds! - (BUILDINGS[b.type].beds ?? 0)) > domeCapacity(state, base)) continue;
-            if (canAfford(state, upgradeCost(b.type, to), base)) upgradeBuilding(state, b.uid, now);
-          }
-        }
-        // Small housing still fits where the big one does not.
-        for (const base of state.bases) {
-          if (roomFor(state, base, 'bunkPod') > 0 && !printingAt(base, 'bunkPod') && buildBlocker(state, base, 'bunkPod') === null) place(state, base.id, 'bunkPod', now);
         }
       }
     }

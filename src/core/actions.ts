@@ -242,6 +242,21 @@ export function upgradeBuilding(state: GameState, uid: number, now = Date.now())
   return true;
 }
 
+/**
+ * Upgrade up to `count` of one kind of building on a base (a stack's "Upgrade all"), oldest first.
+ * Stops at the first one that can't be paid for or doesn't fit in the dome. Returns how many started.
+ */
+export function upgradeMany(state: GameState, baseId: string, type: BuildingId, count = Number.POSITIVE_INFINITY, now = Date.now()): number {
+  const base = getBase(state, baseId);
+  if (!base) return 0;
+  let n = 0;
+  for (const b of base.buildings.filter((x) => x.type === type && x.status === 'active')) {
+    if (n >= count || !upgradeBuilding(state, b.uid, now)) break;
+    n++;
+  }
+  return n;
+}
+
 export function toggleBuilding(state: GameState, uid: number, now = Date.now()): boolean {
   const found = findBuilding(state, uid);
   if (!found || found.building.type === 'escapeCapsule') return false;

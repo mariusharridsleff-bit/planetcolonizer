@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- mass-driver: 160×120, ground at y=100. A long ramp of magnetic coils catches landers from orbit and brakes them onto a sled; a terminal at the foot. Classes from src/ui/art/buildingArt.css. -->
+  <path class="ba-d" d="M4 100 L150 30 V36 L18 100z"/>
+  <path d="M14 96 L148 32" stroke="var(--teal)" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="4 3" class="ba-belt"/>
+  <path class="ba-l" d="M40 87 V100 M70 73 V100 M100 59 V100 M130 44 V100"/>
+  <g fill="var(--gold)" class="ba-pulse"><rect x="38" y="82" width="5" height="4"/><rect x="68" y="68" width="5" height="4"/><rect x="98" y="54" width="5" height="4"/><rect x="128" y="40" width="5" height="4"/></g>
+  <g class="ba-descend"><path class="ba-m" d="M136 26 l14 -7 l3 5 l-14 7z"/><circle cx="145" cy="22" r="1.4" fill="#ff8a5c" class="ba-blink"/></g>
+  <path class="ba-b" d="M4 100 V82 Q14 74 26 82 V100z"/>
+  <rect x="9" y="86" width="5" height="4" class="ba-gl"/><rect x="17" y="86" width="5" height="4" class="ba-gl"/>
+</svg>

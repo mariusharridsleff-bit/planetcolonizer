@@ -4,7 +4,7 @@
   import {
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
-    roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds,
+    roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
     buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
@@ -136,6 +136,15 @@
 
   function onUpgrade(uid: number, problem: string | null, e: MouseEvent) {
     if (problem || !act((st) => upgradeBuilding(st, uid))) return fail(e);
+    sfx.build();
+  }
+
+  /** A stack's "Upgrade all": as many as can be paid for and fit in the dome. */
+  function onUpgradeAll(type: BuildingId, to: BuildingId, e: MouseEvent) {
+    const n = act((st) => upgradeMany(st, base.id, type));
+    if (!n) return fail(e);
+    const p = eventPoint(e);
+    floatText(p.x, p.y, `Upgrading ${n}× → ${BUILDINGS[to].name}`);
     sfx.build();
   }
 
@@ -403,6 +412,12 @@
             <button class="all" class:on={anyOn} onclick={() => act((st) => setGroupEnabled(st, base.id, group.type, !anyOn))}>
               {anyOn ? 'All off' : 'All on'}
             </button>
+          {/if}
+          {#if gdef.upgradesTo && isBuildingUnlocked(s, gdef.upgradesTo) && group.list.some((b) => b.status === 'active')}
+            {@const to = gdef.upgradesTo}
+            {@const problem = upgradeProblem(group.type, to)}
+            <button class="all" class:short={!!problem} title={`${costText(upgradeCost(group.type, to))} each.${problem ? ' ' + problem + '.' : ''}`}
+              onclick={(e) => onUpgradeAll(group.type, to, e)}>Upgrade all → {BUILDINGS[to].name}</button>
           {/if}
         </div>
         {#if open}

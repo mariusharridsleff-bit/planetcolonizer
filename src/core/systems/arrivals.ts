@@ -60,6 +60,17 @@ export function landingPerMinute(state: GameState): number {
   return rate;
 }
 
+/** Person-seconds of supplies per second that Mass Driver Terminals fire up to the arks in orbit. */
+export function orbitResupplyPerSecond(state: GameState): number {
+  let rate = 0;
+  for (const base of state.bases)
+    for (const b of base.buildings) {
+      const per = BUILDINGS[b.type].orbitResupply;
+      if (per && b.status === 'active' && b.enabled && b.powered && !b.broken) rate += per * categoryBoost(state, 'landing');
+    }
+  return rate;
+}
+
 /** Seconds an ark in orbit can still wait at the rate its people use supplies now. */
 export function orbitSecondsLeft(ark: ArkInOrbit): number {
   return ark.waiting > 0 ? Math.max(0, ark.supplies / ark.waiting) : Infinity;
@@ -209,6 +220,14 @@ export function updateArrivals(state: GameState, dt: number): number {
   if (!a.announced && state.simSeconds >= a.nextAt - arkLeadSeconds(a.wave)) announce(state);
   if (state.simSeconds >= a.nextAt) arrive(state);
   const landed = land(state, dt);
+  // Mass Driver Terminals top up the arks, oldest first, never past what an ark set out with per person.
+  let resupply = orbitResupplyPerSecond(state) * dt;
+  for (const ark of a.orbit) {
+    if (resupply <= 0) break;
+    const add = Math.min(resupply, Math.max(0, ark.waiting * ARRIVALS.orbitSupplySeconds - ark.supplies));
+    ark.supplies += add;
+    resupply -= add;
+  }
   for (const ark of a.orbit) {
     ark.supplies = Math.max(0, ark.supplies - ark.waiting * dt);
     if (ark.supplies <= 0 && ark.waiting > 0) {

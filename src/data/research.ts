@@ -41,7 +41,12 @@ export const TECHS: Record<TechId, TechDef> = {
   planetaryLifeSupport: { id: 'planetaryLifeSupport', name: 'Planetary Life Support', costRp: 20000, requires: ['aserithSynthesis', 'closedLoopAir'], description: 'Atmosphere Processor, Aquifer Tap and Vertical Farm: life support for tens of thousands.' },
   fusion: { id: 'fusion', name: 'Fusion Power', costRp: 25000, requires: ['aserithSynthesis'], description: 'Fusion Reactor: +2 000 kW.' },
   arcologies: { id: 'arcologies', name: 'Arcologies', costRp: 30000, requires: ['aserithSynthesis', 'superDomes'], description: 'Arcology Tower (5 000 beds), and expanding a SuperDome into an Arcology Dome for 100 000.' },
-  skyhookTech: { id: 'skyhookTech', name: 'Skyhook', costRp: 30000, requires: ['aserithSynthesis', 'orbitalLogistics'], description: 'Skyhook Terminal: 2 500 colonists per minute come down from orbit.' },
+  // Marius, 08.12: a landing tier for the City, so growth goes on past a few thousand.
+  massDriverTech: { id: 'massDriverTech', name: 'Mass Driver', costRp: 4000, requires: ['orbitalLogistics', 'steelMetallurgy'], description: 'Mass Driver Terminal: resupplies the arks waiting in orbit and brings 1 250 colonists per minute down.' },
+  // Marius, 08.12: housing steps at 4 000 and 100 000.
+  habitatSpires: { id: 'habitatSpires', name: 'Habitat Spires', costRp: 8000, requires: ['superDomes'], description: 'Habitat Spire: 4 000 beds, and Habitat Blocks can be rebuilt into Spires.' },
+  subsurfaceCities: { id: 'subsurfaceCities', name: 'Subsurface Cities', costRp: 100_000, requires: ['gen5Habitation'], description: 'Subsurface City: 100 000 beds in sealed lava tubes, and Hive Towers can be rebuilt into cities.' },
+  skyhookTech: { id: 'skyhookTech', name: 'Skyhook', costRp: 30000, requires: ['aserithSynthesis', 'massDriverTech'], description: 'Skyhook Terminal: 2 500 colonists per minute come down from orbit.' },
   // Generations 5–8 (Marius, 03.12: about ten times more colonists every hour, to 1 billion).
   ...GEN_TECHS,
 };

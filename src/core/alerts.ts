@@ -112,7 +112,9 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
   const housingBase = state.bases.find((b) => b.id === current) ?? state.bases[0];
   for (const ark of a.orbit) {
     const noBeds = totalBeds(state) - state.colonists <= 0;
-    const fix = noBeds ? 'Print housing' : isBuildingUnlocked(state, 'landingPad') ? 'Build a Landing Pad' : 'Research Landing Guidance';
+    const fix = noBeds
+      ? isBuildingUnlocked(state, 'massDriver') ? 'Print housing (a Mass Driver Terminal keeps the ark supplied meanwhile)' : 'Print housing'
+      : isBuildingUnlocked(state, 'massDriver') ? 'Build a Mass Driver Terminal' : isBuildingUnlocked(state, 'landingPad') ? 'Build a Landing Pad' : 'Research Landing Guidance';
     alerts.push({
       id: `orbit-${ark.wave}`,
       level: orbitSecondsLeft(ark) < 180 ? 'danger' : 'warn',

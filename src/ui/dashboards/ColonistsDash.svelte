@@ -92,7 +92,7 @@
         {:else}<tr><td class="dim" colspan="3">No arks yet.</td></tr>{/each}
       </tbody>
     </table>
-    <p class="note">People who land need a free bed. Whoever has none waits on board while the ark's supplies last (about {Math.round(ARRIVALS.orbitSupplySeconds / 60)} min, longer as others land). Landing Pads bring them down faster.</p>
+    <p class="note">People who land need a free bed. Whoever has none waits on board while the ark's supplies last (about {Math.round(ARRIVALS.orbitSupplySeconds / 60)} min, longer as others land). Landing Pads bring them down faster, and Mass Driver Terminals fire supplies up to the arks so they can wait longer.</p>
     <p class="note">Arrived this run: {g.s.stats.colonistsArrived} · died: {g.s.stats.colonistsDied} · lost in orbit: {g.s.stats.colonistsLost} · stayed on Earth: {g.s.stats.leftBehind}</p>
   </div>
 </div>

@@ -103,13 +103,17 @@ export const GEN_TECHS = buildTechs();
 
 function buildHousing(): Record<GenHousingId, BuildingDef> {
   const out = {} as Record<GenHousingId, BuildingDef>;
-  for (const g of GENERATIONS) {
+  for (const [i, g] of GENERATIONS.entries()) {
     const h = g.housing;
+    const next = GENERATIONS[i + 1]?.housing.id;
     out[h.id] = {
       id: h.id, name: h.name, category: 'housing',
       // Same first price as an Arcology Tower: what makes them dear is the power and the dome.
       costGrowth: 1.06, cost: { spool: 30, steel: 400, aserith: 80, glass: 200 }, powerKw: h.powerKw, beds: h.beds, workerSlots: 0, printSeconds: 180,
       unlock: { kind: 'research', tech: genTechId(g.gen, 'habitation') },
+      // Bigger housing (08.12): a full dome rebuilds its housing one tier up instead of standing still.
+      buildable: true,
+      ...(next ? { upgradesTo: next } : {}),
       description: h.description,
     };
   }

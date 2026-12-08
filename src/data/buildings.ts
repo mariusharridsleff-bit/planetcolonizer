@@ -133,7 +133,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   habitatModule: {
     id: 'habitatModule', name: 'Habitat Module', category: 'housing',
     cost: { spool: 6, iron: 40, aluminium: 30, regolith: 100 }, powerKw: -2, beds: 50, workerSlots: 0, printSeconds: 20,
-    unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 50 beds. Housing T2.',
+    upgradesTo: 'habitatBlock', unlock: { kind: 'research', tech: 'habitatModules' }, description: 'Upgrade of Bunk Pod. 50 beds. Housing T2.',
   },
   // ---- Energy beyond the sun (Marius, 29.11): Solar -> Geothermal -> SMR -> fusion (later phases) ----
   geothermalTap: {
@@ -245,8 +245,15 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   habitatBlock: {
     id: 'habitatBlock', name: 'Habitat Block', category: 'housing',
     costGrowth: 1.06, cost: { spool: 15, steel: 60, glass: 80, regolith: 200 }, powerKw: -4, beds: 500, workerSlots: 0, printSeconds: 40,
-    unlock: { kind: 'research', tech: 'highDensityHousing' },
-    description: '500 beds in a steel-framed block, built under the dome. Housing T3.',
+    buildable: true, upgradesTo: 'habitatSpire', unlock: { kind: 'research', tech: 'highDensityHousing' },
+    description: '500 beds in a steel-framed block, built under the dome. Housing T3. A full dome can rebuild its Habitat Modules into Blocks.',
+  },
+  // Marius, 08.12: a housing step at 4 000 for the SuperDome, between the Habitat Block and the Arcology Tower.
+  habitatSpire: {
+    id: 'habitatSpire', name: 'Habitat Spire', category: 'housing',
+    costGrowth: 1.06, cost: { spool: 20, steel: 200, glass: 150, aluminium: 60, regolith: 300 }, powerKw: -15, beds: 4000, workerSlots: 0, printSeconds: 80,
+    buildable: true, upgradesTo: 'arcologyTower', unlock: { kind: 'research', tech: 'habitatSpires' },
+    description: 'A slender steel spire of stacked apartments under the dome: 4 000 beds. Habitat Blocks can be rebuilt into Spires.',
   },
   siloComplex: {
     id: 'siloComplex', name: 'Silo Complex', category: 'storage',
@@ -295,14 +302,28 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   arcologyTower: {
     id: 'arcologyTower', name: 'Arcology Tower', category: 'housing',
     costGrowth: 1.06, cost: { spool: 30, steel: 400, aserith: 40, glass: 200 }, powerKw: -25, beds: 5000, workerSlots: 0, printSeconds: 120,
-    unlock: { kind: 'research', tech: 'arcologies' },
-    description: 'A city in one tower: 5 000 beds, shops, schools and parks. Housing T4.',
+    buildable: true, upgradesTo: 'hiveTower', unlock: { kind: 'research', tech: 'arcologies' },
+    description: 'A city in one tower: 5 000 beds, shops, schools and parks. Housing T4. Habitat Spires can be rebuilt into towers.',
+  },
+  // Marius, 08.12: a housing step at 100 000, between the Hive Tower and the Canopy Block.
+  subsurfaceCity: {
+    id: 'subsurfaceCity', name: 'Subsurface City', category: 'housing',
+    costGrowth: 1.06, cost: { spool: 30, steel: 400, aserith: 100, glass: 200 }, powerKw: -300, beds: 100_000, workerSlots: 0, printSeconds: 240,
+    buildable: true, upgradesTo: 'canopyBlock', unlock: { kind: 'research', tech: 'subsurfaceCities' },
+    description: 'Lava tubes under the base sealed and lit as one city, safe from radiation: 100 000 beds. Hive Towers can be rebuilt into cities.',
   },
   fusionReactor: {
     id: 'fusionReactor', name: 'Fusion Reactor', category: 'power',
     costGrowth: 1.2, cost: { spool: 40, steel: 400, aserith: 60, aluminium: 200 }, powerKw: 2000, workerSlots: 0, printSeconds: 180,
     unlock: { kind: 'research', tech: 'fusion' },
     description: '+2 000 kW from a compact fusion torus, enough for a whole city.',
+  },
+  // Marius, 08.12: landing tier 3, between the Spaceport and the Skyhook, so arks of thousands can come down.
+  massDriver: {
+    id: 'massDriver', name: 'Mass Driver Terminal', category: 'landing',
+    costGrowth: 1.25, cost: { spool: 30, steel: 300, aluminium: 150, glass: 100, regolith: 400 }, powerKw: -30, landingPerMinute: 1250, orbitResupply: 1000, workerSlots: 0, printSeconds: 120,
+    unlock: { kind: 'research', tech: 'massDriverTech' },
+    description: 'A magnetic launch track kilometres long. It fires fuel, food and air up to the arks in orbit (keeps 1 000 people on board supplied, so they can wait much longer), and its sleds catch the landers coming down: 1 250 colonists per minute. Landing T3.',
   },
   skyhook: {
     id: 'skyhook', name: 'Skyhook Terminal', category: 'landing',
@@ -345,11 +366,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   // Generations 5–8: housing with ten times the beds each (src/data/generations.ts).
   ...GEN_HOUSING,
+  // The 100 000 step sits between generation 5 and 6 housing.
+  hiveTower: { ...GEN_HOUSING.hiveTower, upgradesTo: 'subsurfaceCity' },
 };
 
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 
 /** Buildings that are reached by upgrading another building, not by building from scratch. */
 export const UPGRADE_ONLY: ReadonlySet<BuildingId> = new Set(
-  BUILDING_IDS.flatMap((id) => (BUILDINGS[id].upgradesTo ? [BUILDINGS[id].upgradesTo!] : [])),
+  BUILDING_IDS.flatMap((id) => (BUILDINGS[id].upgradesTo && !BUILDINGS[BUILDINGS[id].upgradesTo!].buildable ? [BUILDINGS[id].upgradesTo!] : [])),
 );

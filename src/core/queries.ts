@@ -303,8 +303,10 @@ export function buildBlocker(state: GameState, base: Base, type: BuildingId): Bu
 
 /** The price of an in-place upgrade is the difference in cost between the two tiers. */
 export function upgradeCost(from: BuildingId, to: BuildingId): ResourceAmounts {
-  const a = BUILDINGS[from].cost;
   const b = BUILDINGS[to].cost;
+  // A building that can also be printed new is rebuilt from the ground: its full first price.
+  if (BUILDINGS[to].buildable) return { ...b };
+  const a = BUILDINGS[from].cost;
   const out: ResourceAmounts = {};
   for (const id of Object.keys(b) as ResourceId[]) {
     const diff = (b[id] ?? 0) - (a[id] ?? 0);

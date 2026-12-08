@@ -89,10 +89,20 @@ export interface BuildingDef {
   unlock: UnlockCondition;
   /** In-place upgrade target (e.g. Hydro Box -> Greenhouse). */
   upgradesTo?: BuildingId;
+  /**
+   * Can also be printed new, although another building upgrades into it (bigger housing, 08.12).
+   * Upgrading into it costs its full first price, since the old building is rebuilt from the ground.
+   */
+  buildable?: boolean;
   /** A mine: only buildable on a base with this deposit, and slows down as the deposit runs thin. */
   deposit?: DepositKind;
   /** Colonists per minute this building can bring down from an ark in orbit (Landing Pad). */
   landingPerMinute?: number;
+  /**
+   * People in orbit it keeps supplied (Mass Driver Terminal, 08.12): it fires fuel, food and air up
+   * to the arks, so they wait longer. Person-seconds of supplies per second, oldest ark first.
+   */
+  orbitResupply?: number;
   /** At most one per base. */
   unique?: boolean;
   description: string;
@@ -142,6 +152,8 @@ export type BuildingId =
   | 'deepIceMine'
   | 'farmDome'
   | 'habitatBlock'
+  | 'habitatSpire'
+  | 'subsurfaceCity'
   | 'siloComplex'
   | 'researchInstitute'
   | 'smr'
@@ -152,6 +164,7 @@ export type BuildingId =
   | 'verticalFarm'
   | 'arcologyTower'
   | 'fusionReactor'
+  | 'massDriver'
   | 'skyhook'
   | GenHousingId;
 
@@ -186,6 +199,9 @@ export type TechId =
   | 'planetaryLifeSupport'
   | 'fusion'
   | 'arcologies'
+  | 'habitatSpires'
+  | 'subsurfaceCities'
+  | 'massDriverTech'
   | 'skyhookTech'
   | GenTechId;
 
