@@ -6,6 +6,11 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [x] Planeten (Marius 08.12): Phobos og Deimos i bane (bare pynt; klikk viser navn, «Inner/Outer moon of Mars» og en sann fakta), veier mellom basene når Inter-Base Transport er forsket, små kjøretøy på veiene når du zoomer inn, Dust Storm som brun sky over regionen og Global Dust Storm som slør over hele planeten, skyggegrensen følger spillets døgn, arker i bane som lysprikker med antall om bord. Laget 08.12.
+- (Besluttet av Marius 08.12: ingen flat 2D-kartvisning, kloden er finere.)
+- [x] Byggekø, maks 4 forskjellige bygg, som forskning (Marius 08.12). Laget 08.12: forskningen Print Scheduler.
+- [x] Hurtiginfo: hold musa over en ressurs og se +/min og −/min, og hva det kommer fra (Marius 08.12). Laget 08.12.
+- [x] Fanebytte pauser spillet og rekordklokka; pauseskjerm over planeten (Marius 08.12). Laget 08.12.
 - [x] Batterinedtelling om natta, nattlys i vinduene, Weather-felt for stormer, ikon og mange flere hint (aldri før de kan brukes), «Return settings to normal» etter rebirth (Marius 08.12). Laget 08.12.
 - [ ] SENERE (Marius 08.12): vis hvilken prosent tiden din fikk blant alle spillernes tider (krever innlogging/server).
 - [x] Run summary i History med tider, døde, achievements og fakta; Earth-panel viser hvor mange som venter på jorda; lese-skjermer pauser spillet; fase-skjermer hver runde (Marius 08.12). Laget 08.12.
