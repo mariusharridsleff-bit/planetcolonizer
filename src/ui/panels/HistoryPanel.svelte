@@ -65,7 +65,7 @@
               {@const hex = r.meteor === 'rainbow' ? 'var(--gold)' : METEOR_COLORS[r.meteor].hex}
               <li>
                 <details>
-                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: {clock(r.seconds)}{r.recordVoid ? ' (not a record: autoclicker)' : ''}{#if change !== null}<span class="delta" class:faster={change < 0} class:slower={change > 0} title="Compared with the run before">{change < 0 ? '▲' : change > 0 ? '▼' : '='} {clock(Math.abs(change))} {change < 0 ? 'faster' : change > 0 ? 'slower' : ''}</span>{/if} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
+                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: <span class:void={r.recordVoid}>{clock(r.seconds)}</span>{#if r.recordVoid}<span class="not-counted" title="The autoclicker shield caught this run 10 times, so its time is not a record">Not counted</span>{/if}{#if change !== null}<span class="delta" class:faster={change < 0} class:slower={change > 0} title="Compared with the run before">{change < 0 ? '▲' : change > 0 ? '▼' : '='} {clock(Math.abs(change))} {change < 0 ? 'faster' : change > 0 ? 'slower' : ''}</span>{/if} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
                   {#if r.milestones}
                     <div class="summary">
                       {#each RUN_MILESTONES.filter((m) => r.milestones?.[m.id] !== undefined) as m (m.id)}
@@ -141,6 +141,8 @@
   .summary { padding: 6px 0 2px 14px; }
   .ach-run { font-size: 11px; color: var(--gold); margin: 4px 0; }
   .facts li { border: none; padding: 1px 0; font-size: 11px; color: var(--text-dim); }
+  .void { color: var(--muted); text-decoration: line-through; }
+  .not-counted { margin-left: 8px; padding: 0 6px; border: 1px solid var(--muted); border-radius: 3px; color: var(--muted); font-size: 11px; }
   .delta { margin-left: 8px; font-size: 11px; }
   .delta.faster { color: var(--teal); }
   .delta.slower { color: var(--red); }

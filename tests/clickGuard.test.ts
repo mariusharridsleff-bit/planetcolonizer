@@ -85,4 +85,17 @@ describe('autoclicker caught 10 times (Marius, 08.12)', () => {
     expect(recordCounts(s)).toBe(false);
     expect(runSummary(s, 'red', 1000).recordVoid).toBe(true);
   });
+
+  it('starts at 0 again in the next run', async () => {
+    const { createInitialState, noteAutoclicker, rebirth, rebirthOffer, recordCounts } = await import('../src/core');
+    const s = createInitialState(0);
+    s.stats.peakColonists = 1_000;
+    s.legacy.meteorIn = 0;
+    for (let i = 0; i < CLICK_GUARD.voidRecordAfter; i++) noteAutoclicker(s);
+    expect(recordCounts(s)).toBe(false);
+    const next = rebirth(s, rebirthOffer(s)[0]!, 'red', 1000)!;
+    expect(next.legacy.runs.at(-1)?.recordVoid).toBe(true);
+    expect(next.stats.autoclicker ?? 0).toBe(0);
+    expect(recordCounts(next)).toBe(true);
+  });
 });
