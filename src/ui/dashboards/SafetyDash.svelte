@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ACCIDENTS, BUILDINGS, REGIONS } from '../../data';
-  import { REPAIR_COST, repairBuilding } from '../../core';
+  import { ACCIDENTS, BUILDINGS, REGIONS, TECHS, TECH_IDS } from '../../data';
+  import { REPAIR_COST, accidentSafety, repairBuilding } from '../../core';
   import { act, g, highlight, showDash } from '../game.svelte';
   import { clock, costText } from '../format';
   import { travelTo } from '../../core';
@@ -25,6 +25,9 @@
   let active = $derived(g.s.accidents.filter((a) => a.warning > 0 || a.remaining > 0));
   const name = (id: string) => ACCIDENTS.find((a) => a.id === id)?.name ?? id;
   const hint = (id: string) => ACCIDENTS.find((a) => a.id === id)?.hint ?? '';
+  /** Safety research (Marius, 08.12): what is done, and what it does now. */
+  let safetyTechs = $derived(TECH_IDS.filter((id) => TECHS[id].safety).map((id) => ({ tech: TECHS[id], done: g.s.research.done.includes(id) })));
+  let safety = $derived(accidentSafety(g.s));
 
   function goTo(baseId: string, uid?: number) {
     act((s) => travelTo(s, baseId));
@@ -73,8 +76,16 @@
     {:else}
       <p class="note">Nothing is broken. Faults repaired this run: {g.s.stats.faultsRepaired}.</p>
     {/each}
-    <h4>Shields</h4>
-    <p class="note">Dust shields and meteor defence come with later research.</p>
+    <h4>Safety research</h4>
+    {#each safetyTechs as t}
+      <div class="acc">
+        <strong class={t.done ? 'good' : 'dim'}>{t.done ? '✓' : '○'} {t.tech.name}</strong>
+        <div class="dim">{t.tech.description}</div>
+      </div>
+    {/each}
+    <p class="note">
+      Accidents now come {safety.gap > 1 ? `${Math.round((1 - 1 / safety.gap) * 100)} % less often` : 'at the normal rate'}{safety.severity < 1 ? ` and do ${Math.round((1 - safety.severity) * 100)} % less harm` : ''}.
+    </p>
   </div>
 </div>
 

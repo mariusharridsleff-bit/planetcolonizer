@@ -55,6 +55,9 @@ export const TECHS: Record<TechId, TechDef> = {
   habitatSpires: { id: 'habitatSpires', name: 'Habitat Spires', costRp: 8000, requires: ['superDomes'], description: 'Habitat Spire: 4 000 beds, and Habitat Blocks can be rebuilt into Spires.' },
   subsurfaceCities: { id: 'subsurfaceCities', name: 'Subsurface Cities', costRp: 100_000, requires: ['gen5Habitation'], description: 'Subsurface City: 100 000 beds in sealed lava tubes, and Hive Towers can be rebuilt into cities.' },
   skyhookTech: { id: 'skyhookTech', name: 'Skyhook', costRp: 30000, requires: ['aserithSynthesis', 'massDriverTech'], description: 'Skyhook Terminal: 2 500 colonists per minute come down from orbit.' },
+  // Safety (Marius, 08.12): accidents stay mild, and research makes them rarer and smaller.
+  hazardMonitoring: { id: 'hazardMonitoring', name: 'Hazard Monitoring', costRp: 1500, requires: ['steelMetallurgy'], safety: { gap: 1.5 }, description: 'Weather satellites and strain sensors catch trouble early: accidents happen a third less often.' },
+  stormHardening: { id: 'stormHardening', name: 'Storm Hardening', costRp: 6000, requires: ['hazardMonitoring', 'heavyIndustry'], safety: { severity: 0.5 }, description: 'Self-cleaning panels, shored tunnels and double seals: every accident does half the harm.' },
   // Generations 5–8 (Marius, 03.12: about ten times more colonists every hour, to 1 billion).
   ...GEN_TECHS,
 };

@@ -34,6 +34,8 @@ export interface AccidentDef {
   effect: AccidentEffect;
   /** Wait (and try again a little later) until this is true. */
   condition?: AccidentCondition;
+  /** Late accidents (Marius, 08.12) wait for this phase. */
+  minPhase?: 3 | 4;
   hint: string;
 }
 
@@ -92,5 +94,42 @@ export const ACCIDENTS: AccidentDef[] = [
     random: { fromSeconds: 12 * 60, minGapSeconds: 7 * 60 }, warningSeconds: 0, durationSeconds: 0,
     effect: { kind: 'spoolJam' },
     hint: 'The Spool Maker jammed and lost the Spool it was making. The Regolith is back in storage.',
+  },
+  // ---- Late game (Marius, 08.12): more kinds of trouble in the City and the Metropolis, still mild. ----
+  {
+    id: 'dustStorm', name: 'Dust Storm', firstAtSeconds: null, minPhase: 3,
+    random: { fromSeconds: 0, minGapSeconds: 25 * 60 }, warningSeconds: 60, durationSeconds: 5 * 60,
+    effect: { kind: 'solarMultiplier', value: 0.6 },
+    hint: 'A regional dust storm. Solar output is down 40 % for 5 min. Geothermal and reactors keep running.',
+  },
+  {
+    id: 'mineCollapse', name: 'Tunnel Collapse', firstAtSeconds: null, minPhase: 3,
+    random: { fromSeconds: 0, minGapSeconds: 15 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'stall', categories: ['mine'], seconds: 90 },
+    hint: 'A mine tunnel caved in. Nobody was hurt; the crew shores it up and the mine is back in 90 s.',
+  },
+  {
+    id: 'reactorScram', name: 'Reactor Scram', firstAtSeconds: null, minPhase: 3,
+    random: { fromSeconds: 0, minGapSeconds: 20 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'stall', categories: [], types: ['smr', 'fusionReactor', 'geothermalTap'], seconds: 60 },
+    hint: 'A sensor tripped the safety system and a power plant shut down. It restarts by itself in 60 s.',
+  },
+  {
+    id: 'domeBreach', name: 'Dome Breach', firstAtSeconds: null, minPhase: 3, condition: 'colonists',
+    random: { fromSeconds: 0, minGapSeconds: 20 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'leak', resource: 'oxygen', share: 0.04, min: 10 },
+    hint: 'A panel cracked in a dome. Crews sealed it fast, but some Oxygen escaped.',
+  },
+  {
+    id: 'globalDustStorm', name: 'Global Dust Storm', firstAtSeconds: null, minPhase: 4,
+    random: { fromSeconds: 0, minGapSeconds: 45 * 60 }, warningSeconds: 2 * 60, durationSeconds: 10 * 60,
+    effect: { kind: 'solarMultiplier', value: 0.5 },
+    hint: 'Dust covers the whole planet. Solar output is halved for 10 min. Fusion and reactors keep running.',
+  },
+  {
+    id: 'coolantLeak', name: 'Coolant Leak', firstAtSeconds: null, minPhase: 4, condition: 'colonists',
+    random: { fromSeconds: 0, minGapSeconds: 25 * 60 }, warningSeconds: 0, durationSeconds: 0,
+    effect: { kind: 'leak', resource: 'water', share: 0.05, min: 20 },
+    hint: 'A cooling loop sprang a leak. Some Water boiled off before the valves closed.',
   },
 ];

@@ -209,6 +209,8 @@ export type TechId =
   | 'subsurfaceCities'
   | 'massDriverTech'
   | 'skyhookTech'
+  | 'hazardMonitoring'
+  | 'stormHardening'
   | GenTechId;
 
 export interface TechDef {
@@ -230,6 +232,11 @@ export interface TechDef {
   early?: boolean;
   /** Researching this starts a new phase. */
   startsPhase?: 3 | 4;
+  /**
+   * Safety research (Marius, 08.12): `gap` stretches the time between random accidents (1.5 = a third
+   * fewer), `severity` scales what they do (0.5 = half the solar loss, half as long stalls, half the leaks).
+   */
+  safety?: { gap?: number; severity?: number };
 }
 
 export type RegionTag = 'ironRich' | 'iceRich' | 'aluminiumRich' | 'flat' | 'dusty';

@@ -7,6 +7,7 @@ import {
   RESOURCE_IDS,
   RESOURCES,
   SPOOL_MAKER,
+  TECHS,
   type AccidentCondition,
   type AccidentDef,
   type LogEffect,
@@ -127,6 +128,27 @@ export function updateLog(state: GameState, dt: number): void {
 
 // ---------- Accidents ----------
 
+/**
+ * Safety research (Marius, 08.12): `gap` stretches the time between random accidents, `severity`
+ * scales their harm. Both stack over every researched tech.
+ */
+export function accidentSafety(state: GameState): { gap: number; severity: number } {
+  let gap = 1;
+  let severity = 1;
+  for (const id of state.research.done) {
+    const sf = TECHS[id]?.safety;
+    if (!sf) continue;
+    gap *= sf.gap ?? 1;
+    severity *= sf.severity ?? 1;
+  }
+  return { gap, severity };
+}
+
+/** The solar multiplier of a storm after safety research (half the loss at severity 0.5). */
+export function softenedSolar(value: number, severity: number): number {
+  return 1 - (1 - value) * severity;
+}
+
 /** Buildings an Equipment Fault can hit: running machines (not the capsule, not projects). */
 function faultCandidates(state: GameState): { base: Base; b: PlacedBuilding }[] {
   const out: { base: Base; b: PlacedBuilding }[] = [];
@@ -148,6 +170,7 @@ function startAccident(state: GameState, def: AccidentDef) {
 function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
   a.hit = true;
   const effect = def.effect;
+  const { severity } = accidentSafety(state);
   if (effect.kind === 'equipmentFault') {
     const target = pickRandom(state, faultCandidates(state));
     if (target) {
@@ -191,20 +214,22 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
     );
     const target = pickRandom(state, targets);
     if (target) {
-      target.b.stalled = effect.seconds;
+      const seconds = Math.round(effect.seconds * severity);
+      target.b.stalled = seconds;
       Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
-      a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name} stopped for ${effect.seconds} s.`;
+      a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name} stopped for ${seconds} s.`;
     } else a.outcome = 'Nothing was running there. No harm done.';
   } else if (effect.kind === 'leak') {
     const have = state.resources[effect.resource];
-    const lost = Math.min(have, Math.max(effect.min, have * effect.share));
+    const lost = Math.min(have, Math.max(effect.min, have * effect.share) * severity);
     state.resources[effect.resource] -= lost;
     a.baseId = state.bases.find((b) => b.buildings.some((x) => x.type === 'pressureDome'))?.id;
     a.outcome = `Lost ${lost.toFixed(1)} ${effect.resource === 'water' ? 'L' : 'kg'} ${RESOURCES[effect.resource].name}.`;
   } else if (effect.kind === 'roverDelay') {
-    state.rover.remaining += effect.seconds;
+    const seconds = Math.round(effect.seconds * severity);
+    state.rover.remaining += seconds;
     a.regionId = state.rover.targetRegion ?? undefined;
-    a.outcome = `The Rover needs ${effect.seconds} s more.`;
+    a.outcome = `The Rover needs ${seconds} s more.`;
   } else if (effect.kind === 'spoolJam') {
     a.baseId = state.bases.find((b) => b.buildings.some((x) => x.type === 'escapeCapsule'))?.id;
     if (state.spoolJob !== null) {
@@ -213,6 +238,9 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
       stockOf(state, home, 'regolith').regolith += SPOOL_MAKER.regolith;
     }
     a.outcome = 'Start a new Spool when you are ready.';
+  } else if (effect.kind === 'solarMultiplier' && severity < 1) {
+    const loss = Math.round((1 - softenedSolar(effect.value, severity)) * 100);
+    a.outcome = `Hardened panels: solar output is down ${loss} % instead of ${Math.round((1 - effect.value) * 100)} %.`;
   }
   if (def.durationSeconds === 0) a.remaining = ACCIDENT_NOTICE_SECONDS;
 }
@@ -232,14 +260,18 @@ function conditionHolds(state: GameState, c: AccidentCondition): boolean {
 
 /** Fixed accidents fire once at their time; random ones are rescheduled after each hit. */
 function scheduleAccidents(state: GameState) {
+  const { gap } = accidentSafety(state);
   for (const def of ACCIDENTS) {
+    // Late accidents wait for their phase, and then start a fresh clock.
+    if (def.minPhase && state.phase < def.minPhase) continue;
     if (def.random) {
       const r = def.random;
       const from = eventTime(state, r.fromSeconds);
       if (from === null || state.simSeconds < from) continue;
       const at = state.accidentSchedule[def.id];
       if (at === undefined) {
-        state.accidentSchedule[def.id] = from + nextRandom(state) * r.minGapSeconds;
+        const start = def.minPhase ? state.simSeconds : from;
+        state.accidentSchedule[def.id] = start + nextRandom(state) * r.minGapSeconds * gap;
         continue;
       }
       if (state.simSeconds < at) continue;
@@ -248,7 +280,7 @@ function scheduleAccidents(state: GameState) {
         state.accidentSchedule[def.id] = state.simSeconds + 30;
         continue;
       }
-      state.accidentSchedule[def.id] = state.simSeconds + r.minGapSeconds * (1 + nextRandom(state));
+      state.accidentSchedule[def.id] = state.simSeconds + r.minGapSeconds * gap * (1 + nextRandom(state));
       if (!state.firedAccidents.includes(def.id)) state.firedAccidents.push(def.id);
       startAccident(state, def);
     } else if (def.firstAtSeconds !== null && !state.firedAccidents.includes(def.id)) {
@@ -264,6 +296,7 @@ function scheduleAccidents(state: GameState) {
 /** Returns the solar multiplier from active accidents (1 = normal). */
 export function updateAccidents(state: GameState, dt: number): number {
   scheduleAccidents(state);
+  const { severity } = accidentSafety(state);
 
   let solar = 1;
   for (const a of state.accidents) {
@@ -274,9 +307,9 @@ export function updateAccidents(state: GameState, dt: number): number {
       if (a.warning > 0) continue;
     }
     if (!a.hit) applyHit(state, a, def);
-    if (def.effect.kind === 'solarMultiplier') solar = Math.min(solar, def.effect.value);
+    if (def.effect.kind === 'solarMultiplier') solar = Math.min(solar, softenedSolar(def.effect.value, severity));
     a.remaining -= dt;
-    if (a.remaining <= 0 && a.id === 'solarStorm') state.stats.stormsSurvived += 1;
+    if (a.remaining <= 0 && (a.id === 'solarStorm' || a.id === 'dustStorm' || a.id === 'globalDustStorm')) state.stats.stormsSurvived += 1;
   }
   state.accidents = state.accidents.filter((a) => a.warning > 0 || a.remaining > 0);
   return solar;
