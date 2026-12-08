@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDINGS, TECHS, TECH_IDS } from '../src/data';
 import {
   build, buildableTypes, createInitialState, getAlerts, hiddenTechCount, howToMake, isResearchOpen, isTechAvailable, migrate,
-  isRuleOn, setAutomationRule, startResearch, tick,
+  canSpareInputs, isRuleOn, setAutomationRule, setSpareInputsFor, startResearch, tick,
 } from '../src/core';
 
 const NOW = 1_000_000;
@@ -138,5 +138,27 @@ describe('Process Control: Spare the inputs (Marius, 08.12)', () => {
     expect(isTechAvailable(s, 'processControl')).toBe(false);
     s.domeAt = 1;
     expect(isTechAvailable(s, 'processControl')).toBe(true);
+  });
+});
+
+describe('Auto-pause per stack (Marius, 08.12)', () => {
+  it('a stack switched off is never paused, and switching it off ends its pause', () => {
+    const s = createInitialState(NOW);
+    s.domeAt = 1;
+    s.research.done.push('processControl');
+    const capsule = s.bases[0]!.buildings[0]!;
+    s.bases[0]!.buildings.push({ ...capsule, uid: 902, type: 'hydroBox', status: 'active', enabled: true, powered: true });
+    s.resources.water = 10;
+    s.resources.food = 95;
+    const box = () => s.bases[0]!.buildings.find((b) => b.uid === 902)!;
+    tick(s, 3, NOW);
+    expect(box().enabled).toBe(false);
+    expect(setSpareInputsFor(s, 'hydroBox', false, NOW)).toBe(true);
+    tick(s, 3, NOW);
+    expect(box().enabled).toBe(true);
+    tick(s, 3, NOW);
+    expect(box().enabled).toBe(true);
+    expect(canSpareInputs('hydroBox')).toBe(true);
+    expect(canSpareInputs('solarPanel')).toBe(false);
   });
 });

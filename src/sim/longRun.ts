@@ -221,7 +221,37 @@ function bestOf(state: GameState, score: (t: BuildingId) => number): BuildingId 
  * unlocked, else Solar Panels for the day plus Battery Banks for the night. Returns false while a
  * base is short (nothing else is built until it is fixed).
  */
+/** Buildings the bot switched off to get a base out of a power hole (uid). */
+const shed = new Set<number>();
+
+/**
+ * What a player does when a base is stuck in a brownout and can't pay for more power: switch the
+ * factories off, so the labs and mines get the power and bring in what the next power plant costs.
+ * They go on again once the base has power to spare.
+ */
+function shedLoad(state: GameState, t: Telemetry) {
+  for (const base of state.bases) {
+    const p = t.power[base.id];
+    if (!p) continue;
+    const short = p.brownout || !!base.brownoutEpisode;
+    let back = false; // one back on per check, so the base does not flip in and out of brownout
+    for (const b of base.buildings) {
+      const cat = BUILDINGS[b.type].category;
+      if (cat !== 'factory' || process.env.NO_SHED) continue;
+      if (short && b.enabled && b.status === 'active') {
+        b.enabled = false;
+        shed.add(b.uid);
+      } else if (!short && !back && shed.has(b.uid) && p.generationKw > p.requestedKw + Math.max(0, -BUILDINGS[b.type].powerKw) * 1.5) {
+        b.enabled = true;
+        shed.delete(b.uid);
+        back = true;
+      }
+    }
+  }
+}
+
 function managePower(state: GameState, t: Telemetry, now: number): boolean {
+  shedLoad(state, t);
   let ok = true;
   const { solSeconds, daySeconds } = BALANCE.daylight;
   const night = solSeconds - daySeconds;
@@ -381,7 +411,9 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
     const net = t.rates[id] ?? 0;
     const low = amountAt(state, id) < storageCap(state, id) * 0.5;
     const target = saving || !powerOk ? per * people * 0.02 : per * landable + per * people * 0.1;
-    if (net < target || (low && net < per * people * 0.2)) buildProducer(state, id, now, LIFE_CATEGORY[id]);
+    // A full store shows a net of zero: that is not a shortage (more machines would only eat power).
+    const full = amountAt(state, id) >= storageCap(state, id) * 0.95;
+    if (!full && (net < target || (low && net < per * people * 0.2))) buildProducer(state, id, now, LIFE_CATEGORY[id]);
   }
 
   // Composite Spools: every building costs them. Early on they come from Spool Extruders on the
@@ -562,6 +594,8 @@ export interface LongRow {
   phase: number;
   research: number;
   terraformed: number;
+  /** Research points per second right now. */
+  rp: number;
   earth: number;
   /** Lowest mine speed on any base that mines it. */
   worst: number;
@@ -573,6 +607,7 @@ export interface LongRow {
  */
 export function simulateLong(hours = 12, dt = 0.5): { rows: LongRow[]; final: GameState; milestones: { label: string; at: number | null }[] } {
   nextAt = 0;
+  shed.clear();
   let state: GameState | null = null;
   const handOver = 75;
   simulateFirstHour({ minutes: Math.min(handOver, hours * 60), extra: longPlayer, onFinish: (s) => (state = s) });
@@ -615,6 +650,7 @@ export function simulateLong(hours = 12, dt = 0.5): { rows: LongRow[]; final: Ga
       phase: s.phase,
       research: s.research.done.length,
       terraformed: terraformProgress(s),
+      rp: lastRp,
       earth: earthHabitability(s),
       worst: Math.min(1, ...s.bases.flatMap((b) => DEPOSIT_KINDS.filter((k) => b.deposits[k] && b.buildings.some((x) => BUILDINGS[x.type].deposit === k)).map((k) => depositFactor(b, k)))),
     });
@@ -622,10 +658,12 @@ export function simulateLong(hours = 12, dt = 0.5): { rows: LongRow[]; final: Ga
   let nextRow = 1800;
   let t: Telemetry | null = null;
   const rebirths = s.rebirths;
+  let lastRp = 0;
   while (s.simSeconds < hours * 3600 - 1e-6 && s.rebirths === rebirths) {
     const now = start + s.simSeconds * 1000;
     longPlayer(s, t, now);
     t = tick(s, dt, now + dt * 1000);
+    lastRp = t.rpPerSecond;
     for (const m of marks) if (m.at === null && m.test(s)) m.at = s.simSeconds;
     // The run's goal is reached: stop before the Rebirth meteor wipes the colony.
     if (s.colonists >= 1e9 && terraformProgress(s) >= 1 - 1e-9) break;
@@ -655,11 +693,11 @@ export function formatLongReport(hours: number, r: ReturnType<typeof simulateLon
     '',
     '## Hver halvtime',
     '',
-    '| Time | Kolonister | Senger | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Fase | Forskning | Terraformet | Jorda | Tregeste mine |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Time | Kolonister | Senger | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Fase | Forskning | RP/s | Terraformet | Jorda | Tregeste mine |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   for (const row of r.rows) {
-    lines.push(`| ${row.hour} | ${row.colonists} | ${row.beds} | ${row.inOrbit} | ${row.died} | ${row.lost} | ${arkName(row.wave)} | ${row.arkSize} | ${row.bases} | ${row.phase} | ${row.research} | ${pct(row.terraformed)} | ${Math.round(row.earth)} % | ${pct(row.worst)} |`);
+    lines.push(`| ${row.hour} | ${row.colonists} | ${row.beds} | ${row.inOrbit} | ${row.died} | ${row.lost} | ${arkName(row.wave)} | ${row.arkSize} | ${row.bases} | ${row.phase} | ${row.research} | ${Math.round(row.rp).toLocaleString('en-US')} | ${pct(row.terraformed)} | ${Math.round(row.earth)} % | ${pct(row.worst)} |`);
   }
   const f = r.final;
   lines.push('', '## Til slutt', '');

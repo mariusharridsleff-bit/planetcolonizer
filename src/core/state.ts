@@ -287,7 +287,12 @@ export interface GameState {
   history: { every: number; next: number; t: number[]; series: Record<string, number[]> };
 
   /** Automation rules (Colony Automation research), with the player's thresholds. */
-  automation: { rules: Partial<Record<AutomationRuleId, { on: boolean; value?: number }>>; timer: number };
+  automation: {
+    rules: Partial<Record<AutomationRuleId, { on: boolean; value?: number }>>;
+    timer: number;
+    /** Building types the player took out of Spare the inputs (one switch per stack, Marius 08.12). */
+    spareOff?: BuildingId[];
+  };
 
   /** Chapter scenes (data/scenes.ts): seen ones, and ones waiting to be shown. */
   scenes: { seen: string[]; queue: string[] };

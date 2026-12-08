@@ -406,6 +406,11 @@ export interface MakeHint {
   text: string;
 }
 
+/** "a Glass Kiln", "an Ice Extractor", "an O₂ Generator". */
+function article(name: string): string {
+  return `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+}
+
 export function howToMake(state: GameState, resource: ResourceId, base: Base = currentBase(state)): MakeHint | null {
   const makers = (Object.keys(BUILDINGS) as BuildingId[]).filter((id) => {
     const def = BUILDINGS[id];
@@ -422,7 +427,7 @@ export function howToMake(state: GameState, resource: ResourceId, base: Base = c
     const def = BUILDINGS[best];
     const short = (Object.keys(def.inputs ?? {}) as ResourceId[]).filter((id) => amountAt(state, id, base) < 1);
     const feed = short.length ? ` (it needs ${short.map((id) => RESOURCES[id].name).join(' and ')})` : '';
-    const what = resource === 'spool' && best === 'regolithScraper' ? 'Regolith Scrapers with Spool Extruders' : `a ${def.name}`;
+    const what = resource === 'spool' && best === 'regolithScraper' ? 'Regolith Scrapers with Spool Extruders' : article(def.name);
     return { resource, build: best, research: null, text: `Print ${what} for more ${name}${feed}` };
   }
   // Nothing printable yet: by hand, if a manual action makes it (Mine Regolith, Make Spool…).
@@ -450,7 +455,7 @@ export function howToMake(state: GameState, resource: ResourceId, base: Base = c
       step = u.building;
     }
   }
-  if (first) return { resource, build: first, research: null, text: `Print a ${BUILDINGS[first].name} first, it opens the way to more ${name}` };
+  if (first) return { resource, build: first, research: null, text: `Print ${article(BUILDINGS[first].name)} first, it opens the way to more ${name}` };
   const ready = techs.filter((t) => isTechAvailable(state, t)).sort((a, b) => TECHS[a].costRp - TECHS[b].costRp)[0];
   if (ready) return { resource, build: null, research: ready, text: `Research ${TECHS[ready].name} for more ${name}` };
   return null;

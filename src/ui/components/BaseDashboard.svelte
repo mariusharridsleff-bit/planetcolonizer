@@ -14,7 +14,7 @@
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
-    buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, toolShare, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, setSpareInputsFor, canSpareInputs, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, toolShare, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
     queueBuild, unqueueBuild,
   } from '../../core';
   import { costText, notEnoughText, num, terraformGainText, terraformNeedText } from '../format';
@@ -152,7 +152,7 @@
     return missing.map((r) => howToMake(s, r, base)).filter((h): h is MakeHint => !!h && h.build !== self);
   }
   const hintLabel = (h: MakeHint) =>
-    `${h.resource === 'spool' ? 'Spools' : RESOURCES[h.resource].name}: ${h.build ? BUILDINGS[h.build].name + ' ›' : h.research ? 'research ' + TECHS[h.research].name + ' ›' : CLICK_ACTIONS[h.click!].name + ' by hand'}`;
+    `${h.resource === 'spool' ? 'Spools' : RESOURCES[h.resource].name}: ${h.build ? (h.resource === 'spool' && h.build === 'regolithScraper' ? SPOOL_EXTRUDER.name : BUILDINGS[h.build].name) + ' ›' : h.research ? 'research ' + TECHS[h.research].name + ' ›' : CLICK_ACTIONS[h.click!].name + ' by hand'}`;
 
   /** The build menu in categories (Marius, 08.12), in the order of BUILD_GROUPS. */
   let menuGroups = $derived(
@@ -309,6 +309,16 @@
   }
 </script>
 
+  <!-- Spare the inputs (Marius, 08.12): one switch per stack, under the main Auto-pause switch. -->
+  {#snippet autoSwitch(type: BuildingId)}
+    {#if isRuleUnlocked(s, 'spareInputs') && canSpareInputs(type)}
+      {@const mine = !(s.automation.spareOff ?? []).includes(type)}
+      <button class="auto-one" class:on={mine && isRuleOn(s, 'spareInputs')} class:master-off={!isRuleOn(s, 'spareInputs')}
+        title={isRuleOn(s, 'spareInputs') ? `Auto-pause for ${BUILDINGS[type].name}: pauses a minute when its input runs low and there is plenty of what it makes.` : 'Auto-pause is off for every base (switch at the top).'}
+        onclick={() => act((st) => setSpareInputsFor(st, type, !mine))}>Auto-pause {mine ? 'on' : 'off'}</button>
+    {/if}
+  {/snippet}
+
   {#snippet card(b: PlacedBuilding)}
     {@const def = BUILDINGS[b.type]}
     {@const eff = efficiencyOf(b, 1, s.currentBaseId === base.id, upgradeBoost(s, b.type))}
@@ -373,6 +383,7 @@
         {#if b.type !== 'escapeCapsule' && def.powerKw < 0}
           <button onclick={() => act((st) => toggleBuilding(st, b.uid))}>{b.enabled ? 'On' : 'Off'}</button>
         {/if}
+        {#if countOnBase(base, b.type) === 1}{@render autoSwitch(b.type)}{/if}
         {#if isTechDone(s, 'overdrive') && def.workerSlots > 0 && b.status === 'active'}
           <button data-tip="overdrive" disabled={b.boostCooldown > 0} onclick={() => act((st) => overdrive(st, b.uid))}>
             {b.boost > 0 ? `⚡ ${Math.ceil(b.boost)} s` : b.boostCooldown > 0 ? `${Math.ceil(b.boostCooldown)} s` : 'Overdrive'}
@@ -540,6 +551,7 @@
           <span class="total">{groupTotal(group.list)}</span>
           {#if broken}<span class="warn">⚠ {broken} broken</span>{/if}
           {#if busy}<span class="status">{busy} printing</span>{/if}
+          {@render autoSwitch(group.type)}
           {#if gdef.powerKw < 0}
             <button class="all" class:on={anyOn} onclick={() => act((st) => setGroupEnabled(st, base.id, group.type, !anyOn))}>
               {anyOn ? 'All off' : 'All on'}
@@ -684,6 +696,9 @@
   .card.flash { animation: flash 1s ease-in-out 4; }
   @keyframes flash { 50% { border-color: var(--gold); box-shadow: 0 0 14px rgba(242, 193, 78, 0.45); } }
   .repair { border-color: var(--red); color: var(--red); }
+  .auto-one { font-size: 10.5px; padding: 1px 6px; color: var(--muted); }
+  .auto-one.on { color: var(--teal); border-color: var(--teal); }
+  .auto-one.master-off { opacity: 0.5; }
   .auto { margin-left: auto; align-self: center; color: var(--muted); }
   .auto + .turn-on { margin-left: 0; }
   .turn-on { margin-left: auto; align-self: center; border-color: var(--teal); color: var(--teal); background: rgba(62, 230, 214, 0.08); font-weight: 600; }
@@ -699,6 +714,8 @@
   .chev { color: var(--muted); width: 8px; }
   .stack-head .total { color: var(--teal); font-variant-numeric: tabular-nums; font-size: 11px; }
   .stack-head .all { margin-left: auto; }
+  .stack-head .auto-one { margin-left: auto; }
+  .stack-head .auto-one + .all { margin-left: 0; }
   .stack-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
   button.on { border-color: var(--teal); color: var(--teal); }
   .controls .cost { color: var(--gold); font-size: 11px; }

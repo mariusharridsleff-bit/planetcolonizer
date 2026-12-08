@@ -521,6 +521,23 @@ export function setAutomationRule(state: GameState, id: AutomationRuleId, patch:
   return true;
 }
 
+/** Whether Spare the inputs may pause this kind of building (one switch per stack, Marius 08.12). */
+export function setSpareInputsFor(state: GameState, type: BuildingId, on: boolean, now = Date.now()): boolean {
+  if (!isTechDone(state, 'processControl')) return false;
+  markActive(state, now);
+  const off = new Set(state.automation.spareOff ?? []);
+  if (on) off.delete(type);
+  else off.add(type);
+  state.automation.spareOff = [...off];
+  return true;
+}
+
+/** Spare the inputs can pause this building type: it makes something out of something. */
+export function canSpareInputs(type: BuildingId): boolean {
+  const def = BUILDINGS[type];
+  return Object.keys(def.inputs ?? {}).length > 0 && Object.keys(def.outputs ?? {}).length > 0;
+}
+
 // ---------- Chapter scenes ----------
 
 /** Close the scene on screen (the next one in the queue, if any, shows after it). */

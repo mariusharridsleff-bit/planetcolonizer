@@ -37,13 +37,13 @@ function spareInputs(state: GameState): void {
     for (const b of base.buildings) {
       if (b.pausedUntil !== undefined) {
         if (b.enabled) delete b.pausedUntil; // switched on by hand
-        else if (!on || state.simSeconds >= b.pausedUntil) {
+        else if (!on || state.simSeconds >= b.pausedUntil || state.automation.spareOff?.includes(b.type)) {
           b.enabled = true;
           delete b.pausedUntil;
         }
         continue;
       }
-      if (!on || !b.enabled || b.status !== 'active' || b.broken) continue;
+      if (!on || !b.enabled || b.status !== 'active' || b.broken || state.automation.spareOff?.includes(b.type)) continue;
       const def = BUILDINGS[b.type];
       const inputs = Object.keys(def.inputs ?? {}) as ResourceId[];
       const outputs = Object.keys(def.outputs ?? {}) as ResourceId[];
