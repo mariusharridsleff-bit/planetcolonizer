@@ -1,6 +1,7 @@
 import { ACHIEVEMENT_GOALS as G, TECH_IDS, type AchievementId } from '../../data';
 import type { GameState } from '../state';
 import { recordSeconds } from '../queries';
+import { recordCounts } from '../clickGuard';
 import { runGoalReached } from './rebirth';
 import { terraformProgress } from './terraform';
 
@@ -8,12 +9,13 @@ const made = (s: GameState, id: keyof GameState['resources']) => s.stats.produce
 const pop = (s: GameState, n: number) => s.colonists >= n;
 
 /**
- * Reached the goal faster than every earlier run (needs at least one earlier run).
- * When a run stops counting for the record (autoclicker, Marius 08.12), this should check that too.
+ * Reached the goal faster than every earlier run (needs at least one earlier run). Runs whose
+ * record does not count (autoclicker caught 10 times, Marius 08.12) can neither earn it nor be
+ * the time to beat.
  */
 function beatRecord(s: GameState, now: number): boolean {
-  const earlier = s.legacy.runs.map((r) => r.seconds).filter((x) => x > 0);
-  return earlier.length > 0 && runGoalReached(s) && recordSeconds(s, now) < Math.min(...earlier);
+  const earlier = s.legacy.runs.filter((r) => !r.recordVoid).map((r) => r.seconds).filter((x) => x > 0);
+  return recordCounts(s) && earlier.length > 0 && runGoalReached(s) && recordSeconds(s, now) < Math.min(...earlier);
 }
 
 const CHECKS: Record<AchievementId, (s: GameState, now: number) => boolean> = {

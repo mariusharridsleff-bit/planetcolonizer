@@ -91,5 +91,13 @@ describe('legacy achievements: only after a rebirth (Marius 08.12)', () => {
     expect(updateAchievements(early, now)).not.toContain('beatYourRecord');
     const slow = make(29_000);
     expect(updateAchievements(slow, now)).not.toContain('beatYourRecord');
+    // Autoclicker caught 10 times (Marius, 08.12): the run's record does not count.
+    const cheat = make(20_000);
+    cheat.stats.autoclicker = 10;
+    expect(updateAchievements(cheat, now)).not.toContain('beatYourRecord');
+    // A voided earlier run is not the time to beat either.
+    const afterVoid = make(29_000);
+    afterVoid.legacy.runs[1]!.recordVoid = true;
+    expect(updateAchievements(afterVoid, now)).toContain('beatYourRecord');
   });
 });
