@@ -6,6 +6,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [x] Godt vær av og til (Clear Skies, +10 % sol i 5 min) og Settings i faner: Game, Audio, Graphics, Save (Marius 08.12). Laget 08.12.
 - [x] Planeten (Marius 08.12): Phobos og Deimos i bane (bare pynt; klikk viser navn, «Inner/Outer moon of Mars» og en sann fakta), veier mellom basene når Inter-Base Transport er forsket, små kjøretøy på veiene når du zoomer inn, Dust Storm som brun sky over regionen og Global Dust Storm som slør over hele planeten, skyggegrensen følger spillets døgn, arker i bane som lysprikker med antall om bord. Laget 08.12.
 - (Besluttet av Marius 08.12: ingen flat 2D-kartvisning, kloden er finere.)
 - [x] Byggekø, maks 4 forskjellige bygg, som forskning (Marius 08.12). Laget 08.12: forskningen Print Scheduler.
