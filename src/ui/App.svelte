@@ -10,13 +10,14 @@
   import TutorialHint from './components/TutorialHint.svelte';
   import AchievementToast from './components/AchievementToast.svelte';
   import RebirthScreen from './components/RebirthScreen.svelte';
+  import EarthCollapseScreen from './components/EarthCollapseScreen.svelte';
   import ResearchPanel from './panels/ResearchPanel.svelte';
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
   import SettingsPanel from './panels/SettingsPanel.svelte';
   import DashboardsPanel from './dashboards/DashboardsPanel.svelte';
   import { g, togglePause, ui } from './game.svelte';
-  import { canRebirth } from '../core';
+  import { canRebirth, collapseScreenDue } from '../core';
   import { LAYOUT, getSplit, setSplit } from './prefs';
 
   /**
@@ -91,7 +92,7 @@
 {#if g.paused}
   <button class="paused" onclick={togglePause} title="Everything stands still, the run clock too.">⏸ PAUSED · press Space or click to resume</button>
 {/if}
-{#if canRebirth(g.s)}<RebirthScreen />{/if}
+{#if canRebirth(g.s)}<RebirthScreen />{:else if collapseScreenDue(g.s)}<EarthCollapseScreen />{/if}
 
 <style>
   .shell { display: grid; grid-template-rows: auto 1fr; height: 100vh; min-width: 1100px; }

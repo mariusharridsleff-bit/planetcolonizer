@@ -224,6 +224,8 @@ export interface GameState {
     final?: boolean;
     /** Run second when the last ark left and Earth collapsed (EARTH_COLLAPSE), if it has. */
     collapsedAt?: number;
+    /** The collapse screen has been read and the favourite colour picked for this run's meteor. */
+    collapseSeen?: boolean;
   };
   deathTimers: Record<'oxygen' | 'water' | 'food', number>;
   /** Emergency Rations in kg (BALANCE.rations). Eaten when Food is empty. */

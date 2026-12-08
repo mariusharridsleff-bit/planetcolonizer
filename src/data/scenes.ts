@@ -12,12 +12,10 @@ export type SceneTrigger =
   | { kind: 'bases'; count: number }
   /** A new phase starts (Marius, 08.12: a small "Phase N reached" screen with words from Exodus Command). */
   | { kind: 'phase'; phase: 3 | 4 | 5 | 6 }
-  /** The last of the billion has left Earth (EARTH_COLLAPSE). */
-  | { kind: 'earthCollapsed' }
   /** Not reachable in this version (terraforming comes in phase 5). */
   | { kind: 'never' };
 
-export type SceneImage = 'landing' | 'dome' | 'colonist' | 'secondBase' | 'rain' | 'bird' | 'earth';
+export type SceneImage = 'landing' | 'dome' | 'colonist' | 'secondBase' | 'rain' | 'bird';
 
 export interface SceneDef {
   id: string;
@@ -81,15 +79,6 @@ export const SCENES: SceneDef[] = [
   {
     id: 'phase6', eyebrow: 'Phase 6 reached', title: 'Megacities', from: 'Exodus Command', trigger: { kind: 'phase', phase: 6 },
     text: ['We once sent you a capsule and a printer. Now we send you nations. Make room for all of them.'],
-  },
-  // The end of Earth (Marius, 08.12): when the last of the billion leaves.
-  {
-    id: 'earthFalls', eyebrow: 'Final transmission', title: 'Earth falls silent', image: 'earth', from: 'Exodus Command', trigger: { kind: 'earthCollapsed' },
-    text: [
-      'The last ark has cleared orbit. The plan was three billion people. We got one billion out.',
-      'The launch sites are under water or ash, and this relay runs on batteries. It will repeat this message until they are empty.',
-      'Everyone who is left of us is with you now. Look after them. There is nowhere else.',
-    ],
   },
   // Terraforming (phase 5). Structure only, so the moments are ready when the planet can change.
   {

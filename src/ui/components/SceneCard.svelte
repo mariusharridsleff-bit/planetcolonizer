@@ -9,10 +9,9 @@
   import secondBase from '../../../assets/images/scene-second-base.svg';
   import rain from '../../../assets/images/scene-rain.svg';
   import bird from '../../../assets/images/scene-bird.svg';
-  import earth from '../../../assets/images/scene-earth.svg';
 
   /** Chapter scenes at the big moments (first impression, first dome, first colonist…). */
-  const IMAGES: Record<SceneImage, string> = { landing, dome, colonist, secondBase, rain, bird, earth };
+  const IMAGES: Record<SceneImage, string> = { landing, dome, colonist, secondBase, rain, bird };
   let scene = $derived(SCENES.find((d) => d.id === g.s.scenes.queue[0]));
 
   // Players who switched scenes off never see them; the moments still count as seen.

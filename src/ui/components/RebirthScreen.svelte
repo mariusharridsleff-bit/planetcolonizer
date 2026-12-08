@@ -9,7 +9,8 @@
    * then the meteor in the opposite colour wipes the colony and a new run starts. It opens by itself
    * when the countdown after the run's goal is over, and cannot be closed.
    */
-  let step = $state<'color' | 'boost' | 'meteor'>('color');
+  // The colour is usually picked at Earth's final transmission already (Marius, 08.12).
+  let step = $state<'color' | 'boost' | 'meteor'>(g.s.arrivals.collapseSeen && g.s.legacy.favoriteColor ? 'boost' : 'color');
   let color = $state<MeteorColorId | null>(g.s.legacy.favoriteColor);
   let boost = $state<RebirthBoostId | null>(null);
 

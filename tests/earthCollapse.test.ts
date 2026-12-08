@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDINGS, REBIRTH, SCENES } from '../src/data';
-import { advance, build, createInitialState, earthCollapsed, earthHabitability, tick, type GameState } from '../src/core';
+import { BUILDINGS, METEOR_COLOR_IDS, METEOR_COLORS, REBIRTH, SCENES } from '../src/data';
+import { advance, build, collapseScreenDue, createInitialState, pickMeteorColor, earthCollapsed, earthHabitability, tick, type GameState } from '../src/core';
 
 const NOW = 1_000_000;
 
@@ -40,7 +40,7 @@ describe("Earth's collapse (Marius, 08.12)", () => {
     expect(earthCollapsed(s)).toBe(true);
     expect(earthHabitability(s)).toBe(0);
     expect(s.log.some((m) => m.id === 'earth-collapse')).toBe(true);
-    expect(s.scenes.queue).toContain('earthFalls');
+    expect(collapseScreenDue(s)).toBe(true);
   });
 
   it('after the collapse no more arks come while the colony has its billion', () => {
@@ -69,6 +69,27 @@ describe("Earth's collapse (Marius, 08.12)", () => {
     tick(s, 1, NOW);
     expect(s.arrivals.size).toBe(6);
     expect(s.log.some((m) => m.id.startsWith('straggler-'))).toBe(true);
+  });
+});
+
+describe('the final transmission asks for the favourite colour (Marius, 08.12)', () => {
+  it('picking a colour closes the screen and keeps the colour for the meteor', () => {
+    const s = domeState();
+    expect(pickMeteorColor(s, 'blue')).toBe(false); // not before the collapse
+    s.colonists = REBIRTH.goalColonists - 8;
+    dueArk(s);
+    tick(s, 1, NOW);
+    expect(collapseScreenDue(s)).toBe(true);
+    expect(pickMeteorColor(s, 'blue')).toBe(true);
+    expect(collapseScreenDue(s)).toBe(false);
+    expect(s.legacy.favoriteColor).toBe('blue');
+  });
+
+  it('no colour is white or black, and every meteor is a different colour from the pick', () => {
+    for (const id of METEOR_COLOR_IDS) {
+      expect(['#ffffff', '#000000']).not.toContain(METEOR_COLORS[id].hex.toLowerCase());
+      expect(METEOR_COLORS[id].opposite).not.toBe(id);
+    }
   });
 });
 

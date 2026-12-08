@@ -101,17 +101,33 @@ export const EARTH_EXODUS_HABITABILITY: [number, number][] = [
 
 /**
  * Earth's collapse (Marius, 08.12): the plan was 3 billion, but when the last of the billion leaves
- * Earth, Exodus Command sends its final message and habitability hits 0 %. No more arks are planned.
+ * Earth, Exodus Command sends its final transmission and habitability hits 0 %. It is shown as a big,
+ * quiet screen while Earth goes dark, and tells why the end came so early: a second impactor nobody
+ * had seen, so big it was not destroyed by hitting Earth, and it is now on course for Mars. Then the
+ * game asks for your favourite colour; the meteor comes in the colour furthest from it (the rebirth).
  * If the colony still falls short of a billion later (people lost in orbit, deaths), straggler ships
  * that nobody scheduled bring the rest, so the run's goal can always be reached.
  */
 export const EARTH_COLLAPSE = {
   /** Added to the announcement of the ark that carries the last of the billion. */
   finalArkText: 'This is the last ark. There will not be another.',
-  /** The log message when the last ark has left (the chapter scene "earthFalls" tells it in full). */
+  /** The log message when the last ark has left (the screen tells it in full). */
   message: {
     from: 'Exodus Command',
-    text: 'The last ark has cleared orbit. The plan was three billion; we got one billion out. The launch sites are gone, and this relay runs on batteries. Look after them. There is nowhere else.',
+    text: 'The last ark has cleared orbit. The plan was three billion; we got one billion out. What broke Earth is now on course for Mars.',
+  },
+  /** The big, quiet screen. Lines fade in one at a time. */
+  screen: {
+    eyebrow: 'Final transmission · Exodus Command',
+    title: 'Earth falls silent',
+    lines: [
+      'The last ark has cleared orbit. The plan was three billion people. We got one billion out.',
+      'You deserve to know why the end came so early. It was not the asteroid the world was watching. It was a second one that nobody had seen, so big that it did not break apart when it struck us. It tore through the crust and went on.',
+      'We have tracked what is left of it. It is on course for Mars.',
+      'Everyone who is left of us is with you now. Look after them. There is nowhere else.',
+    ],
+    colorTitle: 'Before the relay goes dark',
+    colorText: 'Pick your favourite colour. The meteor will come in the colour that stands furthest from it.',
   },
   /** Senders and where they come from, in turn, for straggler ships after the collapse. */
   stragglers: [

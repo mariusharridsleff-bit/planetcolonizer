@@ -13,8 +13,6 @@ export function sceneTriggered(state: GameState, trigger: SceneTrigger): boolean
       return state.bases.length >= trigger.count;
     case 'phase':
       return state.phase >= trigger.phase;
-    case 'earthCollapsed':
-      return state.arrivals.collapsedAt !== undefined;
     case 'never':
       return false;
   }

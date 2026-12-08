@@ -64,6 +64,22 @@ export function rebirthOffer(state: GameState): RebirthBoostId[] {
   return picked;
 }
 
+/**
+ * Earth's final transmission (Marius, 08.12): the impactor is on course for Mars, and the game asks
+ * for your favourite colour then, not at the rebirth. Closes the collapse screen.
+ */
+export function pickMeteorColor(state: GameState, favorite: MeteorColorId): boolean {
+  if (state.arrivals.collapsedAt === undefined || !METEOR_COLORS[favorite]) return false;
+  state.legacy.favoriteColor = favorite;
+  state.arrivals.collapseSeen = true;
+  return true;
+}
+
+/** The collapse screen is due: Earth has collapsed this run and the colour is not picked yet. */
+export function collapseScreenDue(state: GameState): boolean {
+  return state.arrivals.collapsedAt !== undefined && !state.arrivals.collapseSeen;
+}
+
 /** The colour the meteor comes in for the next rebirth (a rainbow at REBIRTH.rainbowAt). */
 export function meteorFor(state: GameState, favorite: MeteorColorId): MeteorColorId | 'rainbow' {
   return state.rebirths + 1 === REBIRTH.rainbowAt ? 'rainbow' : METEOR_COLORS[favorite].opposite;

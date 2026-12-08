@@ -95,7 +95,7 @@
       <span class="meter"><span style={`width:${earth}%`} class:low={earth < 25}></span></span>
       <div class="row"><span>Evacuated</span><strong>{(a.sent ?? 0).toLocaleString('en-US')} of {(ARRIVALS.plannedEvacuation / 1e9).toLocaleString('en-US')} billion planned</strong></div>
       {#if earthCollapsed(s)}
-        <small class="not-enough">Earth has fallen silent. No more arks are coming.</small>
+        <small class="not-enough">Earth has fallen silent. No more arks are coming, and what broke it is on course for Mars.</small>
         {#if a.announced && a.size > 0 && a.nextAt !== null}<div class="row ark"><span>Straggler ship</span><strong>{a.size} · {clock(a.nextAt - s.simSeconds)}</strong></div>{/if}
       {:else if a.nextAt !== null}
         <div class="row ark"><span>{a.announced && a.size > 0 ? arkName(a.wave) : 'Next ark'}</span><strong>{a.announced ? (a.size > 0 ? `${a.size} · ${clock(a.nextAt - s.simSeconds)}` : 'not sent') : `in ${clock(a.nextAt - s.simSeconds)}`}</strong></div>
