@@ -1,7 +1,14 @@
 <script lang="ts">
   import { act, g, goTo, ui, type BuyAmount } from '../game.svelte';
-  import { BALANCE, BUILD_GROUPS, BUILDINGS, CLICK_ACTIONS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, type BuildingId, type ResourceId } from '../../data';
+  import { BALANCE, BUILD_GROUPS, BUILDINGS, CLICK_ACTIONS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, TERRAFORM, type BuildingId, type ResourceId } from '../../data';
   import {
+    cometBlocker,
+    buildShieldSection,
+    nextShieldTech,
+    shieldBlocker,
+    launchComet,
+    terraformDone,
+    terraformMissing,
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
@@ -10,7 +17,7 @@
     buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
     queueBuild, unqueueBuild,
   } from '../../core';
-  import { costText, notEnoughText, num } from '../format';
+  import { costText, notEnoughText, num, terraformGainText, terraformNeedText } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
   import BaseScene from '../art/BaseScene.svelte';
   import { isBaseSceneOn, setBaseScene } from '../prefs';
@@ -315,6 +322,29 @@
       {:else}
         {#if b.extruder && b.extruderOn}<div class="io">{num((def.outputs?.regolith ?? 0) * eff, 2)} kg Regolith/s → Spools (1 per {extruderKgPerSpool(s)} kg)</div>
         {:else if def.outputs}<div class="io">{def.inputs ? io(def.inputs, eff) + ' → ' : ''}{io(def.outputs, eff)} /s</div>{/if}
+        {#if def.terraform}
+          {@const waits = terraformMissing(s, def)}
+          <div class="io">{def.inputs ? io(def.inputs, eff) + ' → ' : ''}{terraformGainText(def.terraform)} per hour</div>
+          {#if terraformDone(s, def)}<div class="status">✓ Its meters are at the goal</div>
+          {:else if waits.length}<div class="status warn">Waits for {terraformNeedText(waits, def.terraformNeeds ?? {})}</div>{/if}
+        {/if}
+        {#if def.cometLauncher}
+          {@const why = cometBlocker(s, base.id)}
+          <div class="io">
+            <button class="repair" disabled={why !== null} onclick={() => act((st) => launchComet(st, base.id, Date.now()))}>☄ Launch an ice comet ({costText(TERRAFORM.comet.cost)})</button>
+            {#if why === 'inFlight'}<span class="dim"> one on its way</span>{/if}
+          </div>
+        {/if}
+        {#if def.shieldUplink}
+          {@const why = shieldBlocker(s, base.id)}
+          <div class="io">L1 Magnetic Shield: {s.shield.sections} of {TERRAFORM.shield.sections} sections{s.shield.building ? ` · next in ${Math.ceil(s.shield.building.remaining / 60)} min` : ''}</div>
+          {#if why !== 'done'}
+            <div class="io">
+              <button class="repair" disabled={why !== null} onclick={() => act((st) => buildShieldSection(st, base.id, Date.now()))}>Launch section {s.shield.sections + 1} ({costText(TERRAFORM.shield.cost)})</button>
+              {#if why === 'research'}<span class="dim"> needs {TECHS[nextShieldTech(s)!].name}</span>{/if}
+            </div>
+          {/if}
+        {/if}
         {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
         {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
         {#if def.powerKw > 0}<div class="io">+{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>
@@ -712,6 +742,7 @@
   .cat-storage { background: #8d8d8d; color: #b5b5b5; }
   .cat-factory { background: #d06b9b; color: #e88ab6; }
   .cat-project { background: #ffffff; color: #ffffff; }
+  .cat-terraform { background: #7bd88f; color: #7bd88f; }
   .tag.cat-core, .tag.cat-power, .tag.cat-battery, .tag.cat-mine, .tag.cat-water, .tag.cat-oxygen, .tag.cat-food,
-  .tag.cat-housing, .tag.cat-landing, .tag.cat-research, .tag.cat-storage, .tag.cat-factory, .tag.cat-project { background: transparent; }
+  .tag.cat-housing, .tag.cat-landing, .tag.cat-research, .tag.cat-storage, .tag.cat-factory, .tag.cat-project, .tag.cat-terraform { background: transparent; }
 </style>

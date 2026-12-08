@@ -1,5 +1,6 @@
 import { RESOURCES, type ResourceId } from '../data';
 import { DEPOSITS, type DepositKind } from '../data';
+import { TERRAFORMING_METERS, type TerraformMeterId } from '../data';
 
 /** Short numbers: 1 234, 12.3k, 4.56M … (real units are added by `amount`). */
 export function num(n: number, digits = 1): string {
@@ -75,4 +76,17 @@ export function depositsText(deposits: Partial<Record<DepositKind, number>>): st
 /** A fraction as a percentage with at most one decimal: 0.005 → "0.5 %", 0.12 → "12 %". */
 export function pct(fraction: number): string {
   return `${Math.round(fraction * 1000) / 10} %`;
+}
+
+const meter = (id: TerraformMeterId) => TERRAFORMING_METERS.find((m) => m.id === id)!;
+const SHORT: Record<TerraformMeterId, string> = { pressure: 'air', temperature: '', oxygen: 'O₂', water: 'water', magnetic: 'shield', biosphere: 'life' };
+
+/** "+2.5 kPa air, +2.5 °C" for a terraforming building (per hour). */
+export function terraformGainText(t: Partial<Record<TerraformMeterId, number>>): string {
+  return (Object.entries(t) as [TerraformMeterId, number][]).map(([id, v]) => `+${v} ${meter(id).unit}${SHORT[id] ? ' ' + SHORT[id] : ''}`).join(', ');
+}
+
+/** "Air pressure ≥ 30 kPa, Mean temperature ≥ −15 °C" for what a building waits for. */
+export function terraformNeedText(ids: TerraformMeterId[], needs: Partial<Record<TerraformMeterId, number>>): string {
+  return ids.map((id) => `${meter(id).name} ≥ ${String(needs[id]).replace('-', '−')} ${meter(id).unit}`).join(', ');
 }

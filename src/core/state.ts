@@ -175,6 +175,17 @@ export interface Legacy {
   meteorIn: number | null;
 }
 
+export interface Comet {
+  name: string;
+  /** The base whose Comet Guidance Array sent it. */
+  baseId: string;
+  /** Where it comes down (an empty crater). */
+  lat: number;
+  lon: number;
+  eta: number;
+  total: number;
+}
+
 export interface GameState {
   version: number;
   /** Wall-clock ms when this run started. The record clock is wall-clock based. */
@@ -251,6 +262,10 @@ export interface GameState {
    * terraforming methods (phase 5) raise them, and the 3D planet follows (Marius, 08.12).
    */
   terraform: Record<TerraformMeterId, number>;
+  /** Ice comets on their way to Mars (Marius, 08.12). `eta` and `total` in seconds. */
+  comets: Comet[];
+  /** The L1 Magnetic Shield: sections finished, and the one being assembled (seconds left / total). */
+  shield: { sections: number; building: { remaining: number; total: number } | null };
 
   log: ActiveLogMessage[];
   firedLog: string[];
@@ -305,6 +320,9 @@ export interface GameState {
     milestones?: Record<string, number>;
     /** Achievements already earned when this run started (so the summary shows only new ones). */
     achievementsAtStart?: string[];
+    /** Ice comets sent toward Mars, and those that came down (optional: older saves lack them). */
+    cometsLaunched?: number;
+    cometsLanded?: number;
   };
 }
 
@@ -317,7 +335,7 @@ export function createBase(id: string, name: string, regionId: string, site = 0)
     buildings: [],
     batteryKj: 0,
     // The capsule (Spool Maker) is switched off last: without Spools nothing can be built at all.
-    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'landing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery'],
+    powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'landing', 'project', 'research', 'terraform', 'mine', 'factory', 'storage', 'power', 'battery'],
     brownout: false,
     deposits: regionDeposits(regionId, site),
   };
@@ -375,6 +393,8 @@ export function createInitialState(now = Date.now()): GameState {
     onRations: false,
     toolWear: 0,
     terraform: Object.fromEntries(TERRAFORMING_METERS.map((m) => [m.id, m.now])) as Record<TerraformMeterId, number>,
+    comets: [],
+    shield: { sections: 0, building: null },
     log: [],
     firedLog: [],
     accidents: [],

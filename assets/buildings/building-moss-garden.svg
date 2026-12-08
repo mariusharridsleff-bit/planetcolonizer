@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- mossGarden: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M6 100 Q30 92 56 98 Q84 90 110 97 Q132 92 154 100z" fill="#5f8a3e"/>
+  <path class="ba-grow" d="M20 100 q6 -10 14 0z M60 100 q8 -12 16 0z M98 100 q6 -9 12 0z M132 100 q7 -11 14 0z" fill="#8fbf5a"/>
+  <g class="ba-movex"><rect x="40" y="70" width="40" height="16" rx="3" class="ba-b"/><circle cx="48" cy="90" r="5" class="ba-d"/><circle cx="72" cy="90" r="5" class="ba-d"/>
+  <path d="M60 70 V58 M52 58 H68" stroke="var(--metal-hi)" stroke-width="2.5"/>
+  <circle cx="54" cy="52" r="2" fill="#b6f0c2" class="ba-steam"/><circle cx="66" cy="50" r="2" fill="#b6f0c2" class="ba-steam" style="animation-delay:-1s"/></g>
+  <rect x="8" y="62" width="22" height="30" rx="2" class="ba-m"/><rect x="12" y="68" width="14" height="3" fill="var(--teal)" class="ba-pulse"/>
+</svg>

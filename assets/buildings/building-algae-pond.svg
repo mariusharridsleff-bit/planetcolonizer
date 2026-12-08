@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- algaePond: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-m" d="M10 100 V82 H150 V100z"/>
+  <path d="M16 86 H144 V98 H16z" fill="#2f7d5a"/>
+  <path d="M16 86 Q40 82 64 86 T112 86 T144 86" fill="none" stroke="#7bd88f" stroke-width="1.5" class="ba-pulse"/>
+  <circle cx="34" cy="94" r="1.6" fill="#b6f0c2" class="ba-bubble"/><circle cx="70" cy="95" r="1.6" fill="#b6f0c2" class="ba-bubble" style="animation-delay:-.7s"/><circle cx="104" cy="94" r="1.6" fill="#b6f0c2" class="ba-bubble" style="animation-delay:-1.4s"/><circle cx="130" cy="95" r="1.6" fill="#b6f0c2" class="ba-bubble" style="animation-delay:-1.9s"/>
+  <rect x="24" y="56" width="26" height="26" rx="2" class="ba-b"/><rect x="29" y="62" width="16" height="3" fill="var(--teal)" class="ba-pulse"/>
+  <path d="M50 70 H66 V82" stroke="var(--metal-hi)" stroke-width="3" fill="none"/>
+  <path d="M120 82 V60 M112 60 H128" stroke="var(--metal-hi)" stroke-width="2.5"/><circle cx="120" cy="58" r="2.5" fill="var(--gold)" class="ba-blink"/>
+</svg>

@@ -3,7 +3,7 @@
   import { PlanetView, type PlanetIcon, type PlanetMarker } from '../../planet/PlanetView';
   import { iconTypes, layoutIcons } from '../../planet/iconLayout';
   import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
-  import { ACCIDENTS, BUILDING_ART, METEOR_COLORS, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
+  import { ACCIDENTS, TERRAFORM, BUILDING_ART, METEOR_COLORS, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
   import { bedsAt, domeCapacity, isLocalResource, lookAt, meteorApproach, meteorFor, siteLatLon, terraformLook, travelTo } from '../../core';
   import { num } from '../format';
   import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
@@ -136,6 +136,16 @@
     const m = fav ? meteorFor(g.s, fav) : null;
     const color = m && m !== 'rainbow' ? METEOR_COLORS[m].hex : '#f4f1ea';
     view?.setMeteor(progress === null ? null : { progress, color });
+  });
+
+  // The L1 Magnetic Shield out toward the Sun, one arc per section.
+  $effect(() => {
+    view?.setShield(g.s.shield.sections, TERRAFORM.shield.sections, !!g.s.shield.building);
+  });
+
+  // Ice comets on their way, with a flash where they come down.
+  $effect(() => {
+    view?.setComets(g.s.comets.map((c) => ({ key: c.name, lat: c.lat, lon: c.lon, eta: c.eta, total: c.total })));
   });
 
   // Base markers show icons and numbers; you can read a base without travelling there.

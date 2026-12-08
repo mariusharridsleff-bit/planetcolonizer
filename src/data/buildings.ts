@@ -339,6 +339,50 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: 'A rotating tether catches shuttles from orbit: 2 500 colonists per minute.',
   },
 
+  // ---- Phase 5, Terraforming (Marius, 08.12). Rates are per hour at full speed; see TERRAFORM. ----
+  greenhouseGasFactory: {
+    id: 'greenhouseGasFactory', name: 'Greenhouse Gas Factory', category: 'terraform',
+    costGrowth: 1.25, cost: { spool: 40, steel: 500, aserith: 100, aluminium: 200 }, powerKw: -2_000, inputs: { regolith: 200 },
+    terraform: { pressure: 2.5, temperature: 2.5 }, workerSlots: 0, printSeconds: 240, unlock: { kind: 'research', tech: 'greenhouseGases' },
+    description: 'Bakes fluorine gases out of Regolith and vents them: thicker, warmer air. +2.5 kPa and +2.5 °C per hour.',
+  },
+  shieldUplink: {
+    id: 'shieldUplink', name: 'L1 Shield Uplink', category: 'terraform', unique: true,
+    cost: { spool: 40, steel: 500, aserith: 100, aluminium: 200 }, powerKw: -20_000, shieldUplink: true,
+    workerSlots: 0, printSeconds: 600, unlock: { kind: 'research', tech: 'magneticShield' },
+    description: 'Ground control and power beaming for the L1 Magnetic Shield: from here you launch and assemble the shield in orbit, one section at a time. One per base.',
+  },
+  polarMelter: {
+    id: 'polarMelter', name: 'Polar Melter', category: 'terraform',
+    costGrowth: 1.25, cost: { spool: 40, steel: 500, aserith: 100, glass: 200 }, powerKw: -5_000,
+    terraform: { water: 0.6, pressure: 0.5 }, terraformNeeds: { temperature: -45 }, workerSlots: 0, printSeconds: 240, unlock: { kind: 'research', tech: 'polarMelting' },
+    description: 'Mirrors and heaters on the polar caps: the ice melts into lakes and frees trapped CO₂. +0.6 % water and +0.5 kPa per hour. Needs the planet warmer than −45 °C.',
+  },
+  cometArray: {
+    id: 'cometArray', name: 'Comet Guidance Array', category: 'terraform', unique: true,
+    cost: { spool: 40, steel: 500, aserith: 100, aluminium: 200 }, powerKw: -10_000, cometLauncher: true,
+    workerSlots: 0, printSeconds: 600, unlock: { kind: 'research', tech: 'cometCapture' },
+    description: 'Lasers and tugs steer ice comets from the outer system onto Mars. Launch one at a time from here; each brings a lake of water, some air and warmth. One per base.',
+  },
+  algaePond: {
+    id: 'algaePond', name: 'Algae Pond', category: 'terraform',
+    costGrowth: 1.2, cost: { spool: 30, steel: 300, aserith: 60, glass: 200 }, powerKw: -500, inputs: { water: 100 },
+    terraform: { biosphere: 2, oxygen: 0.1 }, terraformNeeds: { water: 1, temperature: -45 }, workerSlots: 0, printSeconds: 180, unlock: { kind: 'research', tech: 'ecopoiesis' },
+    description: 'Seeds the first meltwater with hardy algae. +2 % biosphere and +0.1 % oxygen per hour. Needs 1 % surface water and −45 °C.',
+  },
+  mossGarden: {
+    id: 'mossGarden', name: 'Moss Garden', category: 'terraform',
+    costGrowth: 1.25, cost: { spool: 40, steel: 400, aserith: 80, glass: 200 }, powerKw: -1_500, inputs: { water: 300 },
+    terraform: { biosphere: 6, oxygen: 0.8 }, terraformNeeds: { pressure: 12, temperature: -30, water: 3 }, workerSlots: 0, printSeconds: 240, unlock: { kind: 'research', tech: 'mossGardens' },
+    description: 'Spreads mosses and lichens over the lowlands. +6 % biosphere and +0.8 % oxygen per hour. Needs 12 kPa, −30 °C and 3 % surface water.',
+  },
+  seedForest: {
+    id: 'seedForest', name: 'Seed Forest', category: 'terraform',
+    costGrowth: 1.3, cost: { spool: 40, steel: 500, aserith: 100, glass: 200 }, powerKw: -5_000, inputs: { water: 1_000 },
+    terraform: { biosphere: 10, oxygen: 3 }, terraformNeeds: { pressure: 25, oxygen: 1, temperature: -15, water: 6 }, workerSlots: 0, printSeconds: 300, unlock: { kind: 'research', tech: 'seedForests' },
+    description: 'Plants whole forests from orbit-dropped seed pods. +10 % biosphere and +3 % oxygen per hour. Needs 25 kPa, 1 % oxygen, −15 °C and 6 % surface water.',
+  },
+
   // ---- New materials (Marius, 29.11) ----
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
@@ -397,4 +441,5 @@ export const BUILD_GROUPS: { name: string; categories: BuildingCategory[] }[] = 
   { name: 'Landing', categories: ['landing'] },
   { name: 'Storage', categories: ['storage'] },
   { name: 'Research', categories: ['research'] },
+  { name: 'Terraforming', categories: ['terraform'] },
 ];

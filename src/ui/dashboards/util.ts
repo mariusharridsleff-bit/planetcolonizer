@@ -33,6 +33,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   housing: 'Housing',
   landing: 'Landing',
   project: 'Dome',
+  terraform: 'Terraforming',
   research: 'Research',
   mine: 'Mining',
   factory: 'Factories',

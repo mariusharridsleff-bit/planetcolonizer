@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- cometArray: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M60 100 L74 62 H86 L100 100z" class="ba-m"/>
+  <g><path class="ba-b" d="M44 54 Q80 82 116 54 Q80 66 44 54z"/><path d="M80 62 V40" stroke="var(--metal-hi)" stroke-width="2.5"/><circle cx="80" cy="38" r="3" fill="#9fd8ff" class="ba-glow"/></g>
+  <path d="M80 36 L128 4" stroke="#9fd8ff" stroke-width="2" class="ba-pulse"/>
+  <circle cx="134" cy="10" r="4" fill="#e8f6ff" class="ba-glow"/><path d="M137 8 L152 2 M137 12 L154 8" stroke="#9fd8ff" stroke-width="1.5" opacity=".6"/>
+  <rect x="12" y="78" width="36" height="22" rx="2" class="ba-b"/><rect x="18" y="84" width="24" height="3" fill="var(--teal)" class="ba-scan"/>
+  <rect x="112" y="84" width="34" height="16" rx="2" class="ba-d"/><circle cx="120" cy="92" r="2" fill="var(--gold)" class="ba-blink"/>
+</svg>

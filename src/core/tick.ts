@@ -12,6 +12,7 @@ import { updateArrivals } from './systems/arrivals';
 import { updatePower, type PowerReport } from './systems/power';
 import { addFlowBy, runBuildings, updateTools, type BuildingRun, type Flows, type Rates } from './systems/production';
 import { updateHistory, updateMilestones } from './systems/history';
+import { applyTerraform, updateComets, updateShield, type TerraformRates } from './systems/terraform';
 import { runAutomation } from './systems/automation';
 import { updateBuildQueue } from './actions';
 import { updateConstruction, updateResearch, updateRover, updateSpoolMaker } from './systems/progress';
@@ -37,6 +38,10 @@ export interface Telemetry {
   rpPerSecond: number;
   /** Colonists who landed from an ark this tick (the drop pod picture). */
   landed: number;
+  /** How fast each planet meter is rising right now, per hour (terraforming buildings). */
+  terraform: TerraformRates;
+  /** Comets that came down this tick (the impact flash). */
+  cometHits: number;
 }
 
 /**
@@ -62,6 +67,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   const runs: Record<number, BuildingRun> = {};
   const output: Record<number, Rates> = {};
   const power: Record<string, PowerReport> = {};
+  const terraRaw: TerraformRates = {};
   let rp = 0;
 
   for (const base of state.bases) {
@@ -86,16 +92,19 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
     }
     const toolFraction = updateTools(state, base, dt);
     const local: Rates = {};
-    rp += runBuildings(state, base, dt, productionMultiplier, toolFraction, storageCaps(state, base), local, flows, runs, output);
+    rp += runBuildings(state, base, dt, productionMultiplier, toolFraction, storageCaps(state, base), local, flows, runs, output, terraRaw);
     ratesByBase[base.id] = local;
     for (const [id, r] of Object.entries(local) as [keyof Rates, number][]) rates[id] = (rates[id] ?? 0) + r;
   }
 
+  const terraform = applyTerraform(state, terraRaw, dt);
   updateResearch(state, rp);
   updateRover(state, dt);
   updateLife(state, dt, rates, flows);
   updateMorale(state, dt, rates);
   const landed = updateArrivals(state, dt);
+  const cometHits = updateComets(state, dt);
+  updateShield(state, dt);
   updateDaylight(state, day);
   const newAchievements = updateAchievements(state, now);
   updateScenes(state);
@@ -104,7 +113,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   runAutomation(state, dt, power, day, now);
   updateRebirth(state, dt);
 
-  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements, flows, runs, output, rpPerSecond: rp / dt, landed };
+  return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements, flows, runs, output, rpPerSecond: rp / dt, landed, terraform, cometHits };
 }
 
 /** Counts nights survived without any brownout (for "Lights On"). */

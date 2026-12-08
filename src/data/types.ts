@@ -1,5 +1,6 @@
 import type { DepositKind } from './arrivals';
 import type { GenHousingId, GenTechId } from './generations';
+import type { TerraformMeterId } from './dashboards';
 
 /**
  * Content types. All game content (resources, buildings, research, events…) lives in
@@ -51,7 +52,8 @@ export type BuildingCategory =
   | 'factory'
   | 'battery'
   | 'landing'
-  | 'project';
+  | 'project'
+  | 'terraform';
 
 export type UnlockCondition =
   | { kind: 'start' }
@@ -105,6 +107,17 @@ export interface BuildingDef {
   orbitResupply?: number;
   /** At most one per base. */
   unique?: boolean;
+  /**
+   * Terraforming (Marius, 08.12): how much it raises each planet meter, per hour, at full speed
+   * (meter units: kPa, °C, %). See TERRAFORM in data/terraforming.ts for how the meters work together.
+   */
+  terraform?: Partial<Record<TerraformMeterId, number>>;
+  /** It only works once the planet has come this far (meter values), e.g. moss needs air and water. */
+  terraformNeeds?: Partial<Record<TerraformMeterId, number>>;
+  /** Can send ice comets toward Mars (Comet Guidance Array). */
+  cometLauncher?: boolean;
+  /** Builds the L1 Magnetic Shield in orbit, one section at a time (L1 Shield Uplink). */
+  shieldUplink?: boolean;
   description: string;
 }
 
@@ -167,6 +180,14 @@ export type BuildingId =
   | 'fusionReactor'
   | 'massDriver'
   | 'skyhook'
+  // Phase 5, Terraforming (Marius, 08.12)
+  | 'greenhouseGasFactory'
+  | 'shieldUplink'
+  | 'polarMelter'
+  | 'cometArray'
+  | 'algaePond'
+  | 'mossGarden'
+  | 'seedForest'
   | GenHousingId;
 
 export type TechId =
@@ -213,6 +234,15 @@ export type TechId =
   | 'hazardMonitoring'
   | 'stormHardening'
   | 'repairDrones'
+  | 'terraformingTheory'
+  | 'greenhouseGases'
+  | 'magneticShield'
+  | 'superconductingCoils'
+  | 'polarMelting'
+  | 'cometCapture'
+  | 'ecopoiesis'
+  | 'mossGardens'
+  | 'seedForests'
   | GenTechId;
 
 export interface TechDef {
@@ -233,7 +263,7 @@ export interface TechDef {
    */
   early?: boolean;
   /** Researching this starts a new phase. */
-  startsPhase?: 3 | 4;
+  startsPhase?: 3 | 4 | 5;
   /**
    * Safety research (Marius, 08.12): `gap` stretches the time between random accidents (1.5 = a third
    * fewer), `severity` scales what they do (0.5 = half the solar loss, half as long stalls, half the leaks).

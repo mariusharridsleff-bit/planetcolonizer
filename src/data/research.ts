@@ -62,6 +62,16 @@ export const TECHS: Record<TechId, TechDef> = {
   stormHardening: { id: 'stormHardening', name: 'Storm Hardening', costRp: 6000, requires: ['hazardMonitoring', 'heavyIndustry'], safety: { severity: 0.5 }, description: 'Self-cleaning panels, shored tunnels and double seals: every accident does half the harm.' },
   // Marius, 08.12: drones make some accidents harmless, but they still use Spools.
   repairDrones: { id: 'repairDrones', name: 'Repair Drones', costRp: 20000, requires: ['stormHardening', 'aserithSynthesis'], safety: { droneSpools: 2 }, description: 'Drone swarms fix faults, stalled machines and leaks the moment they happen, for 2 Spools each. With no Spools in store they wait, and the accident hits as usual. Storms and meteors are still too big for them.' },
+  // ---- Phase 5, Terraforming (Marius, 08.12): three lines, atmosphere, water and life, plus ice comets. ----
+  terraformingTheory: { id: 'terraformingTheory', name: 'Terraforming Theory', costRp: 50_000, requires: ['planetaryLifeSupport', 'gen5Computing'], startsPhase: 5, description: 'Models of a living Mars. Opens the three terraforming lines: atmosphere, water and life.' },
+  greenhouseGases: { id: 'greenhouseGases', name: 'Greenhouse Gases', costRp: 80_000, requires: ['terraformingTheory'], description: 'Greenhouse Gas Factory: thickens and warms the air.' },
+  magneticShield: { id: 'magneticShield', name: 'Magnetic Shield', costRp: 400_000, requires: ['greenhouseGases', 'gen6Energy'], description: 'L1 Shield Uplink and the first two sections of the L1 Magnetic Shield: a giant magnet between Mars and the Sun that keeps the solar wind from stripping the new air. Without it, half of all new air blows away.' },
+  superconductingCoils: { id: 'superconductingCoils', name: 'Superconducting Coils', costRp: 2_000_000, requires: ['magneticShield', 'gen7Energy'], description: 'Stronger coils for the last two sections of the L1 Magnetic Shield.' },
+  polarMelting: { id: 'polarMelting', name: 'Polar Melting', costRp: 100_000, requires: ['terraformingTheory'], description: 'Polar Melter: turns polar ice into lakes once the planet is warmer than −45 °C.' },
+  cometCapture: { id: 'cometCapture', name: 'Comet Capture', costRp: 600_000, requires: ['polarMelting', 'gen6Industry'], description: 'Comet Guidance Array: nudge ice comets from the outer system onto Mars. Each one brings a lake of water and some air.' },
+  ecopoiesis: { id: 'ecopoiesis', name: 'Ecopoiesis', costRp: 150_000, requires: ['polarMelting'], description: 'Algae Pond: hardy algae in the first meltwater. Life begins to make oxygen.' },
+  mossGardens: { id: 'mossGardens', name: 'Moss Gardens', costRp: 500_000, requires: ['ecopoiesis', 'gen6LifeSupport'], description: 'Moss Garden: mosses and lichens spread over the lowlands.' },
+  seedForests: { id: 'seedForests', name: 'Seed Forests', costRp: 3_000_000, requires: ['mossGardens', 'gen7LifeSupport'], description: 'Seed Forest: forests that breathe out oxygen. The last step to breathable air.' },
   // Generations 5–8 (Marius, 03.12: about ten times more colonists every hour, to 1 billion).
   ...GEN_TECHS,
 };

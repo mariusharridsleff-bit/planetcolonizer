@@ -58,6 +58,8 @@ import { addProduced } from './systems/production';
 import { applyLogEffects, messageDef } from './systems/events';
 import { printSlots, surveyTarget } from './systems/progress';
 import { rebirthMultiplier } from './boosts';
+import { cometSite, nextShieldTech } from './systems/terraform';
+import { COMET_NAMES, TERRAFORM } from '../data';
 
 const BASE_NAMES = [
   'Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu',
@@ -547,4 +549,54 @@ export function answerLog(state: GameState, msgId: string, choice: number, now =
 /** Debug helper for development builds only. */
 export function cheatResources(state: GameState): void {
   for (const base of state.bases) for (const id of RESOURCE_IDS) stockOf(state, base, id)[id] = storageCap(state, id, base);
+}
+
+// ---------- Ice comets (Marius, 08.12) ----------
+
+/** Why a base cannot send a comet now, or null if it can. */
+export function cometBlocker(state: GameState, baseId: string): 'noArray' | 'inFlight' | 'cost' | null {
+  const base = getBase(state, baseId);
+  const array = base?.buildings.find((b) => BUILDINGS[b.type].cometLauncher && b.status === 'active' && !b.broken);
+  if (!base || !array) return 'noArray';
+  if (state.comets.some((c) => c.baseId === baseId)) return 'inFlight';
+  if (!canAfford(state, TERRAFORM.comet.cost, base)) return 'cost';
+  return null;
+}
+
+/** Sends an ice comet from this base's Comet Guidance Array. One in flight per array. */
+export function launchComet(state: GameState, baseId: string, now = Date.now()): boolean {
+  if (cometBlocker(state, baseId) !== null) return false;
+  const base = getBase(state, baseId)!;
+  markActive(state, now);
+  pay(state, TERRAFORM.comet.cost, base);
+  const n = state.stats.cometsLaunched ?? 0;
+  const round = Math.floor(n / COMET_NAMES.length);
+  const name = `${COMET_NAMES[n % COMET_NAMES.length]}${round > 0 ? ` ${['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][round - 1] ?? round + 1}` : ''}`;
+  const site = cometSite(state);
+  state.comets.push({ name, baseId, lat: site.lat, lon: site.lon, eta: TERRAFORM.comet.flightSeconds, total: TERRAFORM.comet.flightSeconds });
+  state.stats.cometsLaunched = n + 1;
+  return true;
+}
+
+// ---------- L1 Magnetic Shield (Marius, 08.12) ----------
+
+/** Why this base cannot start the next shield section now, or null if it can. */
+export function shieldBlocker(state: GameState, baseId: string): 'noUplink' | 'done' | 'building' | 'research' | 'cost' | null {
+  const base = getBase(state, baseId);
+  if (!base || !base.buildings.some((b) => BUILDINGS[b.type].shieldUplink && b.status === 'active' && !b.broken)) return 'noUplink';
+  const tech = nextShieldTech(state);
+  if (!tech) return 'done';
+  if (state.shield.building) return 'building';
+  if (!state.research.done.includes(tech)) return 'research';
+  if (!canAfford(state, TERRAFORM.shield.cost, base)) return 'cost';
+  return null;
+}
+
+/** Launches and starts assembling the next section of the shield at L1. */
+export function buildShieldSection(state: GameState, baseId: string, now = Date.now()): boolean {
+  if (shieldBlocker(state, baseId) !== null) return false;
+  markActive(state, now);
+  pay(state, TERRAFORM.shield.cost, getBase(state, baseId)!);
+  state.shield.building = { remaining: TERRAFORM.shield.seconds, total: TERRAFORM.shield.seconds };
+  return true;
 }

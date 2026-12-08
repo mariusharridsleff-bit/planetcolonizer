@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- shieldUplink: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M40 100 L52 62 M120 100 L108 62 M80 100 V78" stroke="var(--metal-hi)" stroke-width="4"/>
+  <ellipse cx="80" cy="58" rx="56" ry="18" class="ba-m"/>
+  <ellipse cx="80" cy="58" rx="44" ry="11" class="ba-d"/>
+  <ellipse cx="80" cy="58" rx="50" ry="14.5" fill="none" stroke="#5a7cff" stroke-width="2" class="ba-glow"/>
+  <path class="ba-l ba-pulse" d="M30 52 Q80 -6 130 52" stroke="#9fb4ff" style="stroke:#9fb4ff"/>
+  <path class="ba-l ba-pulse" d="M44 50 Q80 8 116 50" style="stroke:#9fb4ff;animation-delay:-.8s"/>
+  <path class="ba-l ba-pulse" d="M58 49 Q80 22 102 49" style="stroke:#9fb4ff;animation-delay:-1.6s"/>
+  <rect x="64" y="88" width="32" height="12" rx="2" class="ba-b"/><rect x="70" y="92" width="20" height="2" fill="var(--teal)" class="ba-pulse"/>
+  <circle cx="80" cy="58" r="2.5" fill="var(--gold)" class="ba-blink"/>
+</svg>

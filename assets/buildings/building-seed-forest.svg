@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- seedForest: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M4 100 Q80 92 156 100z" fill="#3f6b34"/>
+  <path d="M30 100 V82 M62 100 V74 M98 100 V80 M132 100 V76" stroke="#6b4a2e" stroke-width="3"/>
+  <path class="ba-sway" d="M30 86 l-12 0 l12 -26 l12 26z" fill="#4f9a52"/>
+  <path class="ba-sway" style="animation-delay:-.8s" d="M62 78 l-15 0 l15 -34 l15 34z" fill="#3f8a46"/>
+  <path class="ba-sway" style="animation-delay:-1.6s" d="M98 84 l-12 0 l12 -28 l12 28z" fill="#5aa85a"/>
+  <path class="ba-sway" style="animation-delay:-2.2s" d="M132 80 l-14 0 l14 -32 l14 32z" fill="#3f8a46"/>
+  <ellipse cx="114" cy="84" rx="3.5" ry="5" fill="#c9a36a" class="ba-descend"/>
+  <path d="M114 79 Q106 71 114 67 Q122 71 114 79" fill="none" stroke="#e9f3fb" stroke-width="1" class="ba-descend"/>
+  <circle cx="46" cy="40" r="1.5" fill="#b6f0c2" class="ba-blink"/>
+</svg>

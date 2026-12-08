@@ -1,6 +1,7 @@
 import { BALANCE, BUILDINGS, type ResourceId } from '../../data';
 import { categoryBoost, depositFactor, extruderKgPerSpool, rationsFactor, stockOf, upgradeBoost } from '../queries';
 import type { Base, GameState, PlacedBuilding } from '../state';
+import { terraformDone, terraformMissing, type TerraformRates } from './terraform';
 
 export type Rates = Partial<Record<ResourceId, number>>;
 
@@ -76,6 +77,8 @@ export function runBuildings(
   runs?: Record<number, BuildingRun>,
   /** Gross output per building this tick (per second), for the dashboards. */
   perBuilding?: Record<number, Rates>,
+  /** Collects what terraforming buildings would add, per meter per hour (applied in tick, with the soft cap). */
+  terra?: TerraformRates,
 ): number {
   const commanderHere = state.currentBaseId === base.id;
   let rp = 0;
@@ -92,6 +95,29 @@ export function runBuildings(
     if (def.rpPerWorker) {
       const researchers = b.workers + (commanderHere ? 1 : 0);
       rp += researchers * def.rpPerWorker * categoryBoost(state, 'research') * multiplier * rations * dt;
+      continue;
+    }
+    // Terraforming (Marius, 08.12): raises the planet meters instead of filling a store.
+    if (def.terraform) {
+      if (terraformMissing(state, def).length > 0 || terraformDone(state, def)) {
+        if (runs) runs[b.uid] = terraformDone(state, def) ? 'full' : 'starved';
+        continue;
+      }
+      let share = 1;
+      for (const [id, perSec] of Object.entries(def.inputs ?? {}) as [ResourceId, number][]) {
+        const need = perSec * eff * dt;
+        if (need > 0) share = Math.min(share, stockOf(state, base, id)[id] / need);
+      }
+      share = Math.max(0, Math.min(1, share));
+      if (runs) runs[b.uid] = share < 0.99 ? 'starved' : 'running';
+      if (share === 0) continue;
+      for (const [id, perSec] of Object.entries(def.inputs ?? {}) as [ResourceId, number][]) {
+        const used = perSec * eff * dt * share;
+        stockOf(state, base, id)[id] -= used;
+        rates[id] = (rates[id] ?? 0) - used / dt;
+        if (flows) add(flows.used, id, used / dt);
+      }
+      if (terra) for (const [id, perHour] of Object.entries(def.terraform) as [keyof TerraformRates, number][]) terra[id] = (terra[id] ?? 0) + perHour * eff * share;
       continue;
     }
     if (!def.outputs) continue;

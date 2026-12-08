@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- greenhouseGasFactory: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path class="ba-b" d="M18 100 V62 l20 -10 v10 l20 -10 v10 l20 -10 V100z"/>
+  <rect x="88" y="28" width="12" height="72" class="ba-m"/><rect x="108" y="40" width="12" height="60" class="ba-m"/>
+  <rect x="88" y="34" width="12" height="3" fill="#f2c14e"/><rect x="108" y="46" width="12" height="3" fill="#f2c14e"/>
+  <circle cx="94" cy="20" r="6" fill="#e8a07a" opacity=".55" class="ba-steam" style="animation-delay:0s"/><circle cx="114" cy="32" r="5" fill="#e8a07a" opacity=".5" class="ba-steam" style="animation-delay:-1.2s"/><circle cx="96" cy="14" r="4" fill="#e8a07a" opacity=".4" class="ba-steam" style="animation-delay:-2.1s"/>
+  <rect x="26" y="74" width="10" height="8" class="ba-d"/><rect x="44" y="74" width="10" height="8" class="ba-d"/><rect x="62" y="74" width="10" height="8" class="ba-d"/>
+  <rect x="26" y="74" width="10" height="2" fill="#f2c14e" class="ba-flicker"/><rect x="62" y="74" width="10" height="2" fill="#f2c14e" class="ba-flicker" style="animation-delay:-.6s"/>
+  <path class="ba-belt" d="M126 96 H150" stroke="var(--metal-hi)" stroke-width="3"/>
+  <rect x="128" y="86" width="20" height="10" rx="2" class="ba-d"/>
+  <path d="M78 88 H88 M100 92 H108" stroke="var(--metal-hi)" stroke-width="3"/>
+</svg>

@@ -73,6 +73,13 @@ export function migrate(raw: unknown): GameState {
   // Arks go by their number now (Marius, 08.12): rename arks that were already in orbit.
   for (const ark of merged.arrivals?.orbit ?? []) ark.name = arkName(ark.wave);
   fillMadeHistory(merged);
+  // Terraforming (08.12) got its own place in the brownout order, after research.
+  for (const base of merged.bases) {
+    if (Array.isArray(base.powerPriority) && !base.powerPriority.includes('terraform')) {
+      const at = base.powerPriority.indexOf('research');
+      base.powerPriority.splice(at === -1 ? base.powerPriority.length : at + 1, 0, 'terraform');
+    }
+  }
   return merged;
 }
 

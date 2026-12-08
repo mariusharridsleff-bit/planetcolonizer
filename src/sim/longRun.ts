@@ -13,7 +13,7 @@
  *
  * It only uses the public engine (src/core). Run with `npm run sim:long` (writes docs/SIM_LONG_REPORT.md).
  */
-import { BALANCE, BUILDINGS, BUILDING_IDS, GENERATIONS, SPOOL_EXTRUDER, genTechId, type GenRole, DEPOSIT_KINDS, DEPOSITS, REGIONS, TECHS, TECH_IDS, UPGRADE_ONLY, type BuildingCategory, type BuildingId, type DepositKind, type ResourceAmounts, type ResourceId, type TechId } from '../data';
+import { TERRAFORMING_METERS, BALANCE, BUILDINGS, BUILDING_IDS, GENERATIONS, SPOOL_EXTRUDER, genTechId, type GenRole, DEPOSIT_KINDS, DEPOSITS, REGIONS, TECHS, TECH_IDS, UPGRADE_ONLY, type BuildingCategory, type BuildingId, type DepositKind, type ResourceAmounts, type ResourceId, type TechId } from '../data';
 import {
   amountAt,
   answerLog,
@@ -61,6 +61,13 @@ import {
   upgradeCost,
   upgradeMany,
   waitingInOrbit,
+  cometBlocker,
+  shieldBlocker,
+  buildShieldSection,
+  launchComet,
+  terraformDone,
+  terraformMissing,
+  terraformProgress,
   type Base,
   type GameState,
   type Telemetry,
@@ -473,6 +480,27 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
     tryBuild(state, base, 'researchLab', now);
   }
 
+  // Terraforming (phase 5): keep one of each useful method printing, on the base where it is cheapest,
+  // and send a comet whenever an array is free. Never while saving up for housing or short of power.
+  if (state.phase >= 5 && powerOk && !saving) {
+    const methods = BUILDING_IDS.filter((x) => BUILDINGS[x].terraform && isBuildingUnlocked(state, x));
+    for (const type of methods) {
+      const def = BUILDINGS[type];
+      if (terraformDone(state, def) || terraformMissing(state, def).length > 0 || printingAnywhere(state, type)) continue;
+      const base = [...state.bases].filter((b) => domeCapacity(state, b) > 0).sort((x, y) => buildingCost(state, x, type).steel! - buildingCost(state, y, type).steel!)[0];
+      if (base && buildBlocker(state, base, type) === null) place(state, base.id, type, now);
+    }
+    const arrays = state.bases.filter((b) => b.buildings.some((x) => BUILDINGS[x.type].cometLauncher));
+    if (isBuildingUnlocked(state, 'cometArray') && arrays.length === 0 && !printingAnywhere(state, 'cometArray')) {
+      if (buildBlocker(state, state.bases[0]!, 'cometArray') === null) place(state, state.bases[0]!.id, 'cometArray', now);
+    }
+    for (const b of arrays) if (cometBlocker(state, b.id) === null && terraformProgress(state) < 1) launchComet(state, b.id, now);
+    // The L1 shield: an uplink on Alpha, then each section as soon as research and materials allow.
+    const alpha = state.bases[0]!;
+    if (isBuildingUnlocked(state, 'shieldUplink') && !alpha.buildings.some((x) => x.type === 'shieldUplink') && buildBlocker(state, alpha, 'shieldUplink') === null) place(state, alpha.id, 'shieldUplink', now);
+    if (shieldBlocker(state, alpha.id) === null) buildShieldSection(state, alpha.id, now);
+  }
+
   // Bases where a building waited for power: add power there.
   for (const id of wantPower) {
     const base = state.bases.find((b) => b.id === id)!;
@@ -533,6 +561,7 @@ export interface LongRow {
   bases: number;
   phase: number;
   research: number;
+  terraformed: number;
   earth: number;
   /** Lowest mine speed on any base that mines it. */
   worst: number;
@@ -564,6 +593,12 @@ export function simulateLong(hours = 12, dt = 0.5): { rows: LongRow[]; final: Ga
     { label: '10 millioner kolonister', test: (x) => x.colonists >= 10_000_000, at: null },
     { label: '100 millioner kolonister', test: (x) => x.colonists >= 100_000_000, at: null },
     { label: '1 milliard kolonister', test: (x) => x.colonists >= 1_000_000_000, at: null },
+    { label: 'Fase 5 (Terraforming)', test: (x) => x.phase >= 5, at: null },
+    { label: '25 % terraformet', test: (x) => terraformProgress(x) >= 0.25, at: null },
+    { label: '50 % terraformet', test: (x) => terraformProgress(x) >= 0.5, at: null },
+    { label: '75 % terraformet', test: (x) => terraformProgress(x) >= 0.75, at: null },
+    ...TERRAFORMING_METERS.map((m) => ({ label: `${m.name} ferdig`, test: (x: GameState) => x.terraform[m.id] >= m.target - 1e-9, at: null as number | null })),
+    { label: '100 % terraformet', test: (x) => terraformProgress(x) >= 1 - 1e-9, at: null },
     { label: 'All forskning ferdig', test: (x) => x.research.done.length === TECH_IDS.length, at: null },
   ];
   const probe = () => {
@@ -579,17 +614,21 @@ export function simulateLong(hours = 12, dt = 0.5): { rows: LongRow[]; final: Ga
       bases: s.bases.length,
       phase: s.phase,
       research: s.research.done.length,
+      terraformed: terraformProgress(s),
       earth: earthHabitability(s),
       worst: Math.min(1, ...s.bases.flatMap((b) => DEPOSIT_KINDS.filter((k) => b.deposits[k] && b.buildings.some((x) => BUILDINGS[x.type].deposit === k)).map((k) => depositFactor(b, k)))),
     });
   };
   let nextRow = 1800;
   let t: Telemetry | null = null;
-  while (s.simSeconds < hours * 3600 - 1e-6) {
+  const rebirths = s.rebirths;
+  while (s.simSeconds < hours * 3600 - 1e-6 && s.rebirths === rebirths) {
     const now = start + s.simSeconds * 1000;
     longPlayer(s, t, now);
     t = tick(s, dt, now + dt * 1000);
     for (const m of marks) if (m.at === null && m.test(s)) m.at = s.simSeconds;
+    // The run's goal is reached: stop before the Rebirth meteor wipes the colony.
+    if (s.colonists >= 1e9 && terraformProgress(s) >= 1 - 1e-9) break;
     if (s.simSeconds >= nextRow - 1e-6) {
       probe();
       nextRow += 1800;
@@ -616,15 +655,16 @@ export function formatLongReport(hours: number, r: ReturnType<typeof simulateLon
     '',
     '## Hver halvtime',
     '',
-    '| Time | Kolonister | Senger | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Fase | Forskning | Jorda | Tregeste mine |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Time | Kolonister | Senger | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Fase | Forskning | Terraformet | Jorda | Tregeste mine |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   for (const row of r.rows) {
-    lines.push(`| ${row.hour} | ${row.colonists} | ${row.beds} | ${row.inOrbit} | ${row.died} | ${row.lost} | ${arkName(row.wave)} | ${row.arkSize} | ${row.bases} | ${row.phase} | ${row.research} | ${Math.round(row.earth)} % | ${pct(row.worst)} |`);
+    lines.push(`| ${row.hour} | ${row.colonists} | ${row.beds} | ${row.inOrbit} | ${row.died} | ${row.lost} | ${arkName(row.wave)} | ${row.arkSize} | ${row.bases} | ${row.phase} | ${row.research} | ${pct(row.terraformed)} | ${Math.round(row.earth)} % | ${pct(row.worst)} |`);
   }
   const f = r.final;
   lines.push('', '## Til slutt', '');
   lines.push(`- Kolonister: ${f.colonists} (topp ${f.stats.peakColonists}), ankommet ${f.stats.colonistsArrived}, døde ${f.stats.colonistsDied}, tapt i bane ${f.stats.colonistsLost}, ble igjen på Jorda ${f.stats.leftBehind}`);
+  lines.push(`- Terraforming: ${pct(terraformProgress(f))}; ${Object.entries(f.terraform).map(([k, v]) => `${k} ${Math.round(v * 10) / 10}`).join(', ')}; kometer ${f.stats.cometsLanded ?? 0}`);
   lines.push(`- Forskning: ${f.research.done.length} av ${TECH_IDS.length}${f.research.active ? ` (forsker på ${TECHS[f.research.active].name})` : ''}`);
   for (const base of f.bases) {
     const deps = DEPOSIT_KINDS.filter((k: DepositKind) => base.deposits[k]).map((k) => `${DEPOSITS[k].name} ${Math.round(base.deposits[k]!.mined / 1000)}/${Math.round(base.deposits[k]!.size / 1000)} t (${pct(depositFactor(base, k))})`);

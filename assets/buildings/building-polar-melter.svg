@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <!-- polarMelter: 160×120, ground at y=100. Classes are styled and animated by src/ui/art/buildingArt.css. -->
+  <path d="M92 100 V70 L120 52 L150 60 V100z" fill="#e9f3fb" stroke="#9fd8ff" stroke-width="1.2"/>
+  <path d="M100 74 L118 62 M110 86 L136 70" stroke="#b8def2" stroke-width="1.2"/>
+  <rect x="18" y="40" width="34" height="5" rx="1" fill="#9fd8ff" class="ba-glint" transform="rotate(12 35 42)"/>
+  <path d="M35 100 V46" stroke="var(--metal-hi)" stroke-width="3"/>
+  <path d="M52 44 L104 70" stroke="#fff3c4" stroke-width="2" opacity=".6" class="ba-pulse"/>
+  <rect x="56" y="72" width="22" height="28" rx="3" class="ba-b"/><rect x="61" y="78" width="12" height="3" fill="#f2c14e" class="ba-glow"/>
+  <circle cx="98" cy="78" r="1.6" fill="#7fc8ff" class="ba-fall" style="animation-delay:0s"/><circle cx="104" cy="84" r="1.6" fill="#7fc8ff" class="ba-fall" style="animation-delay:-.5s"/>
+  <path d="M60 100 Q100 92 152 100z" fill="#3b9ede" opacity=".75"/><path d="M80 97 H96 M116 96 H132" stroke="#9fd8ff" stroke-width="1" class="ba-pulse"/>
+  <rect x="4" y="96" width="50" height="4" class="ba-d"/>
+</svg>

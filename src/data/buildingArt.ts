@@ -64,6 +64,14 @@ export const BUILDING_ART: Record<BuildingId, string> = {
   fusionReactor: 'fusion-reactor',
   massDriver: 'mass-driver',
   skyhook: 'skyhook',
+  // Terraforming (Marius, 08.12): their own drawings.
+  greenhouseGasFactory: 'greenhouse-gas-factory',
+  shieldUplink: 'shield-uplink',
+  polarMelter: 'polar-melter',
+  cometArray: 'comet-array',
+  algaePond: 'algae-pond',
+  mossGarden: 'moss-garden',
+  seedForest: 'seed-forest',
   hiveTower: 'arcology-tower',
   canopyBlock: 'arcology-tower',
   craterRing: 'arcology-tower',
@@ -147,6 +155,13 @@ export const BUILDING_SCENE: Record<BuildingId, { slot: SceneSlot; order: number
   skyhook: { slot: 'backRight', order: 5, scale: 1.4 },
   smr: { slot: 'backLeft', order: 2, scale: 1.1 },
   fusionReactor: { slot: 'backLeft', order: 2, scale: 1.3 },
+  greenhouseGasFactory: { slot: 'frontLeft', order: 10, scale: 1.3 },
+  shieldUplink: { slot: 'backLeft', order: 3, scale: 1.4 },
+  polarMelter: { slot: 'frontRight', order: 5, scale: 1.3 },
+  cometArray: { slot: 'backRight', order: 6, scale: 1.5 },
+  algaePond: { slot: 'frontRight', order: 6, scale: 1.2 },
+  mossGarden: { slot: 'frontRight', order: 6, scale: 1.3 },
+  seedForest: { slot: 'frontRight', order: 6, scale: 1.5 },
 };
 
 /** Material flows drawn as conveyor belts when the two buildings stand next to each other. */

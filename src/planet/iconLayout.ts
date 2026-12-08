@@ -28,7 +28,9 @@ export function iconTypes(types: Iterable<BuildingId>): BuildingId[] {
  * tested without a browser.
  */
 export function layoutIcons(types: BuildingId[]): IconSpot[] {
-  const { top, spacing, curve } = PLANET_ICONS;
+  const { top, spacing, curve, size } = PLANET_ICONS;
+  // The smile never lifts an icon up into the base label (with many kinds of building the ends get high).
+  const maxBend = top - size * 1.1;
   const n = types.length;
   if (!n) return [];
   const rows = Math.max(1, Math.ceil(Math.sqrt(n / 2)));
@@ -40,7 +42,7 @@ export function layoutIcons(types: BuildingId[]): IconSpot[] {
     // The last column may be short: centre it on its own.
     const inCol = col === cols - 1 ? n - col * rows : rows;
     const east = (col - (cols - 1) / 2) * colStep;
-    const north = -top - (row + (rows - inCol) / 2) * spacing - (col % 2) * spacing * 0.5 + curve * east * east;
+    const north = -top - (row + (rows - inCol) / 2) * spacing - (col % 2) * spacing * 0.5 + Math.min(maxBend, curve * east * east);
     return { type, east, north };
   });
 }

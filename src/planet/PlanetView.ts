@@ -49,6 +49,16 @@ export interface PlanetIcon {
   title: string;
 }
 
+/** An ice comet on its way (Marius, 08.12): it flies in with a tail and lights up the crater it hits. */
+export interface PlanetComet {
+  key: string;
+  lat: number;
+  lon: number;
+  /** Seconds left and the whole flight. */
+  eta: number;
+  total: number;
+}
+
 export type ZoomLevel = 'orbit' | 'region' | 'base';
 
 export interface PlanetCallbacks {
@@ -95,6 +105,11 @@ export class PlanetView {
   private hazeMesh: THREE.Mesh;
   private clouds: THREE.Mesh | null = null;
   private cloudOpacity = 0;
+  private comets = new Map<string, { comet: PlanetComet; at: number; head: THREE.Sprite; tail: THREE.Sprite[]; path: THREE.QuadraticBezierCurve3 }>();
+  private flashes: { sprite: THREE.Sprite; born: number }[] = [];
+  /** The L1 Magnetic Shield between Mars and the Sun: one arc per section. */
+  private shield: { group: THREE.Group; arcs: THREE.Mesh[]; core: THREE.Sprite; sections: number; building: boolean } | null = null;
+  private glow: THREE.Texture | null = null;
   private look: SurfaceLook = { sky: 0, water: 0, green: 0, warmth: 0 };
   private markerGroup = new THREE.Group();
   private markerMeshes = new Map<string, { mesh: THREE.Mesh; label: HTMLDivElement; marker: PlanetMarker }>();
@@ -234,6 +249,129 @@ export class PlanetView {
     mesh.renderOrder = 2;
     this.scene.add(mesh);
     return mesh;
+  }
+
+  /**
+   * The L1 Magnetic Shield (Marius, 08.12): a ring of `total` arcs out toward the Sun. Finished
+   * sections glow blue, the one being assembled pulses, the rest show as a faint outline.
+   */
+  setShield(sections: number, total: number, building: boolean): void {
+    if (sections === 0 && !building) {
+      if (this.shield) this.shield.group.visible = false;
+      return;
+    }
+    if (!this.shield) {
+      const group = new THREE.Group();
+      const sun = new THREE.Vector3(5, 2, 4).normalize();
+      group.position.copy(sun.clone().multiplyScalar(1.9));
+      group.lookAt(0, 0, 0);
+      const gap = 0.12;
+      const arcs = Array.from({ length: total }, (_, i) => {
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.14, 0.008, 6, 24, (Math.PI * 2) / total - gap),
+          new THREE.MeshBasicMaterial({ color: 0x5a7cff, transparent: true, opacity: 0.15, depthWrite: false }),
+        );
+        mesh.rotation.z = (i * Math.PI * 2) / total + gap / 2;
+        group.add(mesh);
+        return mesh;
+      });
+      const core = this.glowSprite(0x9fb4ff, 0.06, 0.8);
+      group.add(core);
+      this.scene.add(group);
+      this.shield = { group, arcs, core, sections: 0, building: false };
+    }
+    this.shield.group.visible = true;
+    this.shield.sections = sections;
+    this.shield.building = building;
+    this.shield.arcs.forEach((arc, i) => {
+      const m = arc.material as THREE.MeshBasicMaterial;
+      m.color.set(i < sections ? 0x7f9cff : i === sections && building ? 0xf2c14e : 0x5a7cff);
+      m.opacity = i < sections ? 0.95 : i === sections && building ? 0.6 : 0.15;
+    });
+  }
+
+  /** Comets in flight. A comet that leaves the list near the end of its flight has hit: a flash. */
+  setComets(list: PlanetComet[]): void {
+    const now = performance.now();
+    const seen = new Set<string>();
+    for (const c of list) {
+      seen.add(c.key);
+      const entry = this.comets.get(c.key);
+      if (entry) {
+        entry.comet = c;
+        entry.at = now;
+        continue;
+      }
+      const target = latLonToVector(c.lat, c.lon, RADIUS);
+      const out = target.clone().normalize();
+      const side = new THREE.Vector3(0, 1, 0).cross(out).normalize();
+      if (side.lengthSq() < 0.01) side.set(1, 0, 0);
+      const path = new THREE.QuadraticBezierCurve3(
+        out.clone().multiplyScalar(4.5).addScaledVector(side, 3.5),
+        out.clone().multiplyScalar(2.2).addScaledVector(side, 0.6),
+        target,
+      );
+      const head = this.glowSprite(0xe8f6ff, 0.09);
+      const tail = Array.from({ length: 14 }, (_, i) => this.glowSprite(0x9fd8ff, 0.07 * (1 - i / 16), 0.75 * (1 - i / 14)));
+      this.planet.add(head, ...tail);
+      this.comets.set(c.key, { comet: c, at: now, head, tail, path });
+    }
+    for (const [key, entry] of this.comets) {
+      if (seen.has(key)) continue;
+      const left = entry.comet.eta - (now - entry.at) / 1000;
+      if (left < 5) {
+        const flash = this.glowSprite(0xffffff, 0.05);
+        flash.position.copy(entry.path.v2).multiplyScalar(1.005);
+        this.planet.add(flash);
+        this.flashes.push({ sprite: flash, born: now });
+      }
+      for (const sp of [entry.head, ...entry.tail]) {
+        this.planet.remove(sp);
+        sp.material.dispose();
+      }
+      this.comets.delete(key);
+    }
+  }
+
+  private glowSprite(color: number, size: number, opacity = 1): THREE.Sprite {
+    if (!this.glow) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const ctx = c.getContext('2d')!;
+      const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(255,255,255,1)');
+      grd.addColorStop(0.25, 'rgba(255,255,255,0.6)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 64, 64);
+      this.glow = new THREE.CanvasTexture(c);
+    }
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sprite.scale.setScalar(size);
+    return sprite;
+  }
+
+  /** Moves comets along their path (smoothly between game ticks) and fades impact flashes. */
+  private updateComets() {
+    const now = performance.now();
+    for (const { comet, at, head, tail, path } of this.comets.values()) {
+      const left = Math.max(0, comet.eta - (now - at) / 1000);
+      // Slow far out, faster as Mars pulls it in.
+      const p = Math.min(1, Math.pow(1 - left / comet.total, 1.6));
+      head.position.copy(path.getPoint(p));
+      tail.forEach((sp, i) => sp.position.copy(path.getPoint(Math.max(0, p - (i + 1) * 0.012))));
+    }
+    this.flashes = this.flashes.filter((f) => {
+      const t = (now - f.born) / 2500;
+      if (t >= 1) {
+        this.planet.remove(f.sprite);
+        f.sprite.material.dispose();
+        return false;
+      }
+      f.sprite.scale.setScalar(0.05 + t * 0.35);
+      f.sprite.material.opacity = 1 - t;
+      return true;
+    });
   }
 
   setMarkers(markers: PlanetMarker[]): void {
@@ -546,6 +684,15 @@ export class PlanetView {
     this.updateLabels(zoom);
     this.updateIcons(dist);
     this.updateMeteor();
+    if (this.comets.size || this.flashes.length) this.updateComets();
+    if (this.shield?.group.visible) {
+      // The section being assembled pulses; the ring turns slowly.
+      const t = performance.now() / 1000;
+      this.shield.group.rotateZ(0.0008);
+      const busy = this.shield.arcs[this.shield.sections];
+      if (this.shield.building && busy) (busy.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.3 * Math.sin(t * 3);
+      this.shield.core.material.opacity = 0.4 + 0.15 * this.shield.sections;
+    }
     this.renderer.render(this.scene, this.camera);
   };
 

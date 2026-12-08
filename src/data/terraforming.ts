@@ -1,4 +1,44 @@
 /**
+ * How the terraforming methods work together (Marius, 08.12). Building rates are in BUILDINGS
+ * (`terraform`, per hour); these are the rules between the meters and the comets.
+ */
+export const TERRAFORM = {
+  /**
+   * Without a magnetic shield the solar wind strips new air: air gains (pressure, oxygen) are
+   * multiplied by `airKeptWithoutShield` + (1 − that) × shield progress.
+   */
+  airKeptWithoutShield: 0.5,
+  /**
+   * The planet can only take up so much per hour, however many machines run (it keeps the pace near
+   * the 1 billion goal, ~8 h for a good player). What all buildings add together, R per hour, becomes
+   * max × R / (R + max): a few machines add almost fully, many add less and less each.
+   */
+  maxPerHour: { pressure: 50, temperature: 50, oxygen: 24, water: 10, magnetic: 70, biosphere: 90 },
+  /**
+   * The L1 Magnetic Shield (Marius, 08.12): a big project in orbit, built in sections from an L1 Shield
+   * Uplink. Each finished section adds `perSection` % to the Magnetic shield meter. Section n needs
+   * research `techs[n]`.
+   */
+  shield: {
+    sections: 4,
+    perSection: 25,
+    cost: { spool: 400, steel: 600_000, aserith: 120_000, aluminium: 250_000 },
+    seconds: 900,
+    techs: ['magneticShield', 'magneticShield', 'superconductingCoils', 'superconductingCoils'],
+  },
+  comet: {
+    /** What one launch costs, paid at the base with the Comet Guidance Array. */
+    cost: { spool: 500, steel: 400_000, aserith: 80_000, aluminium: 150_000 },
+    /** Seconds from launch to impact. */
+    flightSeconds: 480,
+    /** What one impact adds to the meters. */
+    impact: { water: 0.6, pressure: 1, temperature: 0.5 },
+    /** Comets land in empty lowland craters, never on a base (degrees from the nearest base). */
+    minDistanceFromBase: 25,
+  },
+} as const;
+
+/**
  * How terraforming shows on the 3D planet (Marius, 08.12): a bluer sky, water in the craters and
  * green patches as the planet meters rise. Each look channel runs 0..1 and comes from the meters
  * in TERRAFORMING_METERS (see core/systems/terraform.ts).
@@ -74,3 +114,11 @@ export const TERRAFORM_LOOK = {
     depth: 0.22,
   },
 } as const;
+
+/** Empty lowland craters where comets come down (lat, lon in degrees). Far from every base region. */
+export const COMET_SITES: readonly (readonly [number, number])[] = [
+  [-30, -150], [-55, -20], [30, 170], [-20, 130], [60, 60], [-60, 110], [35, -150], [-35, 15],
+];
+
+/** Names for the ice comets, in launch order (numbered after the first round). */
+export const COMET_NAMES = ['Meltwater', 'Frostbite', 'Blue Lantern', 'Glacier Rose', 'Long Winter', 'Rain Bringer', 'Snow Queen', 'Cold Comfort', 'Old Faithful', 'First Sea'] as const;
