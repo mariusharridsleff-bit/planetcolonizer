@@ -6,7 +6,7 @@
  */
 import { writable } from 'svelte/store';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
-import { BALANCE, RESOURCE_IDS, type BuildingId, type DashboardId, type ResourceId } from '../data';
+import { BALANCE, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
   travelTo,
@@ -68,6 +68,19 @@ function smoothRates(t: Telemetry) {
   g.used = used;
 }
 
+/**
+ * Achievements earned since the page loaded, waiting for their popup (UI only, not saved).
+ * Found by comparing the state's list after each loop step, so none are missed when one
+ * loop step runs many engine ticks.
+ */
+export const achievementQueue = $state<{ ids: AchievementId[] }>({ ids: [] });
+let announced = g.s.achievements.length;
+function queueNewAchievements() {
+  const list = g.s.achievements;
+  if (list.length > announced) achievementQueue.ids.push(...list.slice(announced));
+  announced = list.length;
+}
+
 export function getState(): GameState {
   return g.s;
 }
@@ -79,6 +92,8 @@ export function act<T>(fn: (s: GameState) => T): T {
 
 export function replaceState(next: GameState): void {
   g.s = next;
+  announced = next.achievements.length;
+  achievementQueue.ids = [];
   saveToStorage($state.snapshot(g.s) as GameState);
 }
 
@@ -151,6 +166,7 @@ export function startLoop(): void {
       smoothRates(t);
       recordTrail(t);
     }
+    queueNewAchievements();
     sinceSave += dt;
     if (sinceSave >= BALANCE.autosaveSeconds && !wiping) {
       sinceSave = 0;

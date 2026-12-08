@@ -1,16 +1,51 @@
-import type { AchievementId } from '../../data';
+import { ACHIEVEMENT_GOALS as G, TECH_IDS, type AchievementId } from '../../data';
 import type { GameState } from '../state';
 
+const made = (s: GameState, id: keyof GameState['resources']) => s.stats.produced[id] ?? 0;
+const pop = (s: GameState, n: number) => s.colonists >= n;
+
 const CHECKS: Record<AchievementId, (s: GameState) => boolean> = {
-  firstBreath: (s) => (s.stats.produced.oxygen ?? 0) >= 10,
+  // Colony
   notAlone: (s) => s.stats.colonistsArrived > 0,
-  clickHappy: (s) => s.stats.clicks >= 1000,
-  lightsOn: (s) => s.stats.nightsWithoutBrownout > 0,
-  stormChaser: (s) => s.stats.stormsSurvived > 0,
-  twoBases: (s) => s.bases.length >= 2,
-  ironAge: (s) => (s.stats.produced.iron ?? 0) >= 1,
-  tenStrong: (s) => s.colonists >= 10,
-  glassblower: (s) => (s.stats.produced.glass ?? 0) >= 200,
+  tenStrong: (s) => pop(s, G.colonists.tenStrong),
+  hundredSouls: (s) => pop(s, G.colonists.hundredSouls),
+  smallTown: (s) => pop(s, G.colonists.smallTown),
+  cityLights: (s) => pop(s, G.colonists.cityLights),
+  metropolis: (s) => pop(s, G.colonists.metropolis),
+  millionStrong: (s) => pop(s, G.colonists.millionStrong),
+  secondEarth: (s) => pop(s, G.colonists.secondEarth),
+  noOneLeftBehind: (s) => s.stats.colonistsArrived >= G.noOneLeftBehindArrived && s.stats.colonistsLost === 0,
+  // Expansion
+  underGlass: (s) => s.domeAt !== null,
+  twoBases: (s) => s.bases.length >= G.bases.twoBases,
+  triangle: (s) => s.bases.length >= G.bases.triangle,
+  network: (s) => s.bases.length >= G.bases.network,
+  planetwide: (s) => s.bases.length >= G.bases.planetwide,
+  scout: (s) => s.exploredRegions.length > 1,
+  cartographer: (s) => s.exploredRegions.length - 1 >= G.cartographerRegions,
+  architect: (s) => s.stats.everBuilt.length >= G.buildingKinds.architect,
+  masterBuilder: (s) => s.stats.everBuilt.length >= G.buildingKinds.masterBuilder,
+  // Industry
+  glassblower: (s) => made(s, 'glass') >= G.produced.glassblower,
+  ironAge: (s) => made(s, 'iron') >= G.produced.ironAge,
+  steelSpine: (s) => made(s, 'steel') >= G.produced.steelSpine,
+  lightMetal: (s) => made(s, 'aluminium') >= G.produced.lightMetal,
+  spoolHoarder: (s) => made(s, 'spool') >= G.produced.spoolHoarder,
+  strangeMatter: (s) => made(s, 'aserith') >= G.produced.strangeMatter,
+  // Science
+  eureka: (s) => s.research.done.length >= G.research.eureka,
+  thinkTank: (s) => s.research.done.length >= G.research.thinkTank,
+  knowItAll: (s) => TECH_IDS.every((id) => s.research.done.includes(id)),
+  // Survival
+  firstBreath: (s) => made(s, 'oxygen') >= G.produced.firstBreath,
+  lightsOn: (s) => s.stats.nightsWithoutBrownout >= G.nights.lightsOn,
+  nightOwl: (s) => s.stats.nightsWithoutBrownout >= G.nights.nightOwl,
+  stormChaser: (s) => s.stats.stormsSurvived >= G.storms.stormChaser,
+  weathered: (s) => s.stats.stormsSurvived >= G.storms.weathered,
+  ductTape: (s) => s.stats.faultsRepaired >= G.faultsRepaired,
+  clickHappy: (s) => s.stats.clicks >= G.clicks.clickHappy,
+  ironFinger: (s) => s.stats.clicks >= G.clicks.ironFinger,
+  shootingStar: (s) => s.stats.meteorsSeen > 0,
 };
 
 /** Returns newly earned achievements this tick. */

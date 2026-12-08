@@ -7,6 +7,7 @@
   import DashboardFrame from './components/DashboardFrame.svelte';
   import AlertBar from './components/AlertBar.svelte';
   import SceneCard from './components/SceneCard.svelte';
+  import AchievementToast from './components/AchievementToast.svelte';
   import ResearchPanel from './panels/ResearchPanel.svelte';
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
@@ -79,6 +80,7 @@
   </div>
 </div>
 <SceneCard />
+<AchievementToast />
 
 <style>
   .shell { display: grid; grid-template-rows: auto 1fr; height: 100vh; min-width: 1100px; }

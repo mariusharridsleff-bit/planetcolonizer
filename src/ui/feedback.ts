@@ -58,6 +58,11 @@ export const sfx = {
   },
   fail: () => tone(150, 0.16, 'square', 0.035, 110),
   alert: () => tone(880, 0.1, 'sine', 0.04, 660),
+  /** The achievement "pling": two bright rising notes. */
+  achievement: () => {
+    tone(880, 0.5, 'sine', 0.06);
+    setTimeout(() => tone(1320, 0.55, 'sine', 0.06), 110);
+  },
 };
 
 /** Pop a short text (e.g. "+2 kg") up from a point, fading out. */
