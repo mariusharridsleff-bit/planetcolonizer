@@ -159,7 +159,7 @@ export const BALANCE = {
   achievementBonusEach: 0.01,
 
   /** "Buy more" choices in the build menu (Marius, 29.11). Max is added by the UI. */
-  buyAmounts: [1, 5, 10, 25, 100, 500],
+  buyAmounts: [1, 5, 10, 25, 100],
 
   alerts: {
     /** Warn when a life resource runs out within this many seconds. */
