@@ -2,6 +2,7 @@ import { BALANCE, SPOOL_MAKER, type AchievementId } from '../data';
 import { achievementMultiplier, isDay, moraleMultiplier, storageCap, storageCaps } from './queries';
 import type { GameState } from './state';
 import { rebirthMultiplier } from './boosts';
+import { updateRebirth } from './systems/rebirth';
 import { updateAchievements } from './systems/achievements';
 import { updateScenes } from './systems/scenes';
 import { updateAfk } from './systems/afk';
@@ -95,6 +96,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   updateScenes(state);
   updateHistory(state, power);
   runAutomation(state, dt, power, day, now);
+  updateRebirth(state, dt);
 
   return { rates, ratesByBase, power, day, afkMultiplier, productionMultiplier, solarMultiplier, newAchievements, flows, runs, output, rpPerSecond: rp / dt, landed };
 }

@@ -158,6 +158,8 @@ export interface Legacy {
   /** The three boosts drawn for the next meteor, so a reload does not draw new ones. */
   offer: RebirthBoostId[] | null;
   runs: PastRun[];
+  /** Seconds until the meteor hits once the run's goal is reached; 0 = the rebirth screen is due. */
+  meteorIn: number | null;
 }
 
 export interface GameState {
@@ -325,7 +327,7 @@ export function createInitialState(now = Date.now()): GameState {
     simSeconds: 0,
     phase: 1,
     rebirths: 0,
-    legacy: { boosts: [], favoriteColor: null, offer: null, runs: [] },
+    legacy: { boosts: [], favoriteColor: null, offer: null, runs: [], meteorIn: null },
     resources,
     colonists: 0,
     morale: BALANCE.morale.start,

@@ -20,4 +20,4 @@ export type { BuildingRun, Flows } from './systems/production';
 export { lookAt, meterProgress, terraformLook, terraformProgress } from './systems/terraform';
 export type { TerraformLook } from './systems/terraform';
 export * from './boosts';
-export { applyStartBoosts, boostPool, canRebirth, meteorFor, rebirth, rebirthOffer } from './systems/rebirth';
+export { applyStartBoosts, boostPool, canRebirth, meteorFor, rebirth, rebirthOffer, runGoalReached } from './systems/rebirth';

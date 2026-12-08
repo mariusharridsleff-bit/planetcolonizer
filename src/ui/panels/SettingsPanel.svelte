@@ -68,7 +68,7 @@
     <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="reset-title">
       <div class="eyebrow">Warning</div>
       <h2 id="reset-title">Reset the game?</h2>
-      <p>You are about to wipe everything: your colonists, bases, buildings, research, history, achievements and the run clock. <strong>All progress will be lost</strong>, and it cannot be undone.</p>
+      <p>You are about to wipe everything: your colonists, bases, buildings, research, history, achievements, rebirth boosts and the run clock. A reset gives no new boost. <strong>All progress will be lost</strong>, and it cannot be undone.</p>
       <p>Want to keep this run? Press Export save first and store the text somewhere safe.</p>
       <div class="row">
         <button class="reset-btn" onclick={resetGame}>Yes, reset everything</button>

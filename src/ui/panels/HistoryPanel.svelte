@@ -2,14 +2,12 @@
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
   import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
-  import { achievementBonus, boostStacks, canRebirth, recordSeconds } from '../../core';
+  import { achievementBonus, boostStacks, recordSeconds } from '../../core';
   import { pct } from '../format';
   import { amount, clock } from '../format';
-  import { ui } from '../game.svelte';
 
   let s = $derived(g.s);
   let stacks = $derived(Object.entries(boostStacks(s)) as [RebirthBoostId, number][]);
-  let ready = $derived(canRebirth(s));
 </script>
 
 <Modal title="History">
@@ -65,8 +63,7 @@
             {/each}
           </ul>
         {/if}
-        <button class="meteor" disabled={!ready} onclick={() => ui.update((u) => ({ ...u, panel: 'none', rebirthOpen: true }))}>☄ Summon the meteor</button>
-        {#if !ready}<small>Opens when the colony has had {REBIRTH.unlockPeakColonists.toLocaleString('en-US')} colonists (peak so far {s.stats.peakColonists.toLocaleString('en-US')}).</small>{/if}
+        <small>The meteor comes by itself {Math.round(REBIRTH.autoDelaySeconds / 60 * 10) / 10} minutes after the goal: {REBIRTH.goalColonists.toLocaleString('en-US')} colonists and a fully terraformed Mars. Rare gold boosts can turn up from rebirth #{REBIRTH.rareFromRebirths + 1}.</small>
       </div>
       <h3>Log archive</h3>
       <ul>
@@ -108,6 +105,5 @@
   .boosts small { display: block; }
   .x { margin-left: 5px; color: var(--teal); }
   .m { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-  .meteor { background: var(--gold); color: var(--bg); border: 1px solid var(--gold); border-radius: 3px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; margin: 4px 0; }
-  .meteor:disabled { opacity: 0.45; cursor: default; }
+
 </style>

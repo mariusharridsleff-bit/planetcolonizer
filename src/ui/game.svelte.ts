@@ -248,8 +248,6 @@ export interface UiState {
   previewLocked: boolean;
   /** Developer preview: overall terraforming 0..1 shown on the planet instead of the real meters (?dev only). */
   terraformPreview: number | null;
-  /** The rebirth screen (favourite colour, boost, meteor) is open. */
-  rebirthOpen: boolean;
 }
 
 export const ui = writable<UiState>({
@@ -266,7 +264,6 @@ export const ui = writable<UiState>({
   buildFocus: null,
   logFlash: 0,
   dashTab: 'resources',
-  rebirthOpen: false,
   previewLocked: typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev'),
   terraformPreview: null,
 });

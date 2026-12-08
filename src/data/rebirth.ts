@@ -9,8 +9,17 @@ import type { BuildingCategory, ResourceAmounts, TechId } from './types';
 export const REBIRTH = {
   /** How many boosts the meteor offers to pick from. */
   offerCount: 3,
-  /** The meteor can be summoned once the colony has reached this many colonists in the run. */
-  unlockPeakColonists: 1_000,
+  /**
+   * Marius, 08.12: the meteor is not summoned by hand. It comes by itself this many seconds after the
+   * run's goal is reached (1 billion colonists and Mars fully terraformed). A hard reset in Settings
+   * gives no boost.
+   */
+  goalColonists: 1_000_000_000,
+  autoDelaySeconds: 150,
+  /** Rare (gold) boosts can only be drawn from this rebirth on (Marius, 08.12: not before 2 rebirths). */
+  rareFromRebirths: 2,
+  /** Draw weight of a rare boost against 1 for a normal one. */
+  rareWeight: 0.35,
   /** This rebirth's meteor is a rainbow (the same effect, only the look). */
   rainbowAt: 10,
   /** Seconds the meteor animation runs before the new run starts. */
@@ -88,7 +97,12 @@ export type RebirthBoostId =
   | 'deepLarders'
   | 'swiftRover'
   | 'strongArms'
-  | 'archivedNotes';
+  | 'archivedNotes'
+  // Rare (gold), from the 3rd run on
+  | 'goldenAge'
+  | 'exodusFleet'
+  | 'masterBuilders'
+  | 'quantumArchive';
 
 export interface RebirthBoostDef {
   id: RebirthBoostId;
@@ -98,6 +112,8 @@ export interface RebirthBoostDef {
   effect: BoostEffect;
   /** How many times it can be picked over all rebirths (missing = no limit). */
   maxStacks?: number;
+  /** A rare gold boost: stronger, drawn less often, and only after REBIRTH.rareFromRebirths rebirths. */
+  rare?: boolean;
 }
 
 /** The pool the meteor draws from (Marius, 08.12: many ideas, three random ones to pick from). */
@@ -125,5 +141,9 @@ export const BOOSTS: Record<RebirthBoostId, RebirthBoostDef> = {
     id: 'archivedNotes', name: 'Archived Notes', description: 'Start with Glassmaking, Food Preservation, Bulk Storage and Energy Storage researched.',
     effect: { kind: 'startResearch', techs: ['glassmaking', 'foodPreservation', 'bulkStorage', 'energyStorage'] }, maxStacks: 1,
   },
+  goldenAge: { id: 'goldenAge', name: 'Golden Age', description: 'All production +25 %.', effect: { kind: 'production', multiplier: 1.25 }, rare: true },
+  exodusFleet: { id: 'exodusFleet', name: 'Exodus Fleet', description: 'Arks from Earth carry 50 % more colonists.', effect: { kind: 'arkSize', multiplier: 1.5 }, rare: true },
+  masterBuilders: { id: 'masterBuilders', name: 'Master Builders', description: 'Every building costs 25 % less.', effect: { kind: 'buildCost', multiplier: 0.75 }, rare: true },
+  quantumArchive: { id: 'quantumArchive', name: 'Quantum Archive', description: 'Research +60 %.', effect: { kind: 'category', categories: ['research'], multiplier: 1.6 }, rare: true },
 };
 export const BOOST_IDS = Object.keys(BOOSTS) as RebirthBoostId[];

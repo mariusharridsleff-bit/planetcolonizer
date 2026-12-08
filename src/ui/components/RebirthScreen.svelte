@@ -1,11 +1,12 @@
 <script lang="ts">
   import { BOOSTS, METEOR_COLOR_IDS, METEOR_COLORS, REBIRTH, type MeteorColorId, type RebirthBoostId } from '../../data';
   import { boostStacks, canRebirth, meteorFor, rebirth, rebirthOffer } from '../../core';
-  import { g, startNewRun, ui } from '../game.svelte';
+  import { g, startNewRun } from '../game.svelte';
 
   /**
    * Rebirth (Marius, 28.11 and 08.12): pick your favourite colour, then one of three random boosts,
-   * then the meteor in the opposite colour wipes the colony and a new run starts.
+   * then the meteor in the opposite colour wipes the colony and a new run starts. It opens by itself
+   * when the countdown after the run's goal is over, and cannot be closed.
    */
   let step = $state<'color' | 'boost' | 'meteor'>('color');
   let color = $state<MeteorColorId | null>(g.s.legacy.favoriteColor);
@@ -17,11 +18,6 @@
   let meteor = $derived(color ? meteorFor(g.s, color) : null);
   let meteorHex = $derived(meteor && meteor !== 'rainbow' ? METEOR_COLORS[meteor].hex : '#ffffff');
 
-  function close() {
-    if (step === 'meteor') return;
-    ui.update((u) => ({ ...u, rebirthOpen: false }));
-  }
-
   function summon() {
     if (!color || !boost || !canRebirth(g.s)) return;
     const next = rebirth($state.snapshot(g.s) as typeof g.s, boost, color);
@@ -31,7 +27,7 @@
   }
 </script>
 
-<div class="backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
+<div class="backdrop" role="presentation">
   {#if step === 'meteor'}
     <div class="impact" class:rainbow={meteor === 'rainbow'} style="--meteor: {meteorHex}" aria-live="assertive">
       <div class="streak"></div>
@@ -43,7 +39,7 @@
       <div class="eyebrow">Rebirth #{g.s.rebirths + 1}</div>
       {#if step === 'color'}
         <h2 id="rebirth-title">Pick your favourite colour</h2>
-        <p>The meteor will come in the opposite colour. Everything is wiped except you, the Escape Capsule at Base Alpha and your boosts.</p>
+        <p>Mars is green and a billion people live here. Now a meteor is coming, in the opposite colour of the one you pick. Everything is wiped except you, the Escape Capsule at Base Alpha, your boosts and your achievements.</p>
         <div class="swatches">
           {#each METEOR_COLOR_IDS as id (id)}
             <button class="swatch" class:on={color === id} style="--c: {METEOR_COLORS[id].hex}" onclick={() => (color = id)} aria-pressed={color === id}>
@@ -59,7 +55,6 @@
         {/if}
         <div class="row">
           <button class="primary" disabled={!color} onclick={() => (step = 'boost')}>Next: pick a boost</button>
-          <button onclick={close}>Cancel</button>
         </div>
       {:else}
         <h2 id="rebirth-title">Pick one boost to keep</h2>
@@ -67,7 +62,8 @@
         <div class="offer">
           {#each offer as id (id)}
             {@const def = BOOSTS[id]}
-            <button class="boost" class:on={boost === id} onclick={() => (boost = id)} aria-pressed={boost === id}>
+            <button class="boost" class:on={boost === id} class:rare={def.rare} onclick={() => (boost = id)} aria-pressed={boost === id}>
+              {#if def.rare}<em class="tag">Rare</em>{/if}
               <strong>{def.name}</strong>
               <span>{def.description}</span>
               {#if stacks[id]}<small>You have it ×{stacks[id]}. Picking it again stacks.</small>{/if}
@@ -75,9 +71,8 @@
           {/each}
         </div>
         <div class="row">
-          <button class="primary meteor-btn" style="--meteor: {meteorHex}" disabled={!boost} onclick={summon}>☄ Summon the meteor</button>
+          <button class="primary meteor-btn" style="--meteor: {meteorHex}" disabled={!boost} onclick={summon}>☄ Keep this boost</button>
           <button onclick={() => (step = 'color')}>Back</button>
-          <button onclick={close}>Cancel</button>
         </div>
       {/if}
     </div>
@@ -107,6 +102,8 @@
   .boost strong { font-size: 13px; color: var(--gold); }
   .boost span { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
   .boost small { color: var(--teal); font-size: 11px; }
+  .boost.rare { border-color: var(--gold); background: linear-gradient(160deg, rgba(242, 193, 78, 0.18), transparent 60%); box-shadow: 0 0 14px rgba(242, 193, 78, 0.25); }
+  .tag { font-style: normal; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bg); background: var(--gold); border-radius: 2px; padding: 1px 5px; align-self: flex-start; }
 
   .impact { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   .streak { position: absolute; top: -20vh; right: -20vw; width: 18px; height: 18px; border-radius: 50%; background: #fff;

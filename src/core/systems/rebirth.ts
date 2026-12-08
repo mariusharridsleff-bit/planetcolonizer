@@ -1,6 +1,7 @@
 import { BOOST_IDS, BOOSTS, METEOR_COLORS, REBIRTH, type MeteorColorId, type RebirthBoostId } from '../../data';
 import { boostStacks } from '../boosts';
 import { recordSeconds, storageCap } from '../queries';
+import { terraformProgress } from './terraform';
 import { nextRandom } from '../rng';
 import { createInitialState, type GameState } from '../state';
 
@@ -10,15 +11,37 @@ import { createInitialState, type GameState } from '../state';
  * Before it hits you pick one of three boosts drawn at random from the pool; boosts stack.
  */
 
-/** The meteor can be summoned once the run has reached REBIRTH.unlockPeakColonists. */
-export function canRebirth(state: GameState): boolean {
-  return state.stats.peakColonists >= REBIRTH.unlockPeakColonists;
+/** The run's goal (Marius, 08.12): 1 billion colonists and Mars fully terraformed. */
+export function runGoalReached(state: GameState): boolean {
+  return state.colonists >= REBIRTH.goalColonists && terraformProgress(state) >= 1;
 }
 
-/** Boosts that can still be offered (some can only be picked a few times). */
+/**
+ * The meteor comes by itself REBIRTH.autoDelaySeconds after the goal is reached (it is not summoned
+ * by hand). Once the countdown is at 0 the rebirth screen is due and stays due until a boost is picked.
+ */
+export function updateRebirth(state: GameState, dt: number): void {
+  const l = state.legacy;
+  if (l.meteorIn === null) {
+    if (runGoalReached(state)) l.meteorIn = REBIRTH.autoDelaySeconds;
+    return;
+  }
+  l.meteorIn = Math.max(0, l.meteorIn - dt);
+}
+
+/** The countdown is over: the player picks a colour and a boost, then the meteor hits. */
+export function canRebirth(state: GameState): boolean {
+  return state.legacy.meteorIn === 0;
+}
+
+/** Boosts that can still be offered (some can only be picked a few times, rare ones come later). */
 export function boostPool(state: GameState): RebirthBoostId[] {
   const stacks = boostStacks(state);
-  return BOOST_IDS.filter((id) => BOOSTS[id].maxStacks === undefined || (stacks[id] ?? 0) < BOOSTS[id].maxStacks!);
+  return BOOST_IDS.filter(
+    (id) =>
+      (BOOSTS[id].maxStacks === undefined || (stacks[id] ?? 0) < BOOSTS[id].maxStacks!) &&
+      (!BOOSTS[id].rare || state.rebirths >= REBIRTH.rareFromRebirths),
+  );
 }
 
 /**
@@ -30,8 +53,11 @@ export function rebirthOffer(state: GameState): RebirthBoostId[] {
   if (offer && offer.length > 0 && offer.every((id) => BOOSTS[id])) return offer;
   const pool = boostPool(state);
   const picked: RebirthBoostId[] = [];
+  const weight = (id: RebirthBoostId) => (BOOSTS[id].rare ? REBIRTH.rareWeight : 1);
   while (picked.length < REBIRTH.offerCount && pool.length > 0) {
-    const at = Math.floor(nextRandom(state) * pool.length);
+    let roll = nextRandom(state) * pool.reduce((sum, id) => sum + weight(id), 0);
+    let at = 0;
+    while (at < pool.length - 1 && roll >= weight(pool[at]!)) roll -= weight(pool[at++]!);
     picked.push(pool.splice(at, 1)[0]!);
   }
   state.legacy.offer = picked;
@@ -44,8 +70,8 @@ export function meteorFor(state: GameState, favorite: MeteorColorId): MeteorColo
 }
 
 /**
- * The meteor hits: returns the new run (the old state is left as it was). Null if the meteor
- * cannot be summoned yet or the boost was not on offer.
+ * The meteor hits: returns the new run (the old state is left as it was). Null if the countdown
+ * is not over yet or the boost was not on offer.
  */
 export function rebirth(state: GameState, boost: RebirthBoostId, favorite: MeteorColorId, now = Date.now()): GameState | null {
   if (!canRebirth(state)) return null;
@@ -57,13 +83,14 @@ export function rebirth(state: GameState, boost: RebirthBoostId, favorite: Meteo
     boosts: [...state.legacy.boosts, boost],
     favoriteColor: favorite,
     offer: null,
+    meteorIn: null,
     runs: [
       ...state.legacy.runs,
       { rebirth: state.rebirths, seconds: Math.round(recordSeconds(state, now)), peakColonists: state.stats.peakColonists, meteor: meteorFor(state, favorite) },
     ],
   };
-  // Achievements are a collection: they stay (open question for Marius, 08.12).
-  next.achievements = [...state.achievements];
+  // Achievements stay over rebirths (Marius, 08.12), each only once, so no double bonus.
+  next.achievements = [...new Set(state.achievements)];
   // Story scenes already seen are not replayed every run.
   next.scenes.seen = [...state.scenes.seen];
   next.rng = (state.rng ^ now) >>> 0;

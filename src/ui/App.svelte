@@ -14,7 +14,8 @@
   import HistoryPanel from './panels/HistoryPanel.svelte';
   import SettingsPanel from './panels/SettingsPanel.svelte';
   import DashboardsPanel from './dashboards/DashboardsPanel.svelte';
-  import { ui } from './game.svelte';
+  import { g, ui } from './game.svelte';
+  import { canRebirth } from '../core';
   import { LAYOUT, getSplit, setSplit } from './prefs';
 
   /**
@@ -82,7 +83,10 @@
 </div>
 <SceneCard />
 <AchievementToast />
-{#if $ui.rebirthOpen}<RebirthScreen />{/if}
+{#if g.s.legacy.meteorIn !== null && g.s.legacy.meteorIn > 0}
+  <div class="meteor-warning" role="status">☄ Goal reached. A meteor hits in {Math.floor(g.s.legacy.meteorIn / 60)}:{String(Math.floor(g.s.legacy.meteorIn % 60)).padStart(2, '0')}</div>
+{/if}
+{#if canRebirth(g.s)}<RebirthScreen />{/if}
 
 <style>
   .shell { display: grid; grid-template-rows: auto 1fr; height: 100vh; min-width: 1100px; }
@@ -97,4 +101,6 @@
   .overlay.tall { top: 12px; max-height: none; }
   .right { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
   .right > :global(aside) { flex: 1 1 auto; min-height: 0; }
+  .meteor-warning { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 65; padding: 8px 16px; border: 1px solid var(--gold); border-radius: 4px;
+    background: var(--panel-glass); color: var(--gold); font-family: var(--font-display); letter-spacing: 0.1em; font-size: 14px; box-shadow: 0 0 20px rgba(242, 193, 78, 0.25); }
 </style>
