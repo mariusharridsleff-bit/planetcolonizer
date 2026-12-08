@@ -66,10 +66,10 @@
       <span class="value">{flip === null ? 'Long day' : clock(flip)}</span>
       <span class="rate">Phase {s.phase}</span>
     </div>
-    <div class="res record" title="Record clock (wall-clock time of this run)">
+    <div class="res record" class:paused={g.paused} title="Record clock: the time of this run. It stops while the game is paused (Space).">
       <span class="label">Run time</span>
       <span class="value mono">{clock(recordSeconds(s, g.now))}</span>
-      <span class="rate" class:neg={afk}>{afk ? `AFK ×${(t?.afkMultiplier ?? 0).toFixed(2)}` : 'Active'}</span>
+      <span class="rate" class:neg={afk && !g.paused}>{g.paused ? '⏸ Paused' : afk ? `AFK ×${(t?.afkMultiplier ?? 0).toFixed(2)}` : 'Active'}</span>
     </div>
   </div>
   <!-- Materials come and go; they sit last, so Power and everything before them never
@@ -112,4 +112,5 @@
   .rations.active .value { color: var(--red); }
   @keyframes hungry { 50% { outline-color: transparent; } }
   .mono { font-family: var(--font-mono); }
+  .record.paused .value, .record.paused .rate { color: var(--teal); }
 </style>

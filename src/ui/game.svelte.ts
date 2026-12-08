@@ -256,6 +256,8 @@ export interface UiState {
   logFlash: number;
   /** The global dashboard on screen. */
   dashTab: DashboardId;
+  /** Fly the planet camera to this base (keys 1-9, Marius 08.12). */
+  flyBase: { id: string; at: number } | null;
   /** Developer preview: show dashboards from later phases (open the game with ?dev). */
   previewLocked: boolean;
   /** Developer preview: overall terraforming 0..1 shown on the planet instead of the real meters (?dev only). */
@@ -276,6 +278,7 @@ export const ui = writable<UiState>({
   buildFocus: null,
   logFlash: 0,
   dashTab: 'resources',
+  flyBase: null,
   previewLocked: typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev'),
   terraformPreview: null,
 });

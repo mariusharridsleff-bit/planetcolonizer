@@ -1,9 +1,10 @@
 /**
- * Keyboard shortcuts (Marius, 08.12: only these few). Space pauses the colony, 1-9 go to a base.
+ * Keyboard shortcuts (Marius, 08.12: only these few). Space pauses the colony, 1-9 go to a base
+ * (and fly the camera there).
  * Ignored while typing in a field or with Ctrl/Alt/Meta held, so browser shortcuts still work.
  */
 import { markActive, travelTo } from '../core';
-import { act, g, showDash, togglePause } from './game.svelte';
+import { act, g, showDash, togglePause, ui } from './game.svelte';
 
 function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -28,6 +29,7 @@ export function onShortcut(e: KeyboardEvent): void {
     act((s) => travelTo(s, base.id));
     markActive(g.s);
     showDash('base');
+    ui.update((u) => ({ ...u, flyBase: { id: base.id, at: performance.now() } }));
   }
 }
 

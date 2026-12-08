@@ -110,6 +110,18 @@
     if (focusTimer) clearInterval(focusTimer);
   });
 
+  // Keys 1-9 (Marius, 08.12): fly the camera to the base.
+  let flownAt = 0;
+  $effect(() => {
+    const f = $ui.flyBase;
+    if (!f || f.at === flownAt || !view) return;
+    flownAt = f.at;
+    const base = g.s.bases.find((b) => b.id === f.id);
+    if (!base) return;
+    const at = siteLatLon(base.regionId, base.site ?? 0);
+    view.flyTo(at.lat, at.lon, 1.6);
+  });
+
   // Terraforming shows on the planet (Marius, 08.12): bluer sky, water in the craters, green patches.
   $effect(() => {
     const preview = $ui.terraformPreview;
