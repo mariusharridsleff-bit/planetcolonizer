@@ -13,6 +13,8 @@ import {
   type BuildingId,
   type DepositKind,
   type LogMessageDef,
+  type MeteorColorId,
+  type RebirthBoostId,
   type ResourceId,
   type TechId,
   type TerraformMeterId,
@@ -135,6 +137,29 @@ export interface ActiveAccident {
   uid?: number;
 }
 
+/** One finished run, kept over rebirths for the History panel. */
+export interface PastRun {
+  rebirth: number;
+  /** Record-clock seconds the run lasted. */
+  seconds: number;
+  peakColonists: number;
+  /** The meteor that ended it. */
+  meteor: MeteorColorId | 'rainbow';
+}
+
+/**
+ * What survives the meteor (Marius, 08.12): boosts, the favourite colour and the list of runs.
+ * Added without a save-version bump: older saves get the empty default from `createInitialState`.
+ */
+export interface Legacy {
+  /** Every boost picked, in order. The same id twice stacks. */
+  boosts: RebirthBoostId[];
+  favoriteColor: MeteorColorId | null;
+  /** The three boosts drawn for the next meteor, so a reload does not draw new ones. */
+  offer: RebirthBoostId[] | null;
+  runs: PastRun[];
+}
+
 export interface GameState {
   version: number;
   /** Wall-clock ms when this run started. The record clock is wall-clock based. */
@@ -143,6 +168,7 @@ export interface GameState {
   simSeconds: number;
   phase: Phase;
   rebirths: number;
+  legacy: Legacy;
 
   resources: Record<ResourceId, number>;
   colonists: number;
@@ -299,6 +325,7 @@ export function createInitialState(now = Date.now()): GameState {
     simSeconds: 0,
     phase: 1,
     rebirths: 0,
+    legacy: { boosts: [], favoriteColor: null, offer: null, runs: [] },
     resources,
     colonists: 0,
     morale: BALANCE.morale.start,

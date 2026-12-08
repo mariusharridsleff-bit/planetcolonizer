@@ -92,17 +92,17 @@
   /** What one press of a build option does with the chosen ×amount. */
   function buyPlan(id: BuildingId): { n: number; cost: ReturnType<typeof buildingCost>; problem: string | null; missing: ResourceId[] } {
     const blocker = buildBlocker(s, base, id);
-    if (blocker && blocker !== 'cost') return { n: 0, cost: buildingCost(base, id), problem: BLOCKER_TEXT[blocker], missing: [] };
+    if (blocker && blocker !== 'cost') return { n: 0, cost: buildingCost(s, base, id), problem: BLOCKER_TEXT[blocker], missing: [] };
     const amount = $ui.buyAmount;
     if (amount === 'max') {
       const n = maxBuildable(s, base, id);
-      if (n > 0) return { n, cost: bulkCost(base, id, n), problem: null, missing: [] };
-      const next = buildingCost(base, id);
+      if (n > 0) return { n, cost: bulkCost(s, base, id, n), problem: null, missing: [] };
+      const next = buildingCost(s, base, id);
       const missing = missingResources(s, next);
       return { n: 0, cost: next, problem: notEnoughText(missing), missing };
     }
     const room = roomFor(s, base, id);
-    const cost = bulkCost(base, id, amount);
+    const cost = bulkCost(s, base, id, amount);
     if (room < amount) return { n: 0, cost, problem: `The dome has beds for only ${room} more`, missing: [] };
     const missing = missingResources(s, cost);
     return { n: missing.length ? 0 : amount, cost, problem: missing.length ? notEnoughText(missing) : null, missing };
@@ -412,7 +412,7 @@
         {:else if found}
           {@const missing = missingResources(s, DEPOSIT_RULES.survey.cost, base)}
           <button class:short={missing.length > 0} disabled={!canSurvey(s, base.id) && missing.length === 0} title={`Looks for a small ${DEPOSITS[found.kind].name} near this base (about ${Math.round(found.size / 1000)} t). Each survey here takes longer and finds less.`} onclick={(e) => (act((st) => launchSurvey(st, base.id)) ? sfx.build() : fail(e))}>Survey nearby</button>
-          <small class="cost">{costText(DEPOSIT_RULES.survey.cost)} · {surveySeconds(base)} s</small>
+          <small class="cost">{costText(DEPOSIT_RULES.survey.cost)} · {surveySeconds(base, s)} s</small>
           {#if missing.length}<span class="not-enough">{notEnoughText(missing)}</span>{/if}
         {/if}
       {/if}

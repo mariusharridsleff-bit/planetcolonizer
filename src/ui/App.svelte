@@ -8,6 +8,7 @@
   import AlertBar from './components/AlertBar.svelte';
   import SceneCard from './components/SceneCard.svelte';
   import AchievementToast from './components/AchievementToast.svelte';
+  import RebirthScreen from './components/RebirthScreen.svelte';
   import ResearchPanel from './panels/ResearchPanel.svelte';
   import RegionsPanel from './panels/RegionsPanel.svelte';
   import HistoryPanel from './panels/HistoryPanel.svelte';
@@ -81,6 +82,7 @@
 </div>
 <SceneCard />
 <AchievementToast />
+{#if $ui.rebirthOpen}<RebirthScreen />{/if}
 
 <style>
   .shell { display: grid; grid-template-rows: auto 1fr; height: 100vh; min-width: 1100px; }

@@ -26,12 +26,13 @@ import {
   type AchievementId,
 } from '../data';
 import type { Base, GameState, PlacedBuilding } from './state';
+import { rebirthCategoryBoost, rebirthMultiplier } from './boosts';
 
 /** Life support one person uses per second, after recycling research (Closed-Loop Air…). */
 export function consumptionPerColonist(state: GameState, id: 'oxygen' | 'water' | 'food'): number {
   let use: number = BALANCE.consumptionPerColonist[id];
   for (const tech of state.research.done) use *= TECHS[tech].consumption?.[id] ?? 1;
-  return use;
+  return use * rebirthMultiplier(state, 'consumption');
 }
 
 /**
@@ -48,7 +49,7 @@ export function categoryBoost(state: GameState, category: BuildingCategory): num
     hit = { n: done.length, boost };
     boostCache.set(done, hit);
   }
-  return hit.boost[category] ?? 1;
+  return (hit.boost[category] ?? 1) * rebirthCategoryBoost(state, category);
 }
 
 export function getBase(state: GameState, id: string): Base | undefined {
@@ -108,20 +109,23 @@ export function countOnBase(base: Base, type: BuildingId): number {
   return base.buildings.filter((b) => b.type === type || b.upgradeTo === type).length;
 }
 
-/** The price of the next one of this type on this base: base price × growth^(how many there are). */
-export function buildingCost(base: Base, type: BuildingId, extra = 0): ResourceAmounts {
+/**
+ * The price of the next one of this type on this base: base price × growth^(how many there are),
+ * less any Lean Fabrication rebirth boosts.
+ */
+export function buildingCost(state: GameState, base: Base, type: BuildingId, extra = 0): ResourceAmounts {
   const def = BUILDINGS[type];
-  const factor = Math.pow(def.costGrowth ?? 1, countOnBase(base, type) + extra);
+  const factor = Math.pow(def.costGrowth ?? 1, countOnBase(base, type) + extra) * rebirthMultiplier(state, 'buildCost');
   const out: ResourceAmounts = {};
   for (const id of Object.keys(def.cost) as ResourceId[]) out[id] = Math.ceil((def.cost[id] ?? 0) * factor);
   return out;
 }
 
 /** Total price of the next `n` of a type on a base. */
-export function bulkCost(base: Base, type: BuildingId, n: number): ResourceAmounts {
+export function bulkCost(state: GameState, base: Base, type: BuildingId, n: number): ResourceAmounts {
   const out: ResourceAmounts = {};
   for (let k = 0; k < n; k++) {
-    const c = buildingCost(base, type, k);
+    const c = buildingCost(state, base, type, k);
     for (const id of Object.keys(c) as ResourceId[]) out[id] = (out[id] ?? 0) + (c[id] ?? 0);
   }
   return out;
@@ -179,7 +183,7 @@ export function amountTotal(state: GameState, id: ResourceId): number {
 function baseCapOf(state: GameState, base: Base, id: ResourceId): number {
   let bonus = 0;
   for (const b of base.buildings) if (b.status === 'active') bonus += BUILDINGS[b.type].storageBonus ?? 0;
-  return RESOURCES[id].baseCap + bonus * categoryBoost(state, 'storage');
+  return (RESOURCES[id].baseCap + bonus * categoryBoost(state, 'storage')) * rebirthMultiplier(state, 'storage');
 }
 
 /** Storage cap for a resource as seen from a base (one base's cap while it keeps its own materials). */
@@ -251,7 +255,7 @@ export function maxBuildable(state: GameState, base: Base, type: BuildingId): nu
   if (blocker !== null && blocker !== 'cost') return 0;
   const room = Math.min(roomFor(state, base, type), 1000);
   let n = 0;
-  while (n < room && canAfford(state, bulkCost(base, type, n + 1), base)) n++;
+  while (n < room && canAfford(state, bulkCost(state, base, type, n + 1), base)) n++;
   return n;
 }
 
@@ -406,7 +410,7 @@ export function buildBlocker(state: GameState, base: Base, type: BuildingId): Bu
   if (def.unique && base.buildings.some((b) => b.type === type)) return 'unique';
   if (def.beds && roomFor(state, base, type) < 1) return 'housing';
   if (def.deposit && !(base.deposits?.[def.deposit]?.size ?? 0)) return 'deposit';
-  if (!canAfford(state, buildingCost(base, type), base)) return 'cost';
+  if (!canAfford(state, buildingCost(state, base, type), base)) return 'cost';
   return null;
 }
 
@@ -576,13 +580,14 @@ export function expeditionSeconds(state: GameState, regionId: string): number {
     if (from) nearest = Math.min(nearest, degreesBetween(from, target));
   }
   const e = DEPOSIT_RULES.expedition;
-  return Math.round(e.baseSeconds + nearest * e.secondsPerDegree);
+  return Math.round((e.baseSeconds + nearest * e.secondsPerDegree) * rebirthMultiplier(state, 'roverTime'));
 }
 
 /** Rover survey time near a base: each survey from the same base goes a little farther. */
-export function surveySeconds(base: Base): number {
+export function surveySeconds(base: Base, state?: GameState): number {
   const s = DEPOSIT_RULES.survey;
-  return Math.round(s.tripSeconds * Math.pow(s.tripGrowth, base.surveys ?? 0));
+  const boost = state ? rebirthMultiplier(state, 'roverTime') : 1;
+  return Math.round(s.tripSeconds * Math.pow(s.tripGrowth, base.surveys ?? 0) * boost);
 }
 
 // ---------- Base sites (Marius, 08.12) ----------

@@ -69,7 +69,7 @@ describe('buildings', () => {
       if (build(s, 'alpha', 'solarPanel', NOW)) built++;
     }
     expect(built).toBe(30);
-    expect(buildingCost(base, 'solarPanel').regolith).toBe(Math.ceil(20 * Math.pow(1.12, 30)));
+    expect(buildingCost(s, base, 'solarPanel').regolith).toBe(Math.ceil(20 * Math.pow(1.12, 30)));
   });
 
   it('cannot assign workers you do not have', () => {

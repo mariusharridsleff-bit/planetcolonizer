@@ -130,6 +130,22 @@ export function resetGame(): void {
 }
 
 /**
+ * The meteor has hit (rebirth): store the new run and reload the page, so the planet, dashboards
+ * and all UI-only state start fresh, like a reset.
+ */
+export function startNewRun(next: GameState): void {
+  wiping = true;
+  if (timer) clearInterval(timer);
+  try {
+    saveToStorage(next);
+    clearDashboardsSeen();
+  } catch {
+    /* storage blocked: nothing more we can do than reload */
+  }
+  location.reload();
+}
+
+/**
  * A short, fine-grained power trail per base for the Energy dashboard's day/night curve
  * (UI only, not saved): one point every few seconds over the last two sols.
  */
@@ -232,6 +248,8 @@ export interface UiState {
   previewLocked: boolean;
   /** Developer preview: overall terraforming 0..1 shown on the planet instead of the real meters (?dev only). */
   terraformPreview: number | null;
+  /** The rebirth screen (favourite colour, boost, meteor) is open. */
+  rebirthOpen: boolean;
 }
 
 export const ui = writable<UiState>({
@@ -248,6 +266,7 @@ export const ui = writable<UiState>({
   buildFocus: null,
   logFlash: 0,
   dashTab: 'resources',
+  rebirthOpen: false,
   previewLocked: typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev'),
   terraformPreview: null,
 });

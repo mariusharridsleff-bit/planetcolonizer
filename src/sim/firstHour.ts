@@ -342,7 +342,7 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
   // Make Spools only while the next planned building still needs more of them (keep Regolith for the rest).
   const alpha = state.bases[0]!;
   const next = nextInPlan(state, 0);
-  const need = next ? buildingCost(alpha, next) : {};
+  const need = next ? buildingCost(state, alpha, next) : {};
   const spoolsShort = state.resources.spool < (need.spool ?? 0) + 2;
   const regolithLeft = state.resources.regolith - SPOOL_MAKER.regolith >= Math.min(need.regolith ?? 0, 40) || state.resources.spool < (need.spool ?? 0);
   if (state.spoolJob === null && state.resources.regolith >= SPOOL_MAKER.regolith && state.resources.spool < 40 && (spoolsShort ? regolithLeft || !next : false || state.resources.regolith > 500)) {

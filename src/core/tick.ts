@@ -1,6 +1,7 @@
 import { BALANCE, SPOOL_MAKER, type AchievementId } from '../data';
 import { achievementMultiplier, isDay, moraleMultiplier, storageCap, storageCaps } from './queries';
 import type { GameState } from './state';
+import { rebirthMultiplier } from './boosts';
 import { updateAchievements } from './systems/achievements';
 import { updateScenes } from './systems/scenes';
 import { updateAfk } from './systems/afk';
@@ -45,7 +46,7 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
   const rates: Rates = {};
 
   const afkMultiplier = updateAfk(state, dt, now);
-  const productionMultiplier = moraleMultiplier(state.morale) * achievementMultiplier(state) * afkMultiplier;
+  const productionMultiplier = moraleMultiplier(state.morale) * achievementMultiplier(state) * rebirthMultiplier(state, 'production') * afkMultiplier;
 
   updateConstruction(state, dt);
   updateLog(state, dt);

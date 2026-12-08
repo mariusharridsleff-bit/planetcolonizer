@@ -140,7 +140,7 @@ function buildProducer(state: GameState, id: ResourceId, now: number, category?:
     waitFor ??= { base: bases[0]!, type };
     void short; // an older tier that can be built now is better than waiting
   }
-  if (waitFor) feedCost(state, buildingCost(waitFor.base, waitFor.type), now);
+  if (waitFor) feedCost(state, buildingCost(state, waitFor.base, waitFor.type), now);
   return false;
 }
 
@@ -201,7 +201,7 @@ function buildStorage(state: GameState, now: number) {
   if (printingAnywhere(state, type)) return;
   const base = state.bases[0]!;
   if (buildBlocker(state, base, type) === null) place(state, base.id, type, now);
-  else feedCost(state, buildingCost(base, type), now);
+  else feedCost(state, buildingCost(state, base, type), now);
 }
 
 /** The best unlocked building of a category (by beds, landing rate or power). */
@@ -240,15 +240,15 @@ function managePower(state: GameState, t: Telemetry, now: number): boolean {
     const cheaper = BUILDING_IDS.filter((x) => BUILDINGS[x].category === 'power' && !BUILDINGS[x].solar && BUILDINGS[x].powerKw > 0 && x !== type && buildBlocker(state, base, x) === null);
     if (short && cheaper.length) {
       place(state, base.id, cheaper[0]!, now);
-      if (type) feedCost(state, buildingCost(base, type), now);
+      if (type) feedCost(state, buildingCost(state, base, type), now);
       continue;
     }
     // No steady power yet (or not affordable): the sun by day, batteries for the night.
     const nightNeed = (want - steady) * night;
     if (solar + steady < want * 1.6 && buildBlocker(state, base, 'solarPanel') === null) place(state, base.id, 'solarPanel', now);
     else if (p.batteryCapKj < nightNeed && buildBlocker(state, base, 'batteryBank') === null) place(state, base.id, 'batteryBank', now);
-    else if (type) feedCost(state, buildingCost(base, type), now);
-    else if (short) feedCost(state, buildingCost(base, 'solarPanel'), now);
+    else if (type) feedCost(state, buildingCost(state, base, type), now);
+    else if (short) feedCost(state, buildingCost(state, base, 'solarPanel'), now);
   }
   return ok;
 }
@@ -326,9 +326,9 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
         if (roomFor(state, base, type) > 0) {
           done = tryBuild(state, base, type, now);
           if (!done && buildBlocker(state, base, type) === 'cost') {
-            feedCost(state, buildingCost(base, type), now);
+            feedCost(state, buildingCost(state, base, type), now);
             saving = true;
-            savingFor = buildingCost(base, type);
+            savingFor = buildingCost(state, base, type);
           }
           if (!done) done = true; // wait for this one rather than spreading out
         }
@@ -362,7 +362,7 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
     }
     if (!done && !printingAnywhere(state, landing)) {
       const base = state.bases[0]!;
-      if (!tryBuild(state, base, landing, now) && buildBlocker(state, base, landing) === 'cost') feedCost(state, buildingCost(base, landing), now);
+      if (!tryBuild(state, base, landing, now) && buildBlocker(state, base, landing) === 'cost') feedCost(state, buildingCost(state, base, landing), now);
     }
   }
 
@@ -480,7 +480,7 @@ export function longPlayer(state: GameState, t: Telemetry | null, now: number): 
     const type = bestOf(state, (x) => (BUILDINGS[x].solar || BUILDINGS[x].category !== 'power' ? 0 : BUILDINGS[x].powerKw)) ?? 'solarPanel';
     if (buildBlocker(state, base, type) === null) place(state, base.id, type, now);
     else if (type !== 'solarPanel' && buildBlocker(state, base, 'solarPanel') === null) place(state, base.id, 'solarPanel', now);
-    else feedCost(state, buildingCost(base, type), now);
+    else feedCost(state, buildingCost(state, base, type), now);
   }
 
   // Thin deposits: survey nearby.

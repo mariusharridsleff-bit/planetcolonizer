@@ -3,6 +3,7 @@ import { rationsFactor, siteName, sitesFound, stockOf } from '../queries';
 import type { Base, GameState } from '../state';
 import { emitEvent, pushCustomLog } from './events';
 import { startArrivals } from './arrivals';
+import { rebirthMultiplier } from '../boosts';
 
 /** Printing, in-place upgrades, Overdrive timers. One print job at a time per base. */
 export function updateConstruction(state: GameState, dt: number): void {
@@ -17,7 +18,7 @@ export function updateConstruction(state: GameState, dt: number): void {
     // One print job at a time, more with Printer Mk II and every Print Bay on the base.
     const mk2 = state.research.done.includes('printerMk2');
     let slots = printSlots(state, base);
-    const speed = (mk2 ? BALANCE.printerMk2.speed : 1) * rationsFactor(state);
+    const speed = (mk2 ? BALANCE.printerMk2.speed : 1) * rationsFactor(state) * rebirthMultiplier(state, 'printSpeed');
     for (const b of base.buildings) {
       if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);
       if (b.stalled) b.stalled = b.stalled > dt ? b.stalled - dt : 0;

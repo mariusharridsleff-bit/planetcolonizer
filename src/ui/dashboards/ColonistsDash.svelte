@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ARRIVALS, BUILDINGS, type BuildingCategory } from '../../data';
-  import { arkGapSeconds, arkName, arkSize, bedsAt, bedsForNextArk, earthHabitability, idleColonists, landingPerMinute, moraleMultiplier, totalBeds, waitingInOrbit } from '../../core';
+  import { arkGapSeconds, arkName, arkSizeFor, bedsAt, bedsForNextArk, earthHabitability, idleColonists, landingPerMinute, moraleMultiplier, totalBeds, waitingInOrbit } from '../../core';
   import { g } from '../game.svelte';
   import { clock } from '../format';
   import { CATEGORY_NAMES, catColor } from './util';
@@ -30,7 +30,7 @@
     const rows: { wave: number; size: number; at: number }[] = [];
     let at = a.nextAt;
     for (let w = a.wave; w < a.wave + 5; w++) {
-      rows.push({ wave: w, size: w === a.wave ? a.size : arkSize(w), at });
+      rows.push({ wave: w, size: w === a.wave ? a.size : arkSizeFor(g.s, w), at });
       at += arkGapSeconds(w + 1);
     }
     return rows;

@@ -1,12 +1,15 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
-  import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, LOG_MESSAGES, RESOURCES, type ResourceId } from '../../data';
-  import { achievementBonus, recordSeconds } from '../../core';
+  import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
+  import { achievementBonus, boostStacks, canRebirth, recordSeconds } from '../../core';
   import { pct } from '../format';
   import { amount, clock } from '../format';
+  import { ui } from '../game.svelte';
 
   let s = $derived(g.s);
+  let stacks = $derived(Object.entries(boostStacks(s)) as [RebirthBoostId, number][]);
+  let ready = $derived(canRebirth(s));
 </script>
 
 <Modal title="History">
@@ -43,13 +46,35 @@
           <li>{RESOURCES[id as ResourceId].name} produced: {amount(id as ResourceId, n ?? 0)}</li>
         {/each}
       </ul>
+      <h3>Rebirth</h3>
+      <div class="rebirth">
+        {#if stacks.length === 0}
+          <p class="muted">No boosts yet. Each meteor lets you keep one of three random boosts, and they stack.</p>
+        {:else}
+          <ul class="boosts">
+            {#each stacks as [id, n] (id)}
+              <li><strong>{BOOSTS[id].name}</strong>{#if n > 1}<span class="x">×{n}</span>{/if} <small>{BOOSTS[id].description}</small></li>
+            {/each}
+          </ul>
+        {/if}
+        {#if s.legacy.runs.length > 0}
+          <ul class="runs">
+            {#each s.legacy.runs as r (r.rebirth)}
+              {@const hex = r.meteor === 'rainbow' ? 'var(--gold)' : METEOR_COLORS[r.meteor].hex}
+              <li><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: {clock(r.seconds)} · peak {r.peakColonists.toLocaleString('en-US')} colonists</li>
+            {/each}
+          </ul>
+        {/if}
+        <button class="meteor" disabled={!ready} onclick={() => ui.update((u) => ({ ...u, panel: 'none', rebirthOpen: true }))}>☄ Summon the meteor</button>
+        {#if !ready}<small>Opens when the colony has had {REBIRTH.unlockPeakColonists.toLocaleString('en-US')} colonists (peak so far {s.stats.peakColonists.toLocaleString('en-US')}).</small>{/if}
+      </div>
       <h3>Log archive</h3>
       <ul>
         {#each s.log as m}
           <li><small>{clock(m.arrivedAt)}</small> {LOG_MESSAGES.find((d) => d.id === m.id)?.text}</li>
         {/each}
       </ul>
-      <p class="todo">Coming later: rebirth record splits, meteor gallery, boost collection, material codex.</p>
+      <p class="todo">Coming later: rebirth record splits, meteor gallery, material codex.</p>
     </section>
   </div>
 </Modal>
@@ -78,5 +103,11 @@
   .ach small { display: block; line-height: 1.3; }
   .ring { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ring); color: var(--gold); font-size: 11px; display: flex; align-items: center; justify-content: center; }
   .empty .ring { border-color: var(--line); }
-  small, .todo { color: var(--muted); font-size: 11px; }
+  small, .todo, .muted { color: var(--muted); font-size: 11px; }
+  .rebirth { margin-bottom: 14px; }
+  .boosts small { display: block; }
+  .x { margin-left: 5px; color: var(--teal); }
+  .m { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .meteor { background: var(--gold); color: var(--bg); border: 1px solid var(--gold); border-radius: 3px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; margin: 4px 0; }
+  .meteor:disabled { opacity: 0.45; cursor: default; }
 </style>

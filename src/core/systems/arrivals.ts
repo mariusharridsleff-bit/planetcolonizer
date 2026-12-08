@@ -10,6 +10,7 @@ import { categoryBoost, domeCapacity, lerpCurve, plannedBeds, totalBeds } from '
 import type { ArkInOrbit, GameState } from '../state';
 import { clampMorale, releaseExcessWorkers } from './life';
 import { pushCustomLog } from './events';
+import { rebirthMultiplier } from '../boosts';
 
 /** The schedule stage that ark `wave` belongs to. */
 export function arkStage(wave: number): ArkStage {
@@ -23,6 +24,16 @@ export function arkSize(wave: number): number {
   let raw: number = ARRIVALS.firstSize;
   for (let n = 2; n <= wave; n++) raw *= arkStage(n).growth;
   return Math.max(1, Math.round(raw));
+}
+
+/** Ark size with the Greater Arks rebirth boost. */
+export function arkSizeFor(state: GameState, wave: number): number {
+  return Math.max(1, Math.round(arkSize(wave) * rebirthMultiplier(state, 'arkSize')));
+}
+
+/** How long a full ark's supplies last in orbit (Deep Larders rebirth boost). */
+export function orbitSupplySeconds(state: GameState): number {
+  return ARRIVALS.orbitSupplySeconds * rebirthMultiplier(state, 'arkSupplies');
 }
 
 /** Seconds from ark `wave - 1` arriving to ark `wave` arriving. */
@@ -90,6 +101,7 @@ export function startArrivals(state: GameState): void {
   const a = state.arrivals;
   if (a.nextAt !== null) return;
   a.nextAt = state.simSeconds + ARRIVALS.firstAfterDomeSeconds;
+  if (a.wave === 1) a.size = arkSizeFor(state, 1) + (a.carry ?? 0);
   a.announced = false;
 }
 
@@ -149,7 +161,7 @@ function announce(state: GameState): void {
   let text = `${name} has launched with ${people(a.size)}. It reaches Mars orbit in ${mmss(eta)}.`;
   let choices: LogChoice[] | undefined;
   if (short > 0) {
-    text += ` You have free beds for ${room.toLocaleString('en-US')}. Whoever has no bed waits on board, and the ark has supplies for ${Math.round(ARRIVALS.orbitSupplySeconds / 60)} minutes.`;
+    text += ` You have free beds for ${room.toLocaleString('en-US')}. Whoever has no bed waits on board, and the ark has supplies for ${Math.round(orbitSupplySeconds(state) / 60)} minutes.`;
     choices = [
       { label: `Send all ${a.size.toLocaleString('en-US')}`, hint: `Build beds for ${short.toLocaleString('en-US')} more before they land`, effects: [] },
       ...(room > 0 ? [{ label: `Only ${room.toLocaleString('en-US')}`, hint: `${short.toLocaleString('en-US')} stay on Earth (morale)`, effects: [{ kind: 'arkLimit' as const, wave: a.wave, size: room }] }] : []),
@@ -164,10 +176,10 @@ function arrive(state: GameState): void {
   const a = state.arrivals;
   if (a.size > 0) {
     a.sent = (a.sent ?? 0) + a.size;
-    a.orbit.push({ wave: a.wave, name: arkName(a.wave), waiting: a.size, supplies: a.size * ARRIVALS.orbitSupplySeconds });
+    a.orbit.push({ wave: a.wave, name: arkName(a.wave), waiting: a.size, supplies: a.size * orbitSupplySeconds(state) });
   }
   a.wave += 1;
-  a.size = arkSize(a.wave) + (a.carry ?? 0);
+  a.size = arkSizeFor(state, a.wave) + (a.carry ?? 0);
   a.carry = 0;
   a.nextAt = (a.nextAt ?? state.simSeconds) + arkGapSeconds(a.wave);
   a.announced = false;
@@ -243,7 +255,7 @@ export function updateArrivals(state: GameState, dt: number): number {
   let resupply = orbitResupplyPerSecond(state) * dt;
   for (const ark of a.orbit) {
     if (resupply <= 0) break;
-    const add = Math.min(resupply, Math.max(0, ark.waiting * ARRIVALS.orbitSupplySeconds - ark.supplies));
+    const add = Math.min(resupply, Math.max(0, ark.waiting * orbitSupplySeconds(state) - ark.supplies));
     ark.supplies += add;
     resupply -= add;
   }

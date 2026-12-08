@@ -57,6 +57,7 @@ import { markActive } from './systems/afk';
 import { addProduced } from './systems/production';
 import { applyLogEffects, messageDef } from './systems/events';
 import { surveyTarget } from './systems/progress';
+import { rebirthMultiplier } from './boosts';
 
 const BASE_NAMES = [
   'Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu',
@@ -109,7 +110,7 @@ export function click(state: GameState, id: ClickActionId, now = Date.now()): bo
     const store = stockOf(state, here, rid);
     const before = store[rid];
     // Emergency Rations: hungry hands only manage half (Marius, 02.12).
-    const share = state.onRations ? BALANCE.rations.clickShare : 1;
+    const share = (state.onRations ? BALANCE.rations.clickShare : 1) * rebirthMultiplier(state, 'clicks');
     store[rid] = Math.min(storageCap(state, rid, here), before + per * n * share);
     addProduced(state, rid, store[rid] - before);
   }
@@ -149,7 +150,7 @@ export function build(state: GameState, baseId: string, type: BuildingId, now = 
   if (!base || buildBlocker(state, base, type) !== null) return false;
   markActive(state, now);
   const def = BUILDINGS[type];
-  pay(state, buildingCost(base, type), base);
+  pay(state, buildingCost(state, base, type), base);
   base.buildings.push(newBuilding(state, type, true, def.printSeconds));
   return true;
 }
@@ -352,7 +353,7 @@ export function launchSurvey(state: GameState, baseId: string, now = Date.now())
   const base = getBase(state, baseId)!;
   markActive(state, now);
   pay(state, DEPOSIT_RULES.survey.cost, base);
-  const trip = surveySeconds(base);
+  const trip = surveySeconds(base, state);
   state.rover = { targetRegion: null, remaining: trip, total: trip, surveyBaseId: baseId };
   return true;
 }

@@ -65,7 +65,7 @@ export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>
       return printGoal(s, 'storageDepot', 'More room', 'The dome needs more Glass and Regolith than one base can store. Print a Storage Depot.');
     const stage = alpha.buildings.find((b) => DOME_STAGES.includes(b.upgradeTo ?? b.type));
     if (!stage)
-      return { title: 'Lay the foundation', text: `Print the Dome Foundation (${costText(buildingCost(alpha, 'domeFoundation'))}), stage 1 of 4 of the Pressure Dome.` + waitingOn(s, buildingCost(alpha, 'domeFoundation')) };
+      return { title: 'Lay the foundation', text: `Print the Dome Foundation (${costText(buildingCost(s, alpha, 'domeFoundation'))}), stage 1 of 4 of the Pressure Dome.` + waitingOn(s, buildingCost(s, alpha, 'domeFoundation')) };
     if (stage.status !== 'active')
       return { title: `Printing the ${BUILDINGS[stage.upgradeTo ?? stage.type].name}`, text: 'Meanwhile: more Glass Kilns make the next stage come faster.' };
     const next = BUILDINGS[stage.type].upgradesTo;
