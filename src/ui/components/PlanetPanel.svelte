@@ -196,7 +196,7 @@
   });
 </script>
 
-<div class="planet" bind:this={container}>
+<div class="planet" data-tip="planet" bind:this={container}>
   <div class="zoom">{$ui.zoom.toUpperCase()} VIEW · drag to rotate · scroll to zoom · click a base to travel</div>
 </div>
 

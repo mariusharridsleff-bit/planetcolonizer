@@ -154,6 +154,8 @@ export const BALANCE = {
   upgradeDowntimeSeconds: 20,
   /** Printer Mk II: print speed multiplier and extra print slots. */
   printerMk2: { speed: 1.5, extraSlots: 1 },
+  /** Renaming a base (Marius, 08.12): allowed once its Pressure Dome stands. */
+  baseName: { maxLength: 24 },
   overdrive: { multiplier: 2, durationSeconds: 10, cooldownSeconds: 30 },
 
   /** "Buy more" choices in the build menu (Marius, 29.11). Max is added by the UI. */

@@ -7,7 +7,7 @@
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
-    buyExtruder, extruderCost, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
@@ -26,6 +26,34 @@
   let showBuild = $state(false);
   let now = $state(performance.now());
   let cardsEl: HTMLDivElement | undefined = $state();
+
+  /** Renaming (Marius, 08.12): a pencil by the name once the Pressure Dome stands. */
+  let renaming = $state(false);
+  let nameDraft = $state('');
+  let nameError = $state('');
+  function startRename() {
+    nameDraft = base.name;
+    nameError = '';
+    renaming = true;
+  }
+  function saveRename() {
+    if (nameDraft.trim() === base.name) return void (renaming = false);
+    const kept = act((st) => renameBase(st, base.id, nameDraft) !== null);
+    if (!kept) {
+      nameError = nameDraft.trim() ? 'Another base has that name' : 'Give it a name';
+      return;
+    }
+    renaming = false;
+    sfx.build();
+  }
+  function onNameKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') saveRename();
+    else if (e.key === 'Escape') renaming = false;
+  }
+  function focusSelect(el: HTMLInputElement) {
+    el.focus();
+    el.select();
+  }
 
   const BLOCKER_TEXT = { locked: 'Locked', unique: 'Already built', housing: 'The dome is full', deposit: 'No deposit for it here' } as const;
   const AMOUNTS: BuyAmount[] = [...BALANCE.buyAmounts, 'max'];
@@ -347,7 +375,16 @@
   <header>
     <div>
       <div class="eyebrow">Base dashboard</div>
-      <h2>{base.name}</h2>
+      {#if renaming}
+        <div class="rename">
+          <input class="name-input" maxlength={BALANCE.baseName.maxLength} bind:value={nameDraft} onkeydown={onNameKey} use:focusSelect aria-label="Base name" />
+          <button onclick={saveRename}>Save</button>
+          <button onclick={() => (renaming = false)}>Cancel</button>
+        </div>
+        {#if nameError}<small class="not-enough">{nameError}</small>{/if}
+      {:else}
+        <h2>{base.name}{#if canRenameBase(s, base.id)}<button class="pencil" data-tip="rename" title="Rename this base" aria-label="Rename this base" onclick={startRename}>✎</button>{/if}</h2>
+      {/if}
       <div class="sub">{region?.name}</div>
     </div>
     {#if s.bases.length > 1}
@@ -472,7 +509,7 @@
       {/if}
     {/each}
 
-    <button class="card add" onclick={() => (showBuild = !showBuild)}>{showBuild ? 'Close build menu' : '+ Print a building'}</button>
+    <button class="card add" data-tip="build" onclick={() => (showBuild = !showBuild)}>{showBuild ? 'Close build menu' : '+ Print a building'}</button>
   </div>
 
   {#if showBuild}
@@ -521,6 +558,10 @@
 <style>
   .dash { flex: 1 1 auto; min-height: 0; padding: 14px 16px; overflow-y: auto; }
   header { display: flex; align-items: flex-start; gap: 16px; }
+  .pencil { margin-left: 8px; background: none; border: 1px solid transparent; color: var(--muted); font-size: 13px; padding: 0 4px; cursor: pointer; vertical-align: 2px; }
+  .pencil:hover { color: var(--teal); border-color: var(--line); }
+  .rename { display: flex; gap: 6px; align-items: center; }
+  .name-input { background: var(--card); color: var(--text); border: 1px solid var(--teal); border-radius: 4px; padding: 3px 6px; font-family: var(--font-display); font-size: 15px; letter-spacing: 0.04em; width: 14em; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; }
   .sub { font-size: 12px; color: var(--muted); }
   .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }

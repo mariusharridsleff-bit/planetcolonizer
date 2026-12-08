@@ -61,7 +61,7 @@
 </script>
 
 <aside class="panel">
-  <section class="goal" class:hungry={s.onRations}>
+  <section class="goal" data-tip="goal" class:hungry={s.onRations}>
     <div class="eyebrow">Next goal</div>
     <h3>{goal.title}</h3>
     <p>{goal.text}</p>
@@ -69,7 +69,7 @@
 
   <section>
     <div class="eyebrow">Manual work</div>
-    <div class="clicks">
+    <div class="clicks" data-tip="manual">
       {#each actions as id}
         {@const def = CLICK_ACTIONS[id]}
         <button class="click" onclick={(e) => onClick(id, e)}>

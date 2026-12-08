@@ -35,7 +35,7 @@
 <nav class="side" class:open={$ui.menuOpen}>
   <button class="burger" aria-label="Menu" onclick={() => ui.update((u) => ({ ...u, menuOpen: !u.menuOpen }))}>☰</button>
   {#each shownItems as item (item.id)}
-    <button class="item" class:active={$ui.panel === item.id && (item.id !== 'none' || $ui.baseOpen)} onclick={() => open(item.id)} title={item.label} aria-label={item.label}>
+    <button class="item" data-tip={item.id === 'research' ? 'research' : undefined} class:active={$ui.panel === item.id && (item.id !== 'none' || $ui.baseOpen)} onclick={() => open(item.id)} title={item.label} aria-label={item.label}>
       <span class="icon">{@html item.icon}</span>
       {#if item.id === 'dashboards' && fresh > 0}<span class="dot" title={`${fresh} new`}>{fresh}</span>{/if}
       {#if item.id === 'research' && pickable > 0}<span class="dot" title={`${pickable} to research`}>{pickable}</span>{/if}

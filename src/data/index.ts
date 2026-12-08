@@ -17,3 +17,4 @@ export * from './generations';
 export * from './audio';
 export * from './terraforming';
 export * from './rebirth';
+export * from './tutorial';

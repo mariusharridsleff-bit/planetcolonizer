@@ -27,7 +27,7 @@
   });
 </script>
 
-<section class="log" class:flash class:open bind:this={logEl}>
+<section class="log" data-tip="log" class:flash class:open bind:this={logEl}>
   <div class="head">
     <span class="eyebrow">Colony log</span>
     {#if rest.length > COLLAPSED_COUNT}

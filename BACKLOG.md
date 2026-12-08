@@ -6,6 +6,10 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [ ] Terraforming-metoder: atmosfære (drivhusgass), vann (smelte iskapper, kometer), liv (alger, mose, skog). Styre is-kometer mot Mars som stort sent prosjekt med animasjon (Marius 08.12).
+- [ ] Moral som i SimCity, men med arbeid i stedet for penger (Marius 08.12).
+- [x] Gi nytt navn til en base etter at Pressure Dome er bygget (Marius 08.12). Laget 08.12: ✎ ved basenavnet når domen står, maks 24 tegn, to baser kan ikke hete det samme.
+- [x] Korte tutorial-hint de første minuttene, lette å skru av (Marius 08.12). Laget 08.12: 9 små hint, ett om gangen ved den delen av skjermen det gjelder; «Got it», «Hide hints» og bryter i Settings. Bare de første 10 min (ikke etter rebirth), unntatt to hint når Pressure Dome står.
 - [ ] Rebirth (Marius 08.12): automatisk 2,5 min etter 1 mrd. kolonister + ferdig terraformet. Hard reset finnes men gir ingen boosts. Achievements beholdes (aldri samme to ganger). Sjeldne gullboosts først etter 2 rebirths. Start helt på nytt fra Escape Capsule.
 - [ ] Achievements: lette +0,5 %, vanskelige +1,5 % (Marius 08.12).
 - [x] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12). Laget 08.12: planet-målere i lagringen, blåere atmosfære og dis, vann fyller kratre og lavland først (basene holdes tørre), grønt sprer seg fra vannkanten, iskappene krymper litt, tynne skyer som driver. Achievements ved 25/50/75/100 %. Glidebryter i ?dev-modus.

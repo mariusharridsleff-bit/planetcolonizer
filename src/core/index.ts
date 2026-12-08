@@ -21,3 +21,4 @@ export { lookAt, meterProgress, terraformLook, terraformProgress } from './syste
 export type { TerraformLook } from './systems/terraform';
 export * from './boosts';
 export { applyStartBoosts, boostPool, canRebirth, meteorFor, rebirth, rebirthOffer, runGoalReached } from './systems/rebirth';
+export { tutorialConditionMet, tutorialHint, tutorialHintDone } from './tutorial';

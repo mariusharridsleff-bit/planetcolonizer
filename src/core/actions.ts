@@ -358,6 +358,31 @@ export function launchSurvey(state: GameState, baseId: string, now = Date.now())
   return true;
 }
 
+/**
+ * Rename a base (Marius, 08.12): once its Pressure Dome stands, the player can give it a name.
+ * Spaces are tidied, the length is capped, and two bases cannot share a name. Returns the name
+ * that was kept, or null when the name was refused.
+ */
+export function cleanBaseName(name: string): string {
+  return name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, BALANCE.baseName.maxLength).trim();
+}
+
+export function canRenameBase(state: GameState, baseId: string): boolean {
+  const base = getBase(state, baseId);
+  return !!base && hasBuilding(base, 'pressureDome');
+}
+
+export function renameBase(state: GameState, baseId: string, name: string, now = Date.now()): string | null {
+  if (!canRenameBase(state, baseId)) return null;
+  const clean = cleanBaseName(name);
+  if (!clean) return null;
+  const taken = state.bases.some((b) => b.id !== baseId && b.name.toLowerCase() === clean.toLowerCase());
+  if (taken) return null;
+  markActive(state, now);
+  getBase(state, baseId)!.name = clean;
+  return clean;
+}
+
 export function canFoundBase(state: GameState, regionId: string): boolean {
   return (
     hasBuilding(state.bases[0]!, 'pressureDome') &&

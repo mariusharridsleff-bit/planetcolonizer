@@ -30,7 +30,7 @@
 <header class="topbar">
   <div class="brand">PLANETCOLONIZER</div>
 
-  <div class="group">
+  <div class="group" data-tip="topbar">
     {#each LIFE as id}
       {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
       <button class="res" class:warn={amountAt(s, id) < storageCap(s, id) * 0.1} title={RESOURCES[id].name + hintFor(id)} onclick={() => more(id)}>

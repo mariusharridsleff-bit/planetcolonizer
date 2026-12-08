@@ -5,6 +5,7 @@
   import { sfx } from '../feedback';
   import { getMusicVolume, getSfxVolume, isMusicOn, isSoundOn, setMusic, setMusicVolume, setSfxVolume, setSound } from '../audio';
   import { isScenesOn, setScenes } from '../prefs';
+  import { hintPrefs, resetHints, setHints } from '../hints.svelte';
 
   let sound = $state(isSoundOn());
   let musicOn = $state(isMusicOn());
@@ -54,6 +55,13 @@
     <input type="checkbox" bind:checked={scenes} onchange={() => setScenes(scenes)} />
     Story scenes at big moments
   </label>
+  <div class="hints-row">
+    <label class="toggle">
+      <input type="checkbox" checked={hintPrefs.on} onchange={(e) => setHints((e.currentTarget as HTMLInputElement).checked)} />
+      Hints for new players
+    </label>
+    {#if hintPrefs.seen.length}<button class="small" onclick={resetHints}>Show hints again</button>{/if}
+  </div>
   <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
   {#if message}<p class="msg">{message}</p>{/if}
   <p class="hint">The game autosaves every 15 seconds in this browser. Nothing runs while the tab is closed, but the run clock keeps counting.</p>
@@ -79,6 +87,8 @@
 {/if}
 
 <style>
+  .hints-row { display: flex; align-items: center; gap: 12px; }
+  .small { font-size: 11px; padding: 3px 8px; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   button { background: var(--btn); color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--teal); }
