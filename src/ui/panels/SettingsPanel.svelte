@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  let lastTab: 'game' | 'audio' | 'graphics' | 'save' = 'game';
+</script>
+
 <script lang="ts">
   import Modal from './Modal.svelte';
   import { getState, replaceState, resetGame } from '../game.svelte';
@@ -5,7 +9,7 @@
   import { exportSave, importSave, saveFileName, saveToStorage } from '../../core';
   import { sfx } from '../feedback';
   import { getMusicVolume, getSfxVolume, isMusicOn, isSoundOn, setMusic, setMusicVolume, setSfxVolume, setSound } from '../audio';
-  import { isScenesOn, setScenes } from '../prefs';
+  import { isBaseSceneOn, isScenesOn, setBaseScene, setScenes } from '../prefs';
   import { hintPrefs, resetHints, setHints } from '../hints.svelte';
   import { changedSettings, resetSettings } from '../settingsReset';
 
@@ -14,6 +18,22 @@
   let sfxVol = $state(Math.round(getSfxVolume() * 100));
   let musicVol = $state(Math.round(getMusicVolume() * 100));
   let scenes = $state(isScenesOn());
+  let baseScene = $state(isBaseSceneOn());
+
+  /** Tabs (Marius, 08.12: the menu got long). The last one opened is kept while the page is open. */
+  const TABS = [
+    { id: 'game', label: 'Game' },
+    { id: 'audio', label: 'Audio' },
+    { id: 'graphics', label: 'Graphics' },
+    { id: 'save', label: 'Save' },
+  ] as const;
+  type Tab = (typeof TABS)[number]['id'];
+  let tab = $state<Tab>(lastTab);
+  function pick(t: Tab) {
+    tab = t;
+    lastTab = t;
+    message = '';
+  }
 
   /** Marius, 08.12: one click back to how a new game starts. */
   function normal() {
@@ -23,6 +43,7 @@
     sfxVol = Math.round(getSfxVolume() * 100);
     musicVol = Math.round(getMusicVolume() * 100);
     scenes = isScenesOn();
+    baseScene = isBaseSceneOn();
     message = changedSettings().length ? '' : 'Settings are back to normal.';
   }
 
@@ -69,48 +90,66 @@
 </script>
 
 <Modal title="Settings">
-  <div class="row">
-    <button onclick={() => { saveToStorage(getState()); message = 'Saved.'; }}>Save now</button>
-    <button onclick={downloadSave}>Download save file</button>
-    <button onclick={() => fileInput.click()}>Load save file</button>
-    <input class="file" type="file" accept=".pcsave,.txt,.json" bind:this={fileInput} onchange={loadFile} />
-    <button onclick={doExport}>Export as text</button>
-    <button onclick={doImport} disabled={!text.trim()}>Import text</button>
+  <div class="tabs" role="tablist">
+    {#each TABS as t}
+      <button role="tab" aria-selected={tab === t.id} class:active={tab === t.id} onclick={() => pick(t.id)}>{t.label}</button>
+    {/each}
   </div>
-  <div class="audio">
+
+  {#if tab === 'game'}
     <label class="toggle">
-      <input type="checkbox" bind:checked={musicOn} onchange={() => setMusic(musicOn)} />
-      Music
+      <input type="checkbox" bind:checked={scenes} onchange={() => setScenes(scenes)} />
+      Story scenes at big moments
     </label>
-    <input type="range" min="0" max="100" step="1" bind:value={musicVol} disabled={!musicOn} aria-label="Music volume" oninput={() => setMusicVolume(musicVol / 100)} />
-    <span class="pct">{musicVol} %</span>
+    <div class="hints-row">
+      <label class="toggle">
+        <input type="checkbox" checked={hintPrefs.on} onchange={(e) => setHints((e.currentTarget as HTMLInputElement).checked)} />
+        Hints for new players
+      </label>
+      {#if hintPrefs.seen.length}<button class="small" onclick={resetHints}>Show hints again</button>{/if}
+    </div>
+    <p class="hint">Keys: <kbd>Space</kbd> pause / resume (the run clock stops too) · <kbd>1</kbd>–<kbd>9</kbd> go to base 1–9.</p>
+    <div class="normal">
+      <button class="small" title="Hints, story scenes, base scene, music and sound back to how a new game starts" onclick={normal}>Return settings to normal</button>
+    </div>
+  {:else if tab === 'audio'}
+    <div class="audio">
+      <label class="toggle">
+        <input type="checkbox" bind:checked={musicOn} onchange={() => setMusic(musicOn)} />
+        Music
+      </label>
+      <input type="range" min="0" max="100" step="1" bind:value={musicVol} disabled={!musicOn} aria-label="Music volume" oninput={() => setMusicVolume(musicVol / 100)} />
+      <span class="pct">{musicVol} %</span>
+      <label class="toggle">
+        <input type="checkbox" bind:checked={sound} onchange={() => { setSound(sound); if (sound) sfx.toggle(); }} />
+        Sound effects
+      </label>
+      <input type="range" min="0" max="100" step="1" bind:value={sfxVol} disabled={!sound} aria-label="Sound effects volume" oninput={() => setSfxVolume(sfxVol / 100)} onchange={() => sfx.build()} />
+      <span class="pct">{sfxVol} %</span>
+    </div>
+  {:else if tab === 'graphics'}
     <label class="toggle">
-      <input type="checkbox" bind:checked={sound} onchange={() => { setSound(sound); if (sound) sfx.toggle(); }} />
-      Sound effects
+      <input type="checkbox" bind:checked={baseScene} onchange={() => setBaseScene(baseScene)} />
+      Base scene above the building list
     </label>
-    <input type="range" min="0" max="100" step="1" bind:value={sfxVol} disabled={!sound} aria-label="Sound effects volume" oninput={() => setSfxVolume(sfxVol / 100)} onchange={() => sfx.build()} />
-    <span class="pct">{sfxVol} %</span>
-  </div>
-  <label class="toggle">
-    <input type="checkbox" bind:checked={scenes} onchange={() => setScenes(scenes)} />
-    Story scenes at big moments
-  </label>
-  <div class="hints-row">
-    <label class="toggle">
-      <input type="checkbox" checked={hintPrefs.on} onchange={(e) => setHints((e.currentTarget as HTMLInputElement).checked)} />
-      Hints for new players
-    </label>
-    {#if hintPrefs.seen.length}<button class="small" onclick={resetHints}>Show hints again</button>{/if}
-    <button class="small" title="Hints, story scenes, base scene, music and sound back to how a new game starts" onclick={normal}>Return settings to normal</button>
-  </div>
-  <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
+    <p class="hint">The scene can also be folded with ▴ Scene on the base panel.</p>
+  {:else}
+    <div class="row">
+      <button onclick={() => { saveToStorage(getState()); message = 'Saved.'; }}>Save now</button>
+      <button onclick={downloadSave}>Download save file</button>
+      <button onclick={() => fileInput.click()}>Load save file</button>
+      <button onclick={doExport}>Export as text</button>
+      <button onclick={doImport} disabled={!text.trim()}>Import text</button>
+    </div>
+    <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
+    <p class="hint">The game autosaves every {BALANCE.autosaveSeconds} seconds in this browser. Nothing runs while the tab is closed, but the run clock keeps counting. While another browser tab is in front, the game is paused, the run clock too.</p>
+    <div class="reset">
+      <button class="reset-btn" onclick={() => (confirmReset = true)}>⚠ Reset game</button>
+      <p class="hint">Wipes this run and starts over from the beginning.</p>
+    </div>
+  {/if}
+  <input class="file" type="file" accept=".pcsave,.txt,.json" bind:this={fileInput} onchange={loadFile} />
   {#if message}<p class="msg">{message}</p>{/if}
-  <p class="hint">The game autosaves every {BALANCE.autosaveSeconds} seconds in this browser. Nothing runs while the tab is closed, but the run clock keeps counting. While another browser tab is in front, the game is paused, the run clock too.</p>
-  <p class="hint">Keys: <kbd>Space</kbd> pause / resume (the run clock stops too) · <kbd>1</kbd>–<kbd>9</kbd> go to base 1–9.</p>
-  <div class="reset">
-    <button class="reset-btn" onclick={() => (confirmReset = true)}>⚠ Reset game</button>
-    <p class="hint">Wipes this run and starts over from the beginning.</p>
-  </div>
 </Modal>
 
 {#if confirmReset}
@@ -130,6 +169,11 @@
 
 <style>
   .file { display: none; }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .tabs button { background: none; border: 0; border-radius: 0; color: var(--muted); padding: 6px 14px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active { color: var(--teal); box-shadow: inset 0 -2px 0 var(--teal); }
+  .normal { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
   kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; background: var(--card); }
   .hints-row { display: flex; align-items: center; gap: 12px; }
   .small { font-size: 11px; padding: 3px 8px; }

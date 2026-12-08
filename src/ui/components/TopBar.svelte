@@ -106,10 +106,10 @@
     </div>
     {#if s.domeAt !== null}
       {@const w = weather[0]}
-      <div class="res weather" data-tip="weather" class:warn={!!w} title={w ? weather.map((x) => `${x.name}: ${x.stage === 'coming' ? `hits in ${clock(x.seconds)}` : `${clock(x.seconds)} left`}, solar output ${Math.round(x.solar * 100)} %.`).join('\n') + '\nBatteries, geothermal and reactors keep running.' : 'No storms in sight.'}>
+      <div class="res weather" data-tip="weather" class:warn={!!w && !w.good} class:good={!!w?.good} title={w ? weather.map((x) => `${x.name}: ${x.stage === 'coming' ? `hits in ${clock(x.seconds)}` : `${clock(x.seconds)} left`}, solar output ${Math.round(x.solar * 100)} %.`).join('\n') + (w.good ? '' : '\nBatteries, geothermal and reactors keep running.') : 'No storms in sight.'}>
         <span class="label">Weather</span>
         <span class="value">{w ? w.name : 'Clear'}</span>
-        <span class="rate" class:neg={!!w}>{w ? `${w.stage === 'coming' ? `Hits in ${clock(w.seconds)}` : `${clock(w.seconds)} left`} · ☀ ${Math.round(w.solar * 100)} %${weather.length > 1 ? ` · +${weather.length - 1}` : ''}` : 'No storms'}</span>
+        <span class="rate" class:neg={!!w && !w.good}>{w ? `${w.stage === 'coming' ? `Hits in ${clock(w.seconds)}` : `${clock(w.seconds)} left`} · ☀ ${Math.round(w.solar * 100)} %${weather.length > 1 ? ` · +${weather.length - 1}` : ''}` : 'No storms'}</span>
       </div>
     {/if}
     <div class="res record" class:paused={g.paused} title="Record clock: the time of this run. It stops while the game is paused (Space).">
@@ -153,7 +153,9 @@
   .rate.neg { color: var(--red); }
   .warn .value { color: var(--red); }
   .weather.warn .value { color: var(--gold); }
+  .weather { min-width: 160px; }
   .weather .rate { white-space: nowrap; }
+  .weather.good .value { color: var(--teal); }
   .rations .rate { color: var(--muted); }
   .rations .rate.neg { color: var(--red); }
   .rations.active { outline: 1px solid var(--red); outline-offset: 3px; border-radius: 3px; animation: hungry 1.6s ease-in-out infinite; }

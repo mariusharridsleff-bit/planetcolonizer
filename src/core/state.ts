@@ -273,6 +273,8 @@ export interface GameState {
   firedAccidents: string[];
   /** Run seconds when each random accident fires next. */
   accidentSchedule: Record<string, number>;
+  /** Good weather (data/weather.ts): the spell running now, and run seconds when the next may come (optional: older saves lack it). */
+  weather?: { id: string | null; remaining: number; nextAt: number | null };
   /** Seed for the game's own random numbers, so runs and the simulator are reproducible. */
   rng: number;
 

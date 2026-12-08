@@ -39,3 +39,32 @@ describe('weather field (Marius, 08.12)', () => {
     expect(weatherReport(s)).toEqual([]);
   });
 });
+
+describe('good weather (Marius, 08.12)', () => {
+  it('Clear Skies comes now and then from phase 2 and gives +10 % solar', async () => {
+    const { WEATHER_BOONS } = await import('../src/data');
+    const { advance } = await import('../src/core');
+    const s = createInitialState(1);
+    advance(s, 3600, 1);
+    expect(s.weather?.id ?? null).toBeNull();
+    s.phase = 2;
+    const def = WEATHER_BOONS[0]!;
+    let seen = false;
+    for (let i = 0; i < 2 * 3600 && !seen; i += 10) {
+      advance(s, 10, 1);
+      if (s.weather?.id === def.id) seen = true;
+    }
+    expect(seen).toBe(true);
+    const w = weatherReport(s).find((x) => x.good)!;
+    expect(w).toMatchObject({ name: 'Clear Skies', solar: 1.1, stage: 'here' });
+  });
+  it('a storm ends good weather', async () => {
+    const { advance } = await import('../src/core');
+    const s = createInitialState(1);
+    s.phase = 2;
+    s.weather = { id: 'clearSkies', remaining: 200, nextAt: 1e9 };
+    s.accidents.push({ id: 'dustStorm', warning: 0, remaining: 100 });
+    advance(s, 1, 1);
+    expect(s.weather.id).toBeNull();
+  });
+});

@@ -19,3 +19,4 @@ export * from './terraforming';
 export * from './rebirth';
 export * from './tutorial';
 export * from './planetDecor';
+export * from './weather';

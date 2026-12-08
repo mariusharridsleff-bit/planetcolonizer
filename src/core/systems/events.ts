@@ -8,6 +8,7 @@ import {
   RESOURCES,
   SPOOL_MAKER,
   TECHS,
+  WEATHER_BOONS,
   type AccidentCondition,
   type AccidentDef,
   type LogEffect,
@@ -342,7 +343,27 @@ export function updateAccidents(state: GameState, dt: number): number {
     if (a.remaining <= 0 && (a.id === 'solarStorm' || a.id === 'dustStorm' || a.id === 'globalDustStorm')) state.stats.stormsSurvived += 1;
   }
   state.accidents = state.accidents.filter((a) => a.warning > 0 || a.remaining > 0);
-  return solar;
+  return solar * updateWeatherBoons(state, dt, solar < 1);
+}
+
+/**
+ * Good weather now and then (Marius, 08.12). Never during a storm: a storm cuts a spell short.
+ * Returns the solar bonus (1 = none).
+ */
+function updateWeatherBoons(state: GameState, dt: number, stormy: boolean): number {
+  const w = (state.weather ??= { id: null, remaining: 0, nextAt: null });
+  if (w.id) {
+    w.remaining -= dt;
+    if (w.remaining <= 0 || stormy) Object.assign(w, { id: null, remaining: 0 });
+  }
+  for (const def of WEATHER_BOONS) {
+    if (state.phase < def.minPhase) continue;
+    if (w.nextAt === null) w.nextAt = state.simSeconds + def.minGapSeconds * (0.5 + nextRandom(state));
+    if (w.id || stormy || state.simSeconds < w.nextAt) continue;
+    Object.assign(w, { id: def.id, remaining: def.durationSeconds, nextAt: state.simSeconds + def.minGapSeconds * (1 + nextRandom(state)) });
+  }
+  const now = WEATHER_BOONS.find((d) => d.id === w.id);
+  return now ? now.solar : 1;
 }
 
 /**
@@ -355,8 +376,10 @@ export interface WeatherItem {
   /** Coming (seconds until it hits) or here (seconds left). */
   stage: 'coming' | 'here';
   seconds: number;
-  /** Solar output while it lasts, 0–1 (after Storm Hardening). */
+  /** Solar output while it lasts, 0–1 (after Storm Hardening), or above 1 for good weather. */
   solar: number;
+  /** Good weather (Clear Skies) rather than a storm. */
+  good?: boolean;
 }
 
 export function weatherReport(state: GameState): WeatherItem[] {
@@ -368,5 +391,8 @@ export function weatherReport(state: GameState): WeatherItem[] {
     const solar = softenedSolar(def.effect.value, severity);
     out.push(a.warning > 0 ? { id: def.id, name: def.name, stage: 'coming', seconds: a.warning, solar } : { id: def.id, name: def.name, stage: 'here', seconds: a.remaining, solar });
   }
-  return out.sort((x, y) => x.solar - y.solar);
+  out.sort((x, y) => x.solar - y.solar);
+  const boon = WEATHER_BOONS.find((d) => d.id === state.weather?.id);
+  if (boon) out.push({ id: boon.id, name: boon.name, stage: 'here', seconds: state.weather!.remaining, solar: boon.solar, good: true });
+  return out;
 }
