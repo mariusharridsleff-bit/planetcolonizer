@@ -57,6 +57,8 @@ export const TERRAFORMING_METERS = [
   { id: 'biosphere', name: 'Biosphere', unit: '%', now: 0, target: 100, description: 'Plants, then animals.' },
 ] as const;
 
+export type TerraformMeterId = (typeof TERRAFORMING_METERS)[number]['id'];
+
 /**
  * Automation rules (design doc ch. 12, "Regler"). They open with the Colony Automation research
  * (the Data & AI branch). `value` is the player-set threshold, if the rule has one.

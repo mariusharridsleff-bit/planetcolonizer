@@ -4,8 +4,8 @@ import { createInitialState } from '../src/core';
 import { updateAchievements } from '../src/core/systems/achievements';
 
 describe('achievements', () => {
-  it('has 36 with unique ids, each in a known group', () => {
-    expect(ACHIEVEMENTS.length).toBe(36);
+  it('has 40 with unique ids, each in a known group', () => {
+    expect(ACHIEVEMENTS.length).toBe(40);
     expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
     const groups = ACHIEVEMENT_GROUPS.map((x) => x.id);
     for (const a of ACHIEVEMENTS) expect(groups).toContain(a.group);

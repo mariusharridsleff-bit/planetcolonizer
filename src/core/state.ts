@@ -6,6 +6,7 @@ import {
   RESOURCE_IDS,
   RESOURCES,
   START_REGION,
+  TERRAFORMING_METERS,
   HISTORY,
   type AchievementId,
   type AutomationRuleId,
@@ -14,6 +15,7 @@ import {
   type LogMessageDef,
   type ResourceId,
   type TechId,
+  type TerraformMeterId,
   type UpgradeId,
 } from '../data';
 
@@ -197,6 +199,11 @@ export interface GameState {
   /** True while the colony lives on rations: everything runs at half speed. */
   onRations: boolean;
   toolWear: number;
+  /**
+   * The planet meters (design doc ch. 7), in their own units (kPa, °C, %). They start at Mars today;
+   * terraforming methods (phase 5) raise them, and the 3D planet follows (Marius, 08.12).
+   */
+  terraform: Record<TerraformMeterId, number>;
 
   log: ActiveLogMessage[];
   firedLog: string[];
@@ -311,6 +318,7 @@ export function createInitialState(now = Date.now()): GameState {
     rations: BALANCE.rations.start,
     onRations: false,
     toolWear: 0,
+    terraform: Object.fromEntries(TERRAFORMING_METERS.map((m) => [m.id, m.now])) as Record<TerraformMeterId, number>,
     log: [],
     firedLog: [],
     accidents: [],

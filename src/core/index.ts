@@ -17,3 +17,5 @@ export { markScenesSeen, sceneTriggered } from './systems/scenes';
 export { HISTORY_EXTRA } from './systems/history';
 export { isRuleOn, isRuleUnlocked, ruleValue } from './systems/automation';
 export type { BuildingRun, Flows } from './systems/production';
+export { lookAt, meterProgress, terraformLook, terraformProgress } from './systems/terraform';
+export type { TerraformLook } from './systems/terraform';

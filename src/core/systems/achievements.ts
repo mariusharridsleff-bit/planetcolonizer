@@ -1,5 +1,6 @@
 import { ACHIEVEMENT_GOALS as G, TECH_IDS, type AchievementId } from '../../data';
 import type { GameState } from '../state';
+import { terraformProgress } from './terraform';
 
 const made = (s: GameState, id: keyof GameState['resources']) => s.stats.produced[id] ?? 0;
 const pop = (s: GameState, n: number) => s.colonists >= n;
@@ -46,6 +47,11 @@ const CHECKS: Record<AchievementId, (s: GameState) => boolean> = {
   clickHappy: (s) => s.stats.clicks >= G.clicks.clickHappy,
   ironFinger: (s) => s.stats.clicks >= G.clicks.ironFinger,
   shootingStar: (s) => s.stats.meteorsSeen > 0,
+  // Terraforming (a hair under the line counts, so rounding never hides 100 %)
+  firstQuarter: (s) => terraformProgress(s) >= G.terraformed.firstQuarter - 1e-9,
+  halfwayHome: (s) => terraformProgress(s) >= G.terraformed.halfwayHome - 1e-9,
+  almostEarth: (s) => terraformProgress(s) >= G.terraformed.almostEarth - 1e-9,
+  newWorld: (s) => terraformProgress(s) >= G.terraformed.newWorld - 1e-9,
 };
 
 /** Returns newly earned achievements this tick. */

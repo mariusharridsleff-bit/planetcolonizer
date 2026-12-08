@@ -7,7 +7,9 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 
 ## 💡 Kommende features (ideer)
 - [ ] Achievements: lette +0,5 %, vanskelige +1,5 % (Marius 08.12).
-- [ ] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12).
+- [x] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12). Laget 08.12: planet-målere i lagringen, blåere atmosfære og dis, vann fyller kratre og lavland først (basene holdes tørre), grønt sprer seg fra vannkanten, iskappene krymper litt, tynne skyer som driver. Achievements ved 25/50/75/100 %. Glidebryter i ?dev-modus.
+- [ ] Bylys på nattsiden når basene vokser (Marius 08.12: ja, egen oppgave senere).
+- [ ] Terraforming-metoder som faktisk øker målerne (fase 5), og målere som påvirker hverandre.
 - [ ] Rebirth-boosts: stor pool av forslag, 3 tilfeldige å velge mellom hver gang (Marius 08.12).
 - [x] Flere milde ulykker sent i spillet: Dust Storm, Tunnel Collapse, Reactor Scram, Dome Breach (fase 3), Global Dust Storm, Coolant Leak (fase 4). Forskning Hazard Monitoring (en tredjedel sjeldnere) og Storm Hardening (halv skade) (08.12).
 - [x] Rolig bakgrunnsmusikk og lydeffekter, av/på og volum i Settings (Marius 08.12). Laget 08.12: generativ ambient-musikk (pad, glassklokker, vind, mørkere om natta) og nye lyder for ark i bane, landing, forskning, melding fra Jorda, ulykke, tapte kolonister og ny base. Alt syntetisert, ingen lydfiler.
@@ -85,7 +87,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [~] Forekomster som tynnes ut: laget 03.12 (deposits). Gruvedybde og sjeldne stoffer (palladium, platina, helium-3) gjenstår.
 - [ ] Eksotiske stoffer: Aserith, Vyrelium, Pyronth, Sylvex, og Stoffkodeks i History.
 - [ ] Energisystemet videre (reaktorer, fusjon), fullt teknologitre som zoombart nettverk.
-- [ ] Terraforming-målere som påvirker hverandre, og planeten som endrer farge, is, skyer og bylys.
+- [ ] Terraforming-målere som påvirker hverandre (planeten som endrer farge, is og skyer er laget 08.12; bylys gjenstår).
 - [x] Ulykker og hendelser utover fase 1: gruveras, støvstormer i større skala (08.12).
 - [ ] Asteroidebeltet: gruveskip, ruter, last. Ingenting om beltet (tekst, meldinger, teknologi) skal vises før Launch Pad er bygd (Marius 29.11).
 - [ ] Rebirth: favorittfarge, meteor i motsatt farge, regnbuemeteor ved 10. rebirth, ruiner fra gamle kolonier, boosts å ta med.

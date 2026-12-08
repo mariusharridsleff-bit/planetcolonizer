@@ -4,7 +4,7 @@
   import { iconTypes, layoutIcons } from '../../planet/iconLayout';
   import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
   import { ACCIDENTS, BUILDING_ART, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
-  import { bedsAt, domeCapacity, isLocalResource, siteLatLon, travelTo } from '../../core';
+  import { bedsAt, domeCapacity, isLocalResource, lookAt, siteLatLon, terraformLook, travelTo } from '../../core';
   import { num } from '../format';
   import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
   import powerIcon from '../../../assets/icons/icon-stat-power.svg?raw';
@@ -108,6 +108,13 @@
   onDestroy(() => {
     view?.dispose();
     if (focusTimer) clearInterval(focusTimer);
+  });
+
+  // Terraforming shows on the planet (Marius, 08.12): bluer sky, water in the craters, green patches.
+  $effect(() => {
+    const preview = $ui.terraformPreview;
+    const look = preview !== null ? lookAt(preview) : terraformLook(g.s);
+    view?.setTerraform(look);
   });
 
   // Base markers show icons and numbers; you can read a base without travelling there.

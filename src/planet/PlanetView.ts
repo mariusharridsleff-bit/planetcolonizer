@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { createMarsCanvas } from './texture';
-import { PLANET_ICONS } from '../data';
+import { createCloudCanvas, createMarsSurface, type MarsSurface, type SurfaceLook } from './texture';
+import { PLANET_ICONS, TERRAFORM_LOOK } from '../data';
 
 /** One key number on a base marker: a small icon (our own SVG) and a short text. */
 export interface MarkerStat {
@@ -60,6 +60,8 @@ export interface PlanetCallbacks {
 const RADIUS = 1;
 const ZOOM_MIN = 1.25;
 const ZOOM_MAX = 6;
+/** Radians per frame the planet turns (purely visual). */
+const PLANET_SPIN = 0.000075;
 
 /** Inverse of latLonToVector: the latitude/longitude a direction points at. */
 export function vectorToLatLon(v: THREE.Vector3): { lat: number; lon: number } {
@@ -86,6 +88,14 @@ export class PlanetView {
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
   private planet: THREE.Mesh;
+  private surface: MarsSurface;
+  private surfaceTexture: THREE.CanvasTexture;
+  private atmosphere: THREE.ShaderMaterial;
+  private haze: THREE.ShaderMaterial;
+  private hazeMesh: THREE.Mesh;
+  private clouds: THREE.Mesh | null = null;
+  private cloudOpacity = 0;
+  private look: SurfaceLook = { sky: 0, water: 0, green: 0, warmth: 0 };
   private markerGroup = new THREE.Group();
   private markerMeshes = new Map<string, { mesh: THREE.Mesh; label: HTMLDivElement; marker: PlanetMarker }>();
   private labelLayer: HTMLDivElement;
@@ -124,9 +134,11 @@ export class PlanetView {
     this.controls.addEventListener('start', () => (this.flyTarget = null));
 
     // Planet
-    const texture = new THREE.CanvasTexture(createMarsCanvas());
+    this.surface = createMarsSurface();
+    const texture = new THREE.CanvasTexture(this.surface.canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
+    this.surfaceTexture = texture;
     this.planet = new THREE.Mesh(
       new THREE.SphereGeometry(RADIUS, 96, 64),
       new THREE.MeshStandardMaterial({ map: texture, roughness: 1, metalness: 0 }),
@@ -135,21 +147,37 @@ export class PlanetView {
     this.planet.add(this.markerGroup);
     this.planet.add(this.iconGroup);
 
-    // Thin atmosphere rim (fresnel glow)
-    const atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(RADIUS * 1.04, 64, 48),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        side: THREE.BackSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader: `varying vec3 vN; varying vec3 vV;
-          void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-        fragmentShader: `varying vec3 vN; varying vec3 vV;
-          void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(1.0, 0.55, 0.35, 1.0) * f * 0.9; }`,
-      }),
-    );
-    this.scene.add(atmosphere);
+    // Thin atmosphere rim (fresnel glow). Dusty orange today, blue as the air thickens (terraforming).
+    const sky = TERRAFORM_LOOK.sky;
+    this.atmosphere = new THREE.ShaderMaterial({
+      transparent: true,
+      side: THREE.BackSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color(...sky.from) }, uStrength: { value: sky.strengthFrom }, uPower: { value: sky.powerFrom } },
+      vertexShader: `varying vec3 vN; varying vec3 vV;
+        void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uStrength; uniform float uPower; varying vec3 vN; varying vec3 vV;
+        void main(){ float f = pow(1.0 - abs(dot(vN, vV)), uPower); gl_FragColor = vec4(uColor, 1.0) * f * uStrength; }`,
+    });
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.04, 64, 48), this.atmosphere));
+
+    // Blue haze over the day side once the air is thick. Invisible (and skipped) on Mars today.
+    this.haze = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color(...sky.to) }, uAmount: { value: 0 }, uSun: { value: new THREE.Vector3(5, 2, 4).normalize() } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vW;
+        void main(){ vN = normalize(normalMatrix*normal); vW = normalize((modelMatrix*vec4(position,0.0)).xyz); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uAmount; uniform vec3 uSun; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+        void main(){ float day = clamp(dot(vW, uSun) * 1.5 + 0.2, 0.0, 1.0); float f = 0.35 + pow(1.0 - abs(dot(vN, vV)), 2.0);
+          gl_FragColor = vec4(uColor, 1.0) * f * day * uAmount; }`,
+    });
+    this.hazeMesh = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.006, 64, 48), this.haze);
+    this.hazeMesh.renderOrder = 1;
+    this.hazeMesh.visible = false;
+    this.scene.add(this.hazeMesh);
 
     // Light: a distant sun plus faint fill so the night side is readable.
     const sun = new THREE.DirectionalLight(0xfff1e0, 2.4);
@@ -164,6 +192,46 @@ export class PlanetView {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.loop();
+  }
+
+  /**
+   * Terraforming on the planet (Marius, 08.12): sky colour, water in the craters, green patches and
+   * smaller ice caps. Cheap to call often: the surface is only repainted when a channel moved a step.
+   */
+  setTerraform(look: SurfaceLook): void {
+    const step = TERRAFORM_LOOK.repaintStep;
+    const moved = (Object.keys(look) as (keyof SurfaceLook)[]).some((k) => Math.abs(look[k] - this.look[k]) >= step || (look[k] !== this.look[k] && (look[k] === 0 || look[k] === 1)));
+    if (!moved) return;
+    this.look = { ...look };
+    const sky = TERRAFORM_LOOK.sky;
+    const t = look.sky;
+    (this.atmosphere.uniforms.uColor!.value as THREE.Color).setRGB(
+      sky.from[0] + (sky.to[0] - sky.from[0]) * t,
+      sky.from[1] + (sky.to[1] - sky.from[1]) * t,
+      sky.from[2] + (sky.to[2] - sky.from[2]) * t,
+    );
+    this.atmosphere.uniforms.uStrength!.value = sky.strengthFrom + (sky.strengthTo - sky.strengthFrom) * t;
+    this.atmosphere.uniforms.uPower!.value = sky.powerFrom + (sky.powerTo - sky.powerFrom) * t;
+    this.haze.uniforms.uAmount!.value = sky.haze * t * t;
+    this.hazeMesh.visible = t > 0.01;
+    const c = TERRAFORM_LOOK.clouds;
+    this.cloudOpacity = c.maxOpacity * THREE.MathUtils.smoothstep(t, c.start, c.full);
+    if (this.cloudOpacity > 0 && !this.clouds) this.clouds = this.createClouds();
+    this.surface.paint(look);
+    this.surfaceTexture.needsUpdate = true;
+  }
+
+  /** Made the first time there is enough air for clouds, so Mars today pays nothing for them. */
+  private createClouds(): THREE.Mesh {
+    const texture = new THREE.CanvasTexture(createCloudCanvas());
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(RADIUS * 1.012, 64, 48),
+      new THREE.MeshLambertMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0 }),
+    );
+    mesh.renderOrder = 2;
+    this.scene.add(mesh);
+    return mesh;
   }
 
   setMarkers(markers: PlanetMarker[]): void {
@@ -403,7 +471,7 @@ export class PlanetView {
     }
     this.controls.update();
     // Purely visual (Marius, 29.11: half the old speed). Day and night come from the engine's own clock.
-    this.planet.rotation.y += 0.000075;
+    this.planet.rotation.y += PLANET_SPIN;
     // Accident rings pulse.
     const pulse = 1 + 0.6 * ((performance.now() / 900) % 1);
     for (const { mesh, marker } of this.markerMeshes.values()) {
@@ -413,6 +481,15 @@ export class PlanetView {
     }
 
     const dist = this.camera.position.length();
+    if (this.clouds) {
+      // Clouds drift over the ground and thin out when you zoom in on a base.
+      const c = TERRAFORM_LOOK.clouds;
+      this.clouds.rotation.y = (this.clouds.rotation.y + PLANET_SPIN + c.drift) % (Math.PI * 2);
+      const near = THREE.MathUtils.clamp((dist - c.fadeTo) / (c.fadeFrom - c.fadeTo), 0, 1);
+      const opacity = this.cloudOpacity * near;
+      (this.clouds.material as THREE.MeshLambertMaterial).opacity = opacity;
+      this.clouds.visible = opacity > 0.002;
+    }
     const zoom: ZoomLevel = dist > 3.2 ? 'orbit' : dist > 1.9 ? 'region' : 'base';
     if (zoom !== this.lastZoom) {
       this.lastZoom = zoom;

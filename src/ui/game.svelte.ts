@@ -230,6 +230,8 @@ export interface UiState {
   dashTab: DashboardId;
   /** Developer preview: show dashboards from later phases (open the game with ?dev). */
   previewLocked: boolean;
+  /** Developer preview: overall terraforming 0..1 shown on the planet instead of the real meters (?dev only). */
+  terraformPreview: number | null;
 }
 
 export const ui = writable<UiState>({
@@ -247,6 +249,7 @@ export const ui = writable<UiState>({
   logFlash: 0,
   dashTab: 'resources',
   previewLocked: typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev'),
+  terraformPreview: null,
 });
 
 export function openDashboard(tab: DashboardId): void {

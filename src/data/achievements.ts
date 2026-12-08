@@ -4,7 +4,7 @@
  * Unearned achievements are hidden: History only shows an empty slot for them (Marius, 08.12).
  * The check functions live in core/systems/achievements.ts, keyed by id; the numbers are here.
  */
-export type AchievementGroup = 'colony' | 'expansion' | 'industry' | 'science' | 'survival';
+export type AchievementGroup = 'colony' | 'expansion' | 'industry' | 'science' | 'survival' | 'terraforming';
 
 /** Easy ones give less, hard ones more (Marius 08.12: easy +0.5 %, hard +1.5 %). */
 export type AchievementTier = 'easy' | 'normal' | 'hard';
@@ -57,7 +57,12 @@ export type AchievementId =
   | 'weathered'
   | 'ductTape'
   | 'ironFinger'
-  | 'shootingStar';
+  | 'shootingStar'
+  // Terraforming milestones (Marius, 08.12): a quarter, half, three quarters and all of the way.
+  | 'firstQuarter'
+  | 'halfwayHome'
+  | 'almostEarth'
+  | 'newWorld';
 
 export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; name: string }[] = [
   { id: 'colony', name: 'Colony' },
@@ -65,6 +70,7 @@ export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; name: string }[] = [
   { id: 'industry', name: 'Industry' },
   { id: 'science', name: 'Science' },
   { id: 'survival', name: 'Survival' },
+  { id: 'terraforming', name: 'Terraforming' },
 ];
 
 /** Thresholds for the checks in core/systems/achievements.ts. */
@@ -81,6 +87,8 @@ export const ACHIEVEMENT_GOALS = {
   storms: { stormChaser: 1, weathered: 5 },
   faultsRepaired: 10,
   clicks: { clickHappy: 1_000, ironFinger: 10_000 },
+  /** Overall terraforming (mean of the planet meters), 0..1. */
+  terraformed: { firstQuarter: 0.25, halfwayHome: 0.5, almostEarth: 0.75, newWorld: 1 },
 } as const;
 
 export const ACHIEVEMENTS: AchievementDef[] = [
@@ -125,6 +133,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'clickHappy', tier: 'easy', group: 'survival', name: 'Click Happy', description: '1 000 clicks in total.' },
   { id: 'ironFinger', tier: 'hard', group: 'survival', name: 'Iron Finger', description: '10 000 clicks in total.' },
   { id: 'shootingStar', tier: 'easy', group: 'survival', name: 'Shooting Star', description: 'See a meteor.' },
+  // Terraforming
+  { id: 'firstQuarter', tier: 'normal', group: 'terraforming', name: 'First Quarter', description: 'Terraform Mars 25 %.' },
+  { id: 'halfwayHome', tier: 'normal', group: 'terraforming', name: 'Halfway Home', description: 'Terraform Mars 50 %.' },
+  { id: 'almostEarth', tier: 'hard', group: 'terraforming', name: 'Almost Earth', description: 'Terraform Mars 75 %.' },
+  { id: 'newWorld', tier: 'hard', group: 'terraforming', name: 'New World', description: 'Terraform Mars 100 %. Breathable air under a blue sky.' },
 ];
 
 /** The achievement popup ("pling") on screen. */

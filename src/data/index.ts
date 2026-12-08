@@ -15,3 +15,4 @@ export * from './buildingArt';
 export * from './arrivals';
 export * from './generations';
 export * from './audio';
+export * from './terraforming';
