@@ -172,3 +172,52 @@ export const RUN_MILESTONES: { id: string; name: string; check: MilestoneCheck }
   { id: 'collapse', name: 'Earth fell silent', check: { kind: 'earthCollapsed' } },
   { id: 'goal', name: '1 billion colonists', check: { kind: 'colonists', count: 1_000_000_000 } },
 ];
+
+/**
+ * Fun numbers in the run summary (Marius, 08.12: "begge, men ganske mange"). `{n}` is the run's
+ * number for `key` divided by `divide` and rounded; a line shows only when that is at least `min`.
+ */
+export const RUN_FUN_FACTS: { key: string; divide?: number; min?: number; text: string }[] = [
+  { key: 'clicks', min: 1, text: 'You clicked {n} times by hand.' },
+  { key: 'arks', min: 1, text: '{n} arks crossed the dark between Earth and Mars for you.' },
+  { key: 'arrived', min: 1, text: '{n} people stepped out onto Mars.' },
+  { key: 'bases', min: 2, text: 'You built {n} bases. The first one was a capsule in the dust.' },
+  { key: 'research', min: 1, text: '{n} research projects finished.' },
+  { key: 'regolithKg', divide: 1000, min: 1, text: 'You dug up {n} t of Regolith.' },
+  { key: 'waterL', divide: 1000, min: 1, text: '{n} m³ of water melted out of the ice.' },
+  { key: 'oxygenKg', divide: 1000, min: 1, text: '{n} t of oxygen made, every breath of it by you.' },
+  { key: 'foodKg', divide: 1000, min: 1, text: '{n} t of food grown under glass.' },
+  { key: 'spools', min: 1, text: '{n} Composite Spools went through the printers.' },
+  { key: 'accidents', min: 1, text: '{n} faults, storms and leaks dealt with.' },
+  { key: 'nights', min: 1, text: '{n} nights without a single brownout.' },
+  { key: 'meteors', min: 1, text: '{n} small meteors hit your colony before the big one.' },
+  { key: 'leftBehind', min: 1, text: '{n} people you asked to stay on Earth.' },
+  { key: 'died', min: 1, text: '{n} colonists did not make it. Mars is not kind.' },
+  { key: 'lostInOrbit', min: 1, text: '{n} were lost in orbit, waiting for a bed.' },
+];
+
+/** Real facts about Mars, a few per run summary (they rotate from run to run). */
+export const MARS_FACTS: string[] = [
+  'A day on Mars, a sol, lasts 24 hours and 39 minutes.',
+  'A year on Mars lasts 687 Earth days.',
+  'Gravity on Mars is about 38 % of Earth’s: a 100 kg person would weigh like 38 kg.',
+  'Olympus Mons is about 22 km high, two and a half times Mount Everest.',
+  'Valles Marineris is about 4 000 km long and up to 7 km deep.',
+  'The air on Mars is about 95 % carbon dioxide and less than 1 % as thick as Earth’s.',
+  'Sunsets on Mars are blue: fine dust scatters blue light forward, toward the Sun.',
+  'Mars has two small moons, Phobos and Deimos, probably captured asteroids.',
+  'Phobos is slowly spiralling inward and will break apart or crash into Mars in about 50 million years.',
+  'Mars has polar caps of water ice. Each winter, a layer of frozen carbon dioxide settles on top of them.',
+  'Dust storms on Mars can cover the whole planet for weeks.',
+  'The average temperature on Mars is about −60 °C.',
+  'Mars is red because its dust is rich in iron oxide: the planet is, in a way, rusty.',
+  'Light from the Sun takes between about 3 and 22 minutes to reach Mars from Earth, depending on where the planets are.',
+  'Mars lost most of its magnetic field about 4 billion years ago, and the solar wind stripped away much of its air.',
+  'Ancient river deltas, like the one in Jezero Crater, show that water once flowed on Mars.',
+  'The Sun looks about two thirds as wide from Mars as it does from Earth.',
+  'Mars has seasons like Earth, because its axis is tilted by about 25 degrees.',
+  'The Tharsis bulge is so massive that it may have tipped the whole planet over.',
+  'Ingenuity made the first powered flight on another planet, at Jezero Crater, in 2021.',
+];
+/** How many Mars facts each run summary shows. */
+export const MARS_FACTS_PER_RUN = 4;

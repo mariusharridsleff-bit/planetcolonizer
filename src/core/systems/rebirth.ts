@@ -1,4 +1,4 @@
-import { BOOST_IDS, BOOSTS, METEOR_COLORS, REBIRTH, SCENES, type MeteorColorId, type RebirthBoostId } from '../../data';
+import { BOOST_IDS, BOOSTS, MARS_FACTS, MARS_FACTS_PER_RUN, METEOR_COLORS, REBIRTH, RUN_FUN_FACTS, SCENES, type MeteorColorId, type RebirthBoostId } from '../../data';
 import { boostStacks } from '../boosts';
 import { recordSeconds, storageCap } from '../queries';
 import { terraformProgress } from './terraform';
@@ -147,9 +147,45 @@ export function runSummary(state: GameState, favorite: MeteorColorId, now = Date
       clicks: state.stats.clicks,
       arrived: state.stats.colonistsArrived,
       regolithKg: Math.round(state.stats.produced.regolith ?? 0),
+      waterL: Math.round(state.stats.produced.water ?? 0),
+      oxygenKg: Math.round(state.stats.produced.oxygen ?? 0),
+      foodKg: Math.round(state.stats.produced.food ?? 0),
+      spools: Math.round(state.stats.produced.spool ?? 0),
       accidents: state.stats.faultsRepaired + state.stats.stormsSurvived + (state.stats.droneRepairs ?? 0),
+      nights: state.stats.nightsWithoutBrownout,
+      meteors: state.stats.meteorsSeen,
+      leftBehind: state.stats.leftBehind,
+      died: state.stats.colonistsDied,
+      lostInOrbit: state.stats.colonistsLost,
     },
   };
+}
+
+/** The fun-number lines for a run summary, with the numbers filled in. */
+export function runFunFacts(facts: Record<string, number> | undefined): string[] {
+  if (!facts) return [];
+  const out: string[] = [];
+  for (const f of RUN_FUN_FACTS) {
+    const raw = facts[f.key];
+    if (raw === undefined) continue;
+    const n = Math.round(raw / (f.divide ?? 1));
+    if (n < (f.min ?? 0)) continue;
+    out.push(f.text.replace('{n}', n.toLocaleString('en-US')));
+  }
+  return out;
+}
+
+/** A few real Mars facts for run `rebirth`, different from run to run. */
+export function marsFactsFor(rebirth: number): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < MARS_FACTS_PER_RUN; i++) out.push(MARS_FACTS[(rebirth * MARS_FACTS_PER_RUN + i) % MARS_FACTS.length]!);
+  return out;
+}
+
+/** Seconds faster (negative) or slower (positive) than the run before; null for the first run. */
+export function runTimeChange(runs: PastRun[], index: number): number | null {
+  if (index <= 0 || !runs[index - 1]) return null;
+  return runs[index]!.seconds - runs[index - 1]!.seconds;
 }
 
 /** Boosts that act once, when a run starts: extra resources and research already done. */

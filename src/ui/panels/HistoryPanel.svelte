@@ -2,7 +2,7 @@
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
   import { RUN_MILESTONES, ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
-  import { achievementBonus, boostStacks, recordSeconds } from '../../core';
+  import { achievementBonus, boostStacks, marsFactsFor, recordSeconds, runFunFacts, runTimeChange } from '../../core';
   import { pct } from '../format';
   import { amount, clock } from '../format';
 
@@ -60,11 +60,12 @@
         {/if}
         {#if s.legacy.runs.length > 0}
           <ul class="runs">
-            {#each s.legacy.runs as r (r.rebirth)}
+            {#each s.legacy.runs as r, i (r.rebirth)}
+              {@const change = runTimeChange(s.legacy.runs, i)}
               {@const hex = r.meteor === 'rainbow' ? 'var(--gold)' : METEOR_COLORS[r.meteor].hex}
               <li>
                 <details>
-                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: {clock(r.seconds)} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
+                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: {clock(r.seconds)}{#if change !== null}<span class="delta" class:faster={change < 0} class:slower={change > 0} title="Compared with the run before">{change < 0 ? '▲' : change > 0 ? '▼' : '='} {clock(Math.abs(change))} {change < 0 ? 'faster' : change > 0 ? 'slower' : ''}</span>{/if} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
                   {#if r.milestones}
                     <div class="summary">
                       {#each RUN_MILESTONES.filter((m) => r.milestones?.[m.id] !== undefined) as m (m.id)}
@@ -77,12 +78,13 @@
                       {/if}
                       {#if r.facts}
                         <ul class="facts">
-                          <li>{r.facts.arks.toLocaleString('en-US')} arks brought {r.facts.arrived.toLocaleString('en-US')} people down to Mars.</li>
-                          <li>{r.facts.bases} bases, {r.facts.research} research projects finished.</li>
-                          <li>{Math.round(r.facts.regolithKg / 1000).toLocaleString('en-US')} t of Regolith dug, {r.facts.clicks.toLocaleString('en-US')} clicks by hand.</li>
-                          <li>{r.facts.accidents.toLocaleString('en-US')} faults, storms and leaks dealt with.</li>
+                          {#each runFunFacts(r.facts) as line}<li>{line}</li>{/each}
                         </ul>
                       {/if}
+                      <div class="mars-head">Real Mars</div>
+                      <ul class="facts mars">
+                        {#each marsFactsFor(r.rebirth) as line}<li>{line}</li>{/each}
+                      </ul>
                     </div>
                   {/if}
                 </details>
@@ -137,6 +139,11 @@
   .summary { padding: 6px 0 2px 14px; }
   .ach-run { font-size: 11px; color: var(--gold); margin: 4px 0; }
   .facts li { border: none; padding: 1px 0; font-size: 11px; color: var(--text-dim); }
+  .delta { margin-left: 8px; font-size: 11px; }
+  .delta.faster { color: var(--teal); }
+  .delta.slower { color: var(--red); }
+  .mars-head { margin-top: 6px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .facts.mars li { color: var(--text-dim); font-style: italic; }
   .m { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 
 </style>

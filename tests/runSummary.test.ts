@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDINGS } from '../src/data';
-import { advance, build, createInitialState, rebirth, rebirthOffer, tick, updateMilestones } from '../src/core';
+import { advance, build, createInitialState, marsFactsFor, rebirth, rebirthOffer, runFunFacts, runTimeChange, tick, updateMilestones } from '../src/core';
+import { MARS_FACTS, MARS_FACTS_PER_RUN, RUN_FUN_FACTS } from '../src/data';
 
 const NOW = 1_800_000_000_000;
 
@@ -48,5 +49,23 @@ describe('run summary in History (Marius, 08.12)', () => {
     next.phase = 3;
     tick(next, 0.1, NOW + 2000);
     expect(next.scenes.queue).toContain('phase3');
+  });
+
+  it('has plenty of fun numbers and real Mars facts, and the facts change from run to run', () => {
+    expect(RUN_FUN_FACTS.length).toBeGreaterThanOrEqual(12);
+    expect(MARS_FACTS.length).toBeGreaterThanOrEqual(15);
+    const lines = runFunFacts({ clicks: 4812, regolithKg: 912_000, died: 0 });
+    expect(lines).toContain('You clicked 4,812 times by hand.');
+    expect(lines).toContain('You dug up 912 t of Regolith.');
+    expect(lines.some((l) => l.includes('did not make it'))).toBe(false);
+    expect(marsFactsFor(0)).toHaveLength(MARS_FACTS_PER_RUN);
+    expect(marsFactsFor(0)).not.toEqual(marsFactsFor(1));
+  });
+
+  it('compares each run with the one before (▲ faster, ▼ slower)', () => {
+    const runs = [3000, 2500, 2800].map((seconds, rebirth) => ({ rebirth, seconds, peakColonists: 1, meteor: 'red' as const }));
+    expect(runTimeChange(runs, 0)).toBeNull();
+    expect(runTimeChange(runs, 1)).toBe(-500);
+    expect(runTimeChange(runs, 2)).toBe(300);
   });
 });

@@ -152,7 +152,8 @@ export interface PastRun {
   /** Achievements earned in this run. */
   achievements?: string[];
   /** A few numbers for fun facts. */
-  facts?: { arks: number; bases: number; research: number; clicks: number; arrived: number; regolithKg: number; accidents: number };
+  /** Numbers for the fun facts (RUN_FUN_FACTS keys). */
+  facts?: Record<string, number>;
 }
 
 /**
