@@ -28,22 +28,26 @@
     return clickShortage(s, CLICK_ACTIONS[id].inputs);
   }
 
-  /** Autoclicker shield (Marius, 08.12): too fast or machine-even clicks quietly count less. */
+  /**
+   * Autoclicker shield (Marius, 08.12): too fast clicks do not count, and a machine-like rhythm
+   * stops clicks until the mouse moves.
+   */
   const guard = new ClickGuard();
+  let lastPointer: { x: number; y: number } | null = null;
+  function onPointerMove(e: PointerEvent) {
+    if (lastPointer) guard.pointerMoved(Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y));
+    lastPointer = { x: e.clientX, y: e.clientY };
+  }
 
   function onClick(id: ClickActionId, e: MouseEvent) {
     const el = e.currentTarget as HTMLElement;
-    const weight = guard.weigh(performance.now());
-    if (weight <= 0) return;
+    if (!guard.allows(performance.now())) return;
     if (id === 'makeSpool' && s.spoolJob !== null) return showFail(id, 'The Spool Maker is busy', el);
     const missing = shortage(id);
     if (missing.length) return showFail(id, notEnoughText(missing), el);
     const snapshot = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, amountAt(s, r)])) as Record<ResourceId, number>;
     const before = snapshot();
-    if (!act((st) => click(st, id, Date.now(), weight))) {
-      if (weight < 0.5 && id === 'makeSpool') return;
-      return showFail(id, 'Storage is full', el);
-    }
+    if (!act((st) => click(st, id))) return showFail(id, 'Storage is full', el);
     const p = eventPoint(e);
     const after = snapshot();
     const gains = RESOURCE_IDS.filter((r) => after[r] > before[r] + 1e-9);
@@ -68,6 +72,7 @@
   }
 </script>
 
+<svelte:window onpointermove={onPointerMove} />
 <aside class="panel">
   <section class="goal" data-tip="goal" class:hungry={s.onRations}>
     <div class="eyebrow">Next goal</div>

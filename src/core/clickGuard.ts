@@ -2,34 +2,59 @@ import { CLICK_GUARD } from '../data';
 
 /**
  * Autoclicker shield (Marius, 08.12). Pure and headless: the UI feeds it the time of each click
- * and gets back how much that click counts (0..1). Not saved; the bots in src/sim skip it.
+ * and how far the mouse moved, and gets back whether a click counts. Not saved; the bots in
+ * src/sim skip it.
  */
 export class ClickGuard {
   private times: number[] = [];
-  private evenStreak = 0;
+  private moved = 0;
+  /** True once a machine-like rhythm was seen: no click counts until a person moves the mouse. */
+  blocked = false;
 
-  /** How much a click at `ms` (milliseconds) counts: 1 = fully, 0 = not at all. */
-  weigh(ms: number): number {
-    const last = this.times[this.times.length - 1];
-    if (last !== undefined && ms - last > CLICK_GUARD.resetGapMs) {
-      this.times = [];
-      this.evenStreak = 0;
-    }
-    // Too fast: the click is ignored and not remembered, so holding a machine on it gains nothing.
-    const inLastSecond = this.times.filter((t) => ms - t < 1000).length;
-    if (inLastSecond >= CLICK_GUARD.maxPerSecond) return 0;
-
+  /** Whether a click at `ms` (milliseconds) counts. */
+  allows(ms: number): boolean {
+    if (this.blocked) return false;
+    // Too fast: ignored and not remembered.
+    if (this.times.filter((t) => ms - t < 1000).length >= CLICK_GUARD.maxPerSecond) return false;
     this.times.push(ms);
-    // Keep the last second (for the speed limit) and at least the last `window` gaps.
-    while (this.times.length > CLICK_GUARD.window + 1 && ms - this.times[0]! >= 1000) this.times.shift();
-    if (this.times.length <= CLICK_GUARD.window) return 1;
-
-    const recent = this.times.slice(-(CLICK_GUARD.window + 1));
-    const gaps = recent.slice(1).map((t, i) => t - recent[i]!);
-    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
-    const sd = Math.sqrt(gaps.reduce((a, g) => a + (g - mean) ** 2, 0) / gaps.length);
-    if (mean > 0 && sd / mean < CLICK_GUARD.evenSpread) this.evenStreak += 1;
-    else this.evenStreak = 0;
-    return Math.max(0, 1 - this.evenStreak * CLICK_GUARD.fadePerClick);
+    const keep = Math.max(CLICK_GUARD.evenClicks, CLICK_GUARD.patternClicks);
+    while (this.times.length > keep && ms - this.times[0]! >= 1000) this.times.shift();
+    if (this.machineLike()) {
+      this.blocked = true;
+      this.moved = 0;
+      return false;
+    }
+    return true;
   }
+
+  /** The mouse moved `px` pixels. Enough movement while blocked means a person is there. */
+  pointerMoved(px: number): void {
+    if (!this.blocked) return;
+    this.moved += px;
+    if (this.moved >= CLICK_GUARD.humanMovePx) {
+      this.blocked = false;
+      this.times = [];
+      this.moved = 0;
+    }
+  }
+
+  private machineLike(): boolean {
+    const gapsOf = (clicks: number) => {
+      if (this.times.length < clicks) return null;
+      const t = this.times.slice(-clicks);
+      return t.slice(1).map((x, i) => x - t[i]!);
+    };
+    const even = gapsOf(CLICK_GUARD.evenClicks);
+    if (even && even.every((g) => alike(g, even[0]!))) return true;
+    const gaps = gapsOf(CLICK_GUARD.patternClicks);
+    if (!gaps) return false;
+    for (let cycle = 2; cycle <= CLICK_GUARD.maxCycle; cycle++) {
+      if (gaps.every((g, i) => i < cycle || alike(g, gaps[i - cycle]!))) return true;
+    }
+    return false;
+  }
+}
+
+function alike(a: number, b: number): boolean {
+  return Math.abs(a - b) <= Math.max(CLICK_GUARD.toleranceMs, CLICK_GUARD.toleranceShare * Math.max(a, b));
 }

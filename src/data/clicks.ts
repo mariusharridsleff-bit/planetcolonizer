@@ -50,17 +50,20 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
 };
 
 /**
- * Autoclicker shield (Marius, 08.12): no penalty, extra clicks just stop counting.
+ * Autoclicker shield (Marius, 08.12): no penalty, but a machine's clicks stop counting.
  * - At most `maxPerSecond` clicks count within any second; faster clicks are ignored.
- * - Clicks spaced almost exactly alike (only a machine does that) count less and less: once the
- *   last `window` gaps vary by less than `evenSpread` (std/mean), each such click lowers the effect
- *   by `fadePerClick`, down to 0. One uneven click gives the effect back.
- * - A gap longer than `resetGapMs` starts a fresh window, so a pause never counts as "even".
+ * - If the last `evenClicks` clicks were spaced alike, or the last `patternClicks` follow a
+ *   repeating rhythm (e.g. 200, 400, 200, 400 ms; cycles of 2 to `maxCycle` gaps), clicks stop
+ *   working completely until a person moves the mouse at least `humanMovePx` pixels.
+ * - "Alike" means within `toleranceMs` or `toleranceShare` of each other, whichever is larger
+ *   (timers in autoclickers wobble a few ms; people vary far more).
  */
 export const CLICK_GUARD = {
   maxPerSecond: 15,
-  window: 12,
-  evenSpread: 0.04,
-  fadePerClick: 0.05,
-  resetGapMs: 2000,
+  evenClicks: 15,
+  patternClicks: 20,
+  maxCycle: 4,
+  toleranceMs: 8,
+  toleranceShare: 0.04,
+  humanMovePx: 40,
 } as const;
