@@ -93,7 +93,7 @@
   <textarea bind:value={text} rows="5" placeholder="Paste an exported save here"></textarea>
   {#if message}<p class="msg">{message}</p>{/if}
   <p class="hint">The game autosaves every {BALANCE.autosaveSeconds} seconds in this browser. Nothing runs while the tab is closed, but the run clock keeps counting.</p>
-  <p class="hint">Keys: <kbd>Space</kbd> pause / resume · <kbd>1</kbd>–<kbd>9</kbd> go to base 1–9.</p>
+  <p class="hint">Keys: <kbd>Space</kbd> pause / resume (the run clock stops too) · <kbd>1</kbd>–<kbd>9</kbd> go to base 1–9.</p>
   <div class="reset">
     <button class="reset-btn" onclick={() => (confirmReset = true)}>⚠ Reset game</button>
     <p class="hint">Wipes this run and starts over from the beginning.</p>

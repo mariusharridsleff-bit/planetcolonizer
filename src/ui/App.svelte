@@ -89,7 +89,7 @@
   <div class="meteor-warning" role="status">☄ Goal reached. A meteor hits in {Math.floor(g.s.legacy.meteorIn / 60)}:{String(Math.floor(g.s.legacy.meteorIn % 60)).padStart(2, '0')}</div>
 {/if}
 {#if g.paused}
-  <button class="paused" onclick={togglePause} title="The colony stands still. The run clock keeps counting.">⏸ PAUSED · press Space or click to resume</button>
+  <button class="paused" onclick={togglePause} title="Everything stands still, the run clock too.">⏸ PAUSED · press Space or click to resume</button>
 {/if}
 {#if canRebirth(g.s)}<RebirthScreen />{/if}
 

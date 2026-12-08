@@ -487,6 +487,16 @@ export function achievementMultiplier(state: GameState): number {
 }
 
 /** Wall-clock record time in seconds (counts while the tab is closed too). */
+/**
+ * Pause (Marius, 08.12: nothing runs in a pause, not even the record time). Moves the wall-clock
+ * marks forward by the paused time so the run clock and the AFK timer stand still.
+ */
+export function holdClocks(state: GameState, ms: number): void {
+  if (ms <= 0) return;
+  state.runStartedAt += ms;
+  state.afk.lastInputAt += ms;
+}
+
 export function recordSeconds(state: GameState, now = Date.now()): number {
   return Math.max(0, (now - state.runStartedAt) / 1000);
 }

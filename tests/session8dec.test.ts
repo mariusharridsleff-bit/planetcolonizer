@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE, REGIONS } from '../src/data';
-import { arkName, createInitialState, exportSave, importSave, saveFileName, serialize, siteName, deserialize, advance } from '../src/core';
+import { holdClocks, recordSeconds, arkName, createInitialState, exportSave, importSave, saveFileName, serialize, siteName, deserialize, advance } from '../src/core';
 
 describe('real Mars places (Marius, 08.12)', () => {
   it('every region has three named sites and a fact', () => {
@@ -60,5 +60,14 @@ describe('production history (Marius, 08.12)', () => {
     s.stats.produced.regolith = 500;
     const loaded = deserialize(serialize(s));
     expect(loaded.history.series['made:regolith']).toEqual([500, 500, 500]);
+  });
+});
+
+describe('pause (Marius, 08.12)', () => {
+  it('stops the record clock and the AFK timer', () => {
+    const s = createInitialState(1000);
+    holdClocks(s, 60_000);
+    expect(recordSeconds(s, 61_000)).toBe(0);
+    expect(s.afk.lastInputAt).toBe(61_000);
   });
 });

@@ -11,6 +11,7 @@ import { detectSoundEvents, SoundEventGate, soundCounters } from './soundEvents'
 import { BALANCE, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
+  holdClocks,
   travelTo,
   type AlertTarget,
   clearSave,
@@ -36,7 +37,7 @@ export const g = $state<{
   /** Smoothed gross flows over the whole colony (dashboards). */
   made: Partial<Record<ResourceId, number>>;
   used: Partial<Record<ResourceId, number>>;
-  /** Space pauses the colony (Marius, 08.12). Not saved; the run clock keeps counting. */
+  /** Space pauses the colony (Marius, 08.12). Not saved; nothing runs, not even the run clock. */
   paused: boolean;
 }>({
   s: loadFromStorage() ?? createInitialState(),
@@ -195,8 +196,10 @@ export function startLoop(): void {
   timer = setInterval(() => {
     const nowPerf = performance.now();
     const dt = Math.min((nowPerf - last) / 1000, MAX_CATCHUP_SECONDS);
+    const nowWall = Date.now();
+    if (g.paused) holdClocks(g.s, nowWall - g.now);
     last = nowPerf;
-    g.now = Date.now();
+    g.now = nowWall;
     const t = g.paused ? null : advance(g.s, dt, g.now);
     if (t) {
       g.t = t;
