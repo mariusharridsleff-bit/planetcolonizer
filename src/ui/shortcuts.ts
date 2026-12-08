@@ -18,7 +18,7 @@ export function onShortcut(e: KeyboardEvent): void {
     e.preventDefault();
     if (e.repeat) return;
     togglePause();
-    markActive(g.s);
+    act((s) => markActive(s));
     return;
   }
   const digit = /^Digit([1-9])$/.exec(e.code);
@@ -27,7 +27,7 @@ export function onShortcut(e: KeyboardEvent): void {
     if (!base) return;
     e.preventDefault();
     act((s) => travelTo(s, base.id));
-    markActive(g.s);
+    act((s) => markActive(s));
     showDash('base');
     ui.update((u) => ({ ...u, flyBase: { id: base.id, at: performance.now() } }));
   }

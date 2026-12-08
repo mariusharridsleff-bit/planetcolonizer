@@ -6,6 +6,8 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [x] Test at spillet går glatt sent i spillet med 1 milliard kolonister og 20+ baser (Marius 08.12). Laget 08.12: stress-save med 24 baser og ~14 000 bygg (`npm run perf`), motoren ~70x raskere, siden fryser ikke lenger (den frøs før, også med en vanlig 8-timers save).
+- [x] «Low graphics» i Settings for svake PC-er; spillet foreslår det når skjermen går tregt, men slår det aldri på selv (Marius 08.12). Laget 08.12.
 - [x] Godt vær av og til (Clear Skies, +10 % sol i 5 min) og Settings i faner: Game, Audio, Graphics, Save (Marius 08.12). Laget 08.12.
 - [x] Planeten (Marius 08.12): Phobos og Deimos i bane (bare pynt; klikk viser navn, «Inner/Outer moon of Mars» og en sann fakta), veier mellom basene når Inter-Base Transport er forsket, små kjøretøy på veiene når du zoomer inn, Dust Storm som brun sky over regionen og Global Dust Storm som slør over hele planeten, skyggegrensen følger spillets døgn, arker i bane som lysprikker med antall om bord. Laget 08.12.
 - (Besluttet av Marius 08.12: ingen flat 2D-kartvisning, kloden er finere.)
@@ -123,6 +125,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
+- [ ] Sent i spillet (ytelsestest 08.12): basemerkene på planeten overlapper når det er mange baser, og lagringen blir ~2 MB med 14 000 bygg (nettleserens grense er ~5 MB). Bør pakke bygg av samme type tettere i lagringen før det blir et problem.
 - [x] Når nye ressurslinjer (bars) dukker opp eller forsvinner, dyttes strømlinjen ned en rad. Layouten skal holde seg stabil (Marius 08.12, fikset 08.12: materialene står sist og glir inn og ut).
 - [ ] En test feilet én gang av fire under deploy på laptopen 02.12 og gikk grønt ellers (trolig tidsgrensen i simulatortesten). Finn testen og gjør den stabil.
 - [x] Maten gikk tom rett etter domen, og det var uklart hvordan man lager mer. Hydro Box gir nå 0,04 kg/s (var 0,02), Greenhouse 0,08 (var 0,06), mat varsler 5 min før, og målet «Grow more food» sier hva du skal gjøre (Marius 02.12).

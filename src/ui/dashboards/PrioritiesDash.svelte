@@ -1,6 +1,6 @@
 <script lang="ts">
   import { AUTOMATION, AUTOMATION_RULES, BUILDINGS, TECHS } from '../../data';
-  import { isRuleOn, isRuleUnlocked, isTechDone, movePowerPriority, powerDraw, ruleValue, setAutomationRule } from '../../core';
+  import { isRuleOn, isRuleUnlocked, isTechDone, movePowerPriority, powerDraw, toolShare, ruleValue, setAutomationRule } from '../../core';
   import { act, g } from '../game.svelte';
   import { num } from '../format';
   import { CATEGORY_NAMES, catColor } from './util';
@@ -15,13 +15,14 @@
   let over = $state<number | null>(null);
 
   let kwByCat = $derived.by(() => {
+    const tools = toolShare(g.s, base);
     const m: Record<string, { n: number; kw: number }> = {};
     for (const b of base.buildings) {
       const def = BUILDINGS[b.type];
       if (b.status !== 'active') continue;
       const row = (m[def.category] ??= { n: 0, kw: 0 });
       row.n++;
-      if (def.powerKw < 0 && b.enabled) row.kw += powerDraw(g.s, base, b);
+      if (def.powerKw < 0 && b.enabled) row.kw += powerDraw(g.s, base, b, tools);
     }
     return m;
   });

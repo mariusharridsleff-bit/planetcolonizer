@@ -20,3 +20,4 @@ export * from './rebirth';
 export * from './tutorial';
 export * from './planetDecor';
 export * from './weather';
+export * from './performance';

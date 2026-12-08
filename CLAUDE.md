@@ -9,3 +9,4 @@
 - Keep the 3D planet light (one sphere, no heavy models or post-processing).
 - Follow `docs/STYLE_GUIDE.md` for look, text, units and code; put all art/media in `assets/`.
 - Before pushing: `npm run check && npm test && npm run build`.
+- Performance (08.12): the engine runs on a plain object; the UI's `g.s` is a reactive copy kept in step by `src/ui/mirror.ts`. UI code changes state only through `act()`, and heavy read-only work over all bases/buildings uses `live()` (plain state, re-runs every step). `npm run perf` times the engine on a 24-base, 1-billion stress save (`src/sim/stress.ts`).

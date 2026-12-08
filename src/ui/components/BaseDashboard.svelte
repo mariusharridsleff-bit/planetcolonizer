@@ -14,7 +14,7 @@
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
-    buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, toolShare, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
     queueBuild, unqueueBuild,
   } from '../../core';
   import { costText, notEnoughText, num, terraformGainText, terraformNeedText } from '../format';
@@ -247,6 +247,9 @@
     return [...map].map(([type, list]) => ({ type, list })).sort((a, b) => rank(a.type) - rank(b.type));
   });
 
+  /** Share of this base's workers with Iron Tools, worked out once (not once per building). */
+  let tools = $derived(toolShare(s, base));
+
   /** What a stack makes right now, summed over the buildings that are running. */
   function groupTotal(list: PlacedBuilding[]): string {
     const here = s.currentBaseId === base.id;
@@ -264,7 +267,7 @@
     for (const b of running) {
       const def = BUILDINGS[b.type];
       const eff = efficiencyOf(b, 1, here, upgradeBoost(s, b.type));
-      kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : -powerDraw(s, base, b);
+      kw += def.powerKw > 0 ? def.powerKw * (def.solar && !g.t?.day ? 0 : 1) : -powerDraw(s, base, b, tools);
       if (b.extruder && b.extruderOn) spools += ((def.outputs?.regolith ?? 0) * eff) / extruderKgPerSpool(s);
       else for (const [id, n] of Object.entries(def.outputs ?? {}) as [ResourceId, number][]) out[id] = (out[id] ?? 0) + n * eff;
     }
@@ -348,7 +351,7 @@
         {#if def.rpPerWorker}<div class="io">{num((b.workers + (s.currentBaseId === base.id ? 1 : 0)) * def.rpPerWorker)} RP/s</div>{/if}
         {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
         {#if def.powerKw > 0}<div class="io">+{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>
-        {:else if def.powerKw < 0}<div class="io">−{num(powerDraw(s, base, b), 2)} kW{def.workerSlots ? ` at ${Math.round(eff * 100)} %` : ''}</div>{/if}
+        {:else if def.powerKw < 0}<div class="io">−{num(powerDraw(s, base, b, tools), 2)} kW{def.workerSlots ? ` at ${Math.round(eff * 100)} %` : ''}</div>{/if}
         {#if b.pausedUntil !== undefined && !b.enabled}<div class="status" title="Spare the inputs (Process Control): back on by itself, or switch it on now.">⏸ Paused to spare {Object.keys(def.inputs ?? {}).map((r) => RESOURCES[r as ResourceId].name).join(' and ')} · {Math.max(0, Math.ceil(b.pausedUntil - s.simSeconds))} s</div>{/if}
         {#if b.broken}<div class="status warn">⚠ Broken by an Equipment Fault</div>
         {:else if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}

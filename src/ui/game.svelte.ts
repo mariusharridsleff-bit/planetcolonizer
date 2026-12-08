@@ -5,14 +5,18 @@
  * 100 ms interval with real elapsed time.
  */
 import { writable } from 'svelte/store';
+import { patch } from './mirror';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
 import { playSfx, setMusicMood, setMusicPhase } from './audio';
 import { detectSoundEvents, SoundEventGate, soundCounters } from './soundEvents';
 import { isScenesOn } from './prefs';
-import { BALANCE, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
+import { BALANCE, LOOP, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
   collapseScreenDue,
+  primeTotals,
+  setTickCache,
+  setTotalsReadHook,
   holdClocks,
   travelTo,
   type AlertTarget,
@@ -30,6 +34,14 @@ import {
 /** A long hidden-tab gap is simulated, but capped so a frozen laptop does not run hours at once. */
 const MAX_CATCHUP_SECONDS = 5 * 60;
 
+/**
+ * The engine runs on `raw`, a plain object (fast). `g.s` is a reactive copy for the UI, kept in
+ * step by `sync()`, which writes only what changed (see mirror.ts; performance test 08.12).
+ * The UI reads `g.s` and changes the state only through `act()`.
+ */
+let raw: GameState = loadFromStorage() ?? createInitialState();
+let shadow: GameState = structuredClone(raw);
+
 /** `g.s` is the game state, `g.t` the latest telemetry, `g.now` wall-clock ms of the last tick. */
 export const g = $state<{
   s: GameState;
@@ -42,7 +54,7 @@ export const g = $state<{
   /** Space pauses the colony (Marius, 08.12). Not saved; nothing runs, not even the run clock. */
   paused: boolean;
 }>({
-  s: loadFromStorage() ?? createInitialState(),
+  s: structuredClone(raw),
   t: null,
   now: Date.now(),
   rates: {},
@@ -54,6 +66,22 @@ export const g = $state<{
 /** A screen to read is open: everything stands still, the run clock too. */
 export function readingScreenOpen(s: GameState): boolean {
   return (s.scenes.queue.length > 0 && isScenesOn()) || collapseScreenDue(s);
+}
+
+/**
+ * Per-base sums (beds, storage, batteries) are counted on the engine's plain state after each
+ * step, and the UI reads them from there instead of walking every building through the reactive
+ * copy. Reading them makes the UI re-run once the next step has counted them again.
+ */
+const totalsVersion = $state({ v: 0 });
+setTotalsReadHook(() => void totalsVersion.v);
+
+/** Copy what the engine changed into the reactive state the UI reads. */
+function sync(): void {
+  patch(g.s as unknown as Record<string, unknown>, raw as unknown as Record<string, unknown>, shadow as unknown as Record<string, unknown>);
+  setTickCache(true);
+  primeTotals(raw);
+  totalsVersion.v++;
 }
 
 /** Pause or resume the colony (Space). */
@@ -94,11 +122,11 @@ function smoothRates(t: Telemetry) {
   smoothFlowBy(t);
   const next: Partial<Record<ResourceId, number>> = {};
   // While bases keep their own materials, show the rates of the base the Commander is on.
-  const here = currentBase(g.s);
+  const here = currentBase(raw);
   const local = t.ratesByBase[here.id] ?? {};
   for (const id of RESOURCE_IDS) {
     const prev = g.rates[id];
-    const cur = (isLocalResource(id) && !isPooled(g.s) ? local[id] : t.rates[id]) ?? 0;
+    const cur = (isLocalResource(id) && !isPooled(raw) ? local[id] : t.rates[id]) ?? 0;
     next[id] = prev === undefined ? cur : prev + (cur - prev) * RATE_SMOOTHING;
   }
   g.rates = next;
@@ -120,38 +148,52 @@ function smoothRates(t: Telemetry) {
  * loop step runs many engine ticks.
  */
 export const achievementQueue = $state<{ ids: AchievementId[] }>({ ids: [] });
-let announced = g.s.achievements.length;
+let announced = raw.achievements.length;
 function queueNewAchievements() {
-  const list = g.s.achievements;
+  const list = raw.achievements;
   if (list.length > announced) achievementQueue.ids.push(...list.slice(announced));
   announced = list.length;
 }
 
 /** Game events that make a sound (arks, research, messages, losses…), found the same way. */
-let soundPrev = soundCounters(g.s);
+let soundPrev = soundCounters(raw);
 const soundGate = new SoundEventGate();
 function playEventSounds() {
-  const next = soundCounters(g.s);
+  const next = soundCounters(raw);
   const id = soundGate.pick(detectSoundEvents(soundPrev, next), performance.now() / 1000);
   soundPrev = next;
   if (id) playSfx(id);
 }
 
-export function getState(): GameState {
-  return g.s;
+/**
+ * The engine's plain state for heavy read-only work in the UI (all bases, all buildings): fast,
+ * because it skips the reactive copy. Re-runs the caller after every engine step and action.
+ */
+export function live(): GameState {
+  void totalsVersion.v;
+  return raw;
 }
 
-/** Run a player action against the state. */
+/** The engine's own (plain, not reactive) state: for saving and exporting. Do not change it. */
+export function getState(): GameState {
+  return raw;
+}
+
+/** Run a player action against the state. All changes from the UI go through here. */
 export function act<T>(fn: (s: GameState) => T): T {
-  return fn(g.s);
+  const out = fn(raw);
+  sync();
+  return out;
 }
 
 export function replaceState(next: GameState): void {
-  g.s = next;
+  raw = next;
+  shadow = structuredClone(next);
+  g.s = structuredClone(next);
   announced = next.achievements.length;
   achievementQueue.ids = [];
   soundPrev = soundCounters(next);
-  saveToStorage($state.snapshot(g.s) as GameState);
+  saveToStorage(raw);
 }
 
 /** Set while the page reloads after a reset, so autosave and the unload save cannot write the old run back. */
@@ -198,7 +240,7 @@ const TRAIL_POINTS = Math.ceil((2 * BALANCE.daylight.solSeconds) / TRAIL_STEP);
 export const trail = $state<{ t: number[]; day: boolean[]; bases: Record<string, { gen: number[]; use: number[]; bat: number[] }> }>({ t: [], day: [], bases: {} });
 let trailNext = 0;
 function recordTrail(t: Telemetry) {
-  const now = g.s.simSeconds;
+  const now = raw.simSeconds;
   if (now < trailNext && now >= trailNext - TRAIL_STEP * 2) return;
   trailNext = now + TRAIL_STEP;
   const n = trail.t.length;
@@ -229,18 +271,38 @@ let tabHidden = typeof document !== 'undefined' && document.hidden;
 function onVisibility(): void {
   if (document.hidden) {
     tabHidden = true;
-    if (!wiping) saveToStorage(g.s);
+    if (!wiping) saveToStorage(raw);
     return;
   }
   // Back in front: the time away does not count. Browsers slow timers in background tabs, so
   // settle the last stretch here instead of waiting for the next tick.
   const nowWall = Date.now();
-  if (tabHidden) holdClocks(g.s, nowWall - g.now);
+  if (tabHidden) {
+    holdClocks(raw, nowWall - g.now);
+    sync();
+  }
   g.now = nowWall;
   last = performance.now();
   tabHidden = false;
 }
+let skipSync = false;
 let timer: ReturnType<typeof setInterval> | null = null;
+
+/** How the engine keeps up (UI only): ms per engine tick, smoothed, and how often the loop had to cut time. */
+export const perf = $state({ tickMs: 0, behind: 0, syncMs: 0 });
+// Readable from the browser console (and the performance test): planetcolonizerPerf.
+if (typeof window !== 'undefined') (window as unknown as { planetcolonizerPerf: typeof perf }).planetcolonizerPerf = perf;
+
+/**
+ * How many seconds to simulate in this loop step, and in what steps, so the engine stays within
+ * its budget. A slow PC takes longer steps (and at worst lets the colony run a little slower)
+ * instead of falling further behind each step until the page freezes.
+ */
+function plan(dt: number): { seconds: number; step: number } {
+  const maxTicks = Math.max(1, Math.floor(LOOP.budgetMs / Math.max(perf.tickMs, 0.01)));
+  const step = Math.min(LOOP.maxStepSeconds, Math.max(BALANCE.tickSeconds, dt / maxTicks));
+  return { seconds: Math.min(dt, maxTicks * step), step };
+}
 
 export function startLoop(): void {
   if (timer) return;
@@ -251,29 +313,49 @@ export function startLoop(): void {
     const nowWall = Date.now();
     // Reading screens (chapter and phase scenes, Earth's final transmission) pause the game too (Marius, 08.12).
     // Another browser tab in front (Marius, 08.12): everything stops, the record clock too.
-    const hold = g.paused || tabHidden || readingScreenOpen(g.s);
-    if (hold) holdClocks(g.s, nowWall - g.now);
+    const hold = g.paused || tabHidden || readingScreenOpen(raw);
+    if (hold) holdClocks(raw, nowWall - g.now);
     last = nowPerf;
     g.now = nowWall;
-    const t = hold ? null : advance(g.s, dt, g.now);
+    let t: Telemetry | null = null;
+    if (!hold) {
+      const { seconds, step } = plan(dt);
+      const ticks = Math.max(1, Math.ceil(seconds / step - 1e-9));
+      const start = performance.now();
+      t = advance(raw, seconds, g.now, step);
+      const ms = (performance.now() - start) / ticks;
+      perf.tickMs = perf.tickMs === 0 ? ms : perf.tickMs + (ms - perf.tickMs) * 0.1;
+      perf.behind = perf.behind * 0.95 + (seconds < dt - 1e-6 ? 0.05 : 0);
+    }
+    // A huge colony takes a while to copy to the UI: then every other step is enough.
+    skipSync = !skipSync && perf.syncMs > LOOP.slowSyncMs;
+    if (skipSync) {
+      // The engine step turned its counts off: count again so the UI never walks the reactive copy.
+      setTickCache(true);
+      primeTotals(raw);
+    } else {
+      const syncStart = performance.now();
+      sync();
+      perf.syncMs += (performance.now() - syncStart - perf.syncMs) * 0.1;
+    }
     if (t) {
       g.t = t;
       smoothRates(t);
       recordTrail(t);
       setMusicMood(!t.day);
-      setMusicPhase(g.s.phase);
+      setMusicPhase(raw.phase);
     }
     queueNewAchievements();
     playEventSounds();
     sinceSave += dt;
     if (sinceSave >= BALANCE.autosaveSeconds && !wiping) {
       sinceSave = 0;
-      saveToStorage(g.s);
+      saveToStorage(raw);
     }
   }, BALANCE.tickSeconds * 1000);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('beforeunload', () => {
-    if (!wiping) saveToStorage(g.s);
+    if (!wiping) saveToStorage(raw);
   });
 }
 

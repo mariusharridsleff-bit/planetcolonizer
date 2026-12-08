@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "deploy": "node scripts/deploy.mjs",
     "sim": "vitest run tests/sim.test.ts --mode sim",
+    "perf": "vitest run tests/perf.test.ts --mode perf",
     "sim:long": "vitest run tests/simLong.test.ts --mode simlong"
   },
   "license": "UNLICENSED",

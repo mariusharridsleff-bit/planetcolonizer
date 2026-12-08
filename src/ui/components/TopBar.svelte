@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flowBreakdown, g, goTo } from '../game.svelte';
+  import { flowBreakdown, g, goTo, live } from '../game.svelte';
   import { BALANCE, BUILDINGS, RESOURCES, SPOOL_EXTRUDER, type BuildingId, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
   import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, recordCounts, isAfk, secondsToDaylightChange, isDay, batteryOutlook, weatherReport } from '../../core';
@@ -43,13 +43,19 @@
     const n = v * 60;
     return `${n < 10 ? n.toFixed(1) : num(n)}${unit ? ' ' + unit : ''}/min`;
   }
+  /** Finished buildings of each type over all bases, counted once per step on the plain state (performance test 08.12). */
+  let activeCounts = $derived.by(() => {
+    const m = new Map<string, number>();
+    for (const base of live().bases) for (const b of base.buildings) if (b.status === 'active') m.set(b.type, (m.get(b.type) ?? 0) + 1);
+    return m;
+  });
   function flowText(id: ResourceId, _tick: unknown): string {
     const f = flowBreakdown(id);
     if (!f.made.length && !f.used.length) return '';
     const total = (l: [string, number][]) => l.reduce((a, [, v]) => a + v, 0);
     const line = ([src, v]: [string, number]) => {
       const name = SOURCE_NAMES[src] ?? BUILDINGS[src as BuildingId]?.name ?? src;
-      const count = BUILDINGS[src as BuildingId] ? s.bases.reduce((n, b) => n + b.buildings.filter((x) => x.type === src && x.status === 'active').length, 0) : 0;
+      const count = activeCounts.get(src) ?? 0;
       return `  ${name}${count > 1 ? ` ×${count}` : ''}: ${perMin(id, v)}`;
     };
     const scope = s.bases.length > 1 ? ' (all bases)' : '';
@@ -93,7 +99,7 @@
     </div>
     <div class="res colonists">
       <span class="label">Colonists</span>
-      <span class="value">{s.colonists} / {totalBeds(s)}</span>
+      <span class="value" title={`${s.colonists.toLocaleString("en-US")} / ${totalBeds(s).toLocaleString("en-US")} beds`}>{num(s.colonists)} / {num(totalBeds(s))}</span>
       <span class="rate">Morale {Math.round(s.morale)} %</span>
     </div>
   </div>

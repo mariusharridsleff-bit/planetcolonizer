@@ -1,6 +1,6 @@
 import { AUTOMATION, AUTOMATION_RULES, BUILDINGS, type AutomationRuleId, type BuildingCategory, type ResourceId } from '../../data';
-import { build, repairBuilding, setWorkers } from '../actions';
-import { amountAt, buildBlocker, idleColonists, isTechDone, storageCap } from '../queries';
+import { build, repairBuilding } from '../actions';
+import { amountAt, buildBlocker, idleColonists, isTechDone, storageCaps } from '../queries';
 import type { GameState } from '../state';
 import type { PowerReport } from './power';
 
@@ -33,6 +33,7 @@ function spareInputs(state: GameState): void {
   const on = isRuleOn(state, 'spareInputs');
   const low = ruleValue(state, 'spareInputs') / 100;
   for (const base of state.bases) {
+    let caps: Record<ResourceId, number> | null = null;
     for (const b of base.buildings) {
       if (b.pausedUntil !== undefined) {
         if (b.enabled) delete b.pausedUntil; // switched on by hand
@@ -47,7 +48,9 @@ function spareInputs(state: GameState): void {
       const inputs = Object.keys(def.inputs ?? {}) as ResourceId[];
       const outputs = Object.keys(def.outputs ?? {}) as ResourceId[];
       if (!inputs.length || !outputs.length) continue;
-      const share = (id: ResourceId) => amountAt(state, id, base) / Math.max(1, storageCap(state, id, base));
+      caps ??= storageCaps(state, base);
+      const c = caps;
+      const share = (id: ResourceId) => amountAt(state, id, base) / Math.max(1, c[id]);
       if (inputs.some((id) => share(id) < low) && outputs.every((id) => share(id) > AUTOMATION.plentyShare)) {
         b.enabled = false;
         b.pausedUntil = state.simSeconds + AUTOMATION.pauseSeconds;
@@ -105,15 +108,18 @@ export function runAutomation(state: GameState, dt: number, power: Record<string
     }
 
     if (isRuleOn(state, 'idleToWork')) {
+      // Idle colonists are counted once and handed out here, not counted again for every
+      // building (that was slow with a billion colonists on 24 bases, 08.12).
+      let idle = idleColonists(state);
       for (const cat of JOB_ORDER) {
         for (const base of state.bases) {
           for (const b of base.buildings) {
-            if (idleColonists(state) <= 0) return;
+            if (idle <= 0) return;
             const def = BUILDINGS[b.type];
-            if (def.category !== cat || b.status !== 'active') continue;
-            while (idleColonists(state) > 0 && b.workers < def.workerSlots && setWorkers(state, b.uid, b.workers + 1, now)) {
-              /* fill this building */
-            }
+            if (def.category !== cat || b.status !== 'active' || b.workers >= def.workerSlots) continue;
+            const add = Math.min(idle, def.workerSlots - b.workers);
+            b.workers += add;
+            idle -= add;
           }
         }
       }

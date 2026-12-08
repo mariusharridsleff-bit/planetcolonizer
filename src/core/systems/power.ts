@@ -19,10 +19,10 @@ export interface PowerReport {
  * kW a running consumer draws. A machine that works harder draws more: the listed kW is at 100 %,
  * and workers, the Commander and Overdrive scale it like they scale production (Marius, 29.11).
  */
-export function powerDraw(state: GameState, base: Base, b: PlacedBuilding): number {
+export function powerDraw(state: GameState, base: Base, b: PlacedBuilding, tools?: number, upgrade?: number): number {
   const def = BUILDINGS[b.type];
   if (def.powerKw >= 0) return 0;
-  return -def.powerKw * efficiencyOf(b, toolShare(state, base), state.currentBaseId === base.id, upgradeBoost(state, b.type));
+  return -def.powerKw * efficiencyOf(b, tools ?? toolShare(state, base), state.currentBaseId === base.id, upgrade ?? upgradeBoost(state, b.type));
 }
 
 function isRunning(b: PlacedBuilding): boolean {
@@ -42,15 +42,21 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
     return i === -1 ? base.powerPriority.length : i;
   };
 
+  // Worked out once per base: late game has hundreds of buildings on each (Marius, 08.12).
+  const tools = toolShare(state, base);
+  const powerBoost = categoryBoost(state, 'power');
+  const boosts = new Map<string, number>();
   for (const b of base.buildings) {
     const def = BUILDINGS[b.type];
     b.powered = false;
     if (!isRunning(b)) continue;
     if (def.powerKw > 0) {
-      generation += def.powerKw * (def.solar ? solarMultiplier : 1) * categoryBoost(state, 'power');
+      generation += def.powerKw * (def.solar ? solarMultiplier : 1) * powerBoost;
       b.powered = true;
     } else if (def.powerKw < 0) {
-      consumers.push({ b, kw: powerDraw(state, base, b), priority: prio(def.category) });
+      let upgrade = boosts.get(b.type);
+      if (upgrade === undefined) boosts.set(b.type, (upgrade = upgradeBoost(state, b.type)));
+      consumers.push({ b, kw: powerDraw(state, base, b, tools, upgrade), priority: prio(def.category) });
     } else {
       b.powered = true;
     }
@@ -64,8 +70,12 @@ export function updatePower(state: GameState, base: Base, dt: number, solarMulti
   const cap = batteryCapacity(base);
   base.batteryKj = Math.min(base.batteryKj, cap);
 
-  // Lowest priority (highest index) is switched off first.
-  consumers.sort((a, b) => a.priority - b.priority);
+  // Lowest priority (highest index) is switched off first. Grouped by priority instead of sorted
+  // (same order as a stable sort, much cheaper with hundreds of buildings).
+  const groups: (typeof consumers)[] = [];
+  for (const c of consumers) (groups[c.priority] ??= []).push(c);
+  consumers.length = 0;
+  for (const g of groups) if (g) for (const c of g) consumers.push(c);
   let brownout = false;
   // In a brownout episode the battery recharges first, so buildings do not flicker on and off.
   const recharging = !!base.brownoutEpisode && base.batteryKj < cap * BALANCE.morale.brownoutRestartBatteryShare;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createCloudCanvas, createDustCanvas, createMarsSurface, type MarsSurface, type SurfaceLook } from './texture';
-import { ARK_LOOK, DUST_LOOK, MOON_LOOK, MOONS, PLANET_ICONS, ROAD_LOOK, ROVER_LOOK, SUN_LOOK, TERRAFORM_LOOK, type MoonDef, type MoonId } from '../data';
+import { ARK_LOOK, DUST_LOOK, LOW_GRAPHICS, MOON_LOOK, MOONS, PLANET_ICONS, ROAD_LOOK, ROVER_LOOK, SUN_LOOK, TERRAFORM_LOOK, type MoonDef, type MoonId } from '../data';
 import { roadNetwork, type LatLon } from './roads';
 
 /** One key number on a base marker: a small icon (our own SVG) and a short text. */
@@ -168,6 +168,7 @@ export class PlanetView {
 
   constructor(private container: HTMLElement, private callbacks: PlanetCallbacks = {}) {
     const { clientWidth: w, clientHeight: h } = container;
+    this.size = { w, h };
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(w, h);
@@ -977,17 +978,36 @@ export class PlanetView {
     if (key) this.select(key);
   };
 
+  /** Container size, kept by the ResizeObserver so the frame loop never forces a layout. */
+  private size = { w: 0, h: 0 };
+
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
+    this.size = { w, h };
     if (w === 0 || h === 0) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
 
-  private loop = () => {
+  /** Low graphics (Settings): lower resolution and frame rate. */
+  private low = false;
+  private lastFrame = 0;
+
+  setLowGraphics(on: boolean): void {
+    if (on === this.low) return;
+    this.low = on;
+    this.renderer.setPixelRatio(on ? LOW_GRAPHICS.pixelRatio : Math.min(window.devicePixelRatio, 1.5));
+    this.resize();
+  }
+
+  private loop = (time = 0) => {
     this.frame = requestAnimationFrame(this.loop);
     if (document.hidden) return;
+    if (this.low) {
+      if (time - this.lastFrame < 1000 / LOW_GRAPHICS.fps - 2) return;
+      this.lastFrame = time;
+    }
 
     if (this.flyTarget) {
       this.camera.position.lerp(this.flyTarget, 0.08);
@@ -1059,7 +1079,7 @@ export class PlanetView {
   }
 
   private updateLabels(zoom: ZoomLevel) {
-    const { clientWidth: w, clientHeight: h } = this.container;
+    const { w, h } = this.size;
     const world = new THREE.Vector3();
     const camDir = this.camera.position.clone().normalize();
     for (const { mesh, label, marker } of this.markerMeshes.values()) {

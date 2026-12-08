@@ -26,6 +26,18 @@ export function addFlowBy(flows: Flows | undefined, kind: 'made' | 'used', id: R
 /** What a producing building did this tick: running, short of an input, or idle because its output is full. */
 export type BuildingRun = 'running' | 'starved' | 'full';
 
+/** Inputs and outputs of each building type as lists, made once (the tick runs them for every building). */
+const FLOWS_OF = new Map<string, { inputs: [ResourceId, number][]; outputs: [ResourceId, number][] }>();
+function flowsOf(type: PlacedBuilding['type']) {
+  let hit = FLOWS_OF.get(type);
+  if (!hit) {
+    const def = BUILDINGS[type];
+    hit = { inputs: Object.entries(def.inputs ?? {}) as [ResourceId, number][], outputs: Object.entries(def.outputs ?? {}) as [ResourceId, number][] };
+    FLOWS_OF.set(type, hit);
+  }
+  return hit;
+}
+
 function add(r: Rates, id: ResourceId, v: number) {
   r[id] = (r[id] ?? 0) + v;
 }
@@ -82,6 +94,9 @@ export function runBuildings(
 ): number {
   const commanderHere = state.currentBaseId === base.id;
   let rp = 0;
+  // Boosts are the same for every building of a type, so they are worked out once per type.
+  const boosts = new Map<string, number>();
+  const researchBoost = categoryBoost(state, 'research');
   for (const b of base.buildings) {
     if (b.status !== 'active' || !b.powered || !b.enabled || b.broken || (b.stalled ?? 0) > 0) continue;
     const def = BUILDINGS[b.type];
@@ -90,11 +105,13 @@ export function runBuildings(
     // Mines slow down as their deposit runs thin (Marius, 03.12).
     const deposit = def.deposit ? base.deposits?.[def.deposit] : undefined;
     const thin = def.deposit ? depositFactor(base, def.deposit) : 1;
-    const eff = efficiencyOf(b, toolFraction, commanderHere, upgradeBoost(state, b.type)) * multiplier * rations * thin;
+    let upgrade = boosts.get(b.type);
+    if (upgrade === undefined) boosts.set(b.type, (upgrade = upgradeBoost(state, b.type)));
+    const eff = efficiencyOf(b, toolFraction, commanderHere, upgrade) * multiplier * rations * thin;
 
     if (def.rpPerWorker) {
       const researchers = b.workers + (commanderHere ? 1 : 0);
-      rp += researchers * def.rpPerWorker * categoryBoost(state, 'research') * multiplier * rations * dt;
+      rp += researchers * def.rpPerWorker * researchBoost * multiplier * rations * dt;
       continue;
     }
     // Terraforming (Marius, 08.12): raises the planet meters instead of filling a store.
@@ -122,8 +139,9 @@ export function runBuildings(
     }
     if (!def.outputs) continue;
 
+    const io = flowsOf(b.type);
     let ratio = 1;
-    for (const [id, perSec] of Object.entries(def.inputs ?? {}) as [ResourceId, number][]) {
+    for (const [id, perSec] of io.inputs) {
       const need = perSec * eff * dt;
       if (need > 0) ratio = Math.min(ratio, stockOf(state, base, id)[id] / need);
     }
@@ -148,20 +166,20 @@ export function runBuildings(
     }
 
     // Do not burn inputs if every output is already full.
-    const allFull = (Object.keys(def.outputs) as ResourceId[]).every((id) => stockOf(state, base, id)[id] >= caps[id]);
+    const allFull = io.outputs.every(([id]) => stockOf(state, base, id)[id] >= caps[id]);
     if (runs) runs[b.uid] = allFull ? 'full' : ratio < 0.99 ? 'starved' : 'running';
     if (allFull) ratio = 0;
     ratio = Math.max(0, Math.min(1, ratio));
     if (ratio === 0) continue;
 
-    for (const [id, perSec] of Object.entries(def.inputs ?? {}) as [ResourceId, number][]) {
+    for (const [id, perSec] of io.inputs) {
       const used = perSec * eff * dt * ratio;
       stockOf(state, base, id)[id] -= used;
       rates[id] = (rates[id] ?? 0) - used / dt;
       if (flows) add(flows.used, id, used / dt);
       addFlowBy(flows, 'used', id, b.type, used / dt);
     }
-    for (const [id, perSec] of Object.entries(def.outputs) as [ResourceId, number][]) {
+    for (const [id, perSec] of io.outputs) {
       const store = stockOf(state, base, id);
       const before = store[id];
       store[id] = Math.min(caps[id], before + perSec * eff * dt * ratio);

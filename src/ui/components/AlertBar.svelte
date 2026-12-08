@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { g, goTo } from '../game.svelte';
+  import { g, goTo, live } from '../game.svelte';
   import { getAlerts, type Alert } from '../../core';
   import { sfx } from '../feedback';
 
   /** Alerts that point the way: click one to jump to the right dashboard and building. */
-  let alerts = $derived(getAlerts(g.s, g.t));
+  let alerts = $derived(getAlerts(live(), g.t));
   let seen = new Set<string>();
 
   // A short sound when a new danger appears.

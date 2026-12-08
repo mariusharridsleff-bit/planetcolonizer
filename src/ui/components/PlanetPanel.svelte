@@ -2,7 +2,8 @@
   import { onDestroy, onMount } from 'svelte';
   import { PlanetView, type PlanetArk, type PlanetDust, type PlanetIcon, type PlanetMarker } from '../../planet/PlanetView';
   import { iconTypes, layoutIcons } from '../../planet/iconLayout';
-  import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
+  import { act, followZoom, g, highlight, live, showDash, ui } from '../game.svelte';
+  import { graphics } from '../graphics.svelte';
   import { ACCIDENTS, TERRAFORM, BUILDING_ART, DUST_LOOK, ROAD_LOOK, METEOR_COLORS, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
   import { bedsAt, domeCapacity, sunHourAngle, isLocalResource, lookAt, meteorApproach, meteorFor, siteLatLon, terraformLook, travelTo } from '../../core';
   import { clock, num } from '../format';
@@ -102,6 +103,7 @@
       const id = nearestRegion(f.lat, f.lon);
       if (id !== $ui.focusRegion && $ui.zoom !== 'base') ui.update((u) => ({ ...u, focusRegion: id }));
     }, 400);
+    view.setLowGraphics(graphics.low);
     const alpha = REGIONS.find((r) => r.id === g.s.bases[0]?.regionId);
     if (alpha) view.flyTo(alpha.lat, alpha.lon, 3.2);
   });
@@ -120,6 +122,11 @@
     if (!base) return;
     const at = siteLatLon(base.regionId, base.site ?? 0);
     view.flyTo(at.lat, at.lon, 1.6);
+  });
+
+  // Low graphics (Settings): lower resolution and frame rate for the planet.
+  $effect(() => {
+    view?.setLowGraphics(graphics.low);
   });
 
   // Terraforming shows on the planet (Marius, 08.12): bluer sky, water in the craters, green patches.
@@ -150,7 +157,8 @@
 
   // Base markers show icons and numbers; you can read a base without travelling there.
   $effect(() => {
-    const s = g.s;
+    // Reads every building on every base: from the engine's plain state (fast), once per step.
+    const s = live();
     const t = g.t;
     if (!view) return;
     const markers: PlanetMarker[] = [];

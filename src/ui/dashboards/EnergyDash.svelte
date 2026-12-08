@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BUILDINGS, SPOOL_MAKER, type BuildingCategory, type BuildingId } from '../../data';
-  import { batteryCapacity, powerDraw, secondsToDaylightChange } from '../../core';
+  import { batteryCapacity, powerDraw, toolShare, secondsToDaylightChange } from '../../core';
   import { g, openDashboard, trail } from '../game.svelte';
   import { clock, num } from '../format';
   import LineChart from './LineChart.svelte';
@@ -30,13 +30,14 @@
     return [...m.entries()].sort((a, b) => b[1].kw - a[1].kw);
   });
   let consumers = $derived.by(() => {
+    const tools = toolShare(g.s, base);
     const m = new Map<string, { name: string; cat: BuildingCategory; n: number; kw: number; powered: number }>();
     for (const b of base.buildings) {
       const def = BUILDINGS[b.type];
       if (def.powerKw >= 0 || !running(b)) continue;
       const row = m.get(b.type) ?? { name: def.name, cat: def.category, n: 0, kw: 0, powered: 0 };
       row.n++;
-      row.kw += powerDraw(g.s, base, b);
+      row.kw += powerDraw(g.s, base, b, tools);
       if (b.powered) row.powered++;
       m.set(b.type, row);
     }

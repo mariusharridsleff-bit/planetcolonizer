@@ -12,6 +12,7 @@
   import { isBaseSceneOn, isScenesOn, setBaseScene, setScenes } from '../prefs';
   import { hintPrefs, resetHints, setHints } from '../hints.svelte';
   import { changedSettings, resetSettings } from '../settingsReset';
+  import { graphics, setLowGraphics } from '../graphics.svelte';
 
   let sound = $state(isSoundOn());
   let musicOn = $state(isMusicOn());
@@ -133,6 +134,11 @@
       Base scene above the building list
     </label>
     <p class="hint">The scene can also be folded with ▴ Scene on the base panel.</p>
+    <label class="toggle">
+      <input type="checkbox" checked={graphics.low} onchange={(e) => setLowGraphics((e.currentTarget as HTMLInputElement).checked)} />
+      Low graphics
+    </label>
+    <p class="hint">For slower PCs: the planet is drawn simpler and at most 30 times a second, and the building drawings stand still.</p>
   {:else}
     <div class="row">
       <button onclick={() => { saveToStorage(getState()); message = 'Saved.'; }}>Save now</button>

@@ -53,3 +53,11 @@ button:focus-visible { outline: 1px solid var(--teal); outline-offset: 1px; }
 .pulse { animation: pulse 0.18s ease-out; }
 @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(62, 230, 214, 0.55); } to { box-shadow: 0 0 0 6px rgba(62, 230, 214, 0); } }
 .not-enough { color: var(--red); font-size: 11px; }
+
+/* Low graphics (Settings): the animated building drawings and glows stand still. */
+html.low-graphics .building-art *,
+html.low-graphics .scene *,
+html.low-graphics .planet-label {
+  animation: none !important;
+  transition: none !important;
+}

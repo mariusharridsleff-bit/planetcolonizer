@@ -97,11 +97,59 @@ export function plannedBeds(base: Base): number {
   return base.buildings.reduce((sum, b) => sum + (BUILDINGS[b.upgradeTo ?? b.type].beds ?? 0), 0);
 }
 
+/**
+ * Sums over a base's finished buildings, in one pass. Late game has 24 bases with hundreds of
+ * buildings each (Marius, 08.12), so inside a tick they are counted once and remembered.
+ */
+interface BaseTotals { n: number; beds: number; storage: number; rations: number; batteryKj: number }
+let totalsCache: Map<string, BaseTotals> | null = null;
+let onTotalsRead: (() => void) | null = null;
+
+/**
+ * Turns the cache of per-base sums on (a fresh one) or off. The engine tick uses it once
+ * construction is done for the tick; the browser keeps one between ticks too (see `primeTotals`).
+ * Keyed by base id, so the UI's reactive copy of a base finds the sums of the engine's base.
+ */
+export function setTickCache(on: boolean): void {
+  totalsCache = on ? new Map() : null;
+}
+
+/** Fill the cache for every base of `state` (the browser does this after each engine step). */
+export function primeTotals(state: GameState): void {
+  if (!totalsCache) return;
+  for (const base of state.bases) baseTotals(base);
+}
+
+/** Called on every read of the per-base sums: the UI uses it to re-run when they may have changed. */
+export function setTotalsReadHook(fn: (() => void) | null): void {
+  onTotalsRead = fn;
+}
+
+function baseTotals(base: Base): BaseTotals {
+  onTotalsRead?.();
+  const n = base.buildings.length;
+  const hit = totalsCache?.get(base.id);
+  if (hit && hit.n === n) return hit;
+  let beds = 0;
+  let storage = 0;
+  let rations = 0;
+  let batteryKj = 0;
+  for (const b of base.buildings) {
+    if (b.status !== 'active') continue;
+    const def = BUILDINGS[b.type];
+    beds += def.beds ?? 0;
+    storage += def.storageBonus ?? 0;
+    rations += def.rationsBonus ?? 0;
+    batteryKj += def.batteryKj ?? 0;
+  }
+  const totals = { n, beds, storage, rations, batteryKj };
+  totalsCache?.set(base.id, totals);
+  return totals;
+}
+
 /** Beds that count: finished housing, up to what the dome can hold. */
 export function bedsAt(state: GameState, base: Base): number {
-  let beds = 0;
-  for (const b of base.buildings) if (b.status === 'active') beds += BUILDINGS[b.type].beds ?? 0;
-  return Math.min(beds, domeCapacity(state, base));
+  return Math.min(baseTotals(base).beds, domeCapacity(state, base));
 }
 
 /** How many of a type there are on a base (also printing ones), for the price growth. */
@@ -149,7 +197,7 @@ export function isLocalResource(id: ResourceId): boolean {
 
 /** After Inter-Base Transport all bases share one store. */
 export function isPooled(state: GameState): boolean {
-  return state.research.done.includes('interBaseTransport');
+  return isTechDone(state, 'interBaseTransport');
 }
 
 /** True when this resource at this base lives in the base's own store. */
@@ -180,27 +228,42 @@ export function amountTotal(state: GameState, id: ResourceId): number {
   return n;
 }
 
-function baseCapOf(state: GameState, base: Base, id: ResourceId): number {
-  let bonus = 0;
-  for (const b of base.buildings) if (b.status === 'active') bonus += BUILDINGS[b.type].storageBonus ?? 0;
-  return (RESOURCES[id].baseCap + bonus * categoryBoost(state, 'storage')) * rebirthMultiplier(state, 'storage');
+/** Storage Depots and the like on one base (before research and rebirth boosts). */
+function storageBonusOf(base: Base): number {
+  return baseTotals(base).storage;
+}
+
+function capFromBonus(state: GameState, id: ResourceId, bonus: number, bases: number): number {
+  return (RESOURCES[id].baseCap * bases + bonus * categoryBoost(state, 'storage')) * rebirthMultiplier(state, 'storage');
 }
 
 /** Storage cap for a resource as seen from a base (one base's cap while it keeps its own materials). */
 export function storageCap(state: GameState, id: ResourceId, base: Base | undefined = currentBase(state)): number {
-  if (isLocalResource(id) && !isPooled(state) && base) return baseCapOf(state, base, id);
-  return state.bases.reduce((sum, b) => sum + baseCapOf(state, b, id), 0);
+  if (isLocalResource(id) && !isPooled(state) && base) return capFromBonus(state, id, storageBonusOf(base), 1);
+  let bonus = 0;
+  for (const b of state.bases) bonus += storageBonusOf(b);
+  return capFromBonus(state, id, bonus, state.bases.length);
 }
 
+/**
+ * Every storage cap as seen from a base. Each base's buildings are counted once, not once per
+ * resource (late game: 24 bases with hundreds of buildings each, Marius 08.12).
+ */
 export function storageCaps(state: GameState, base?: Base): Record<ResourceId, number> {
-  return Object.fromEntries(RESOURCE_IDS.map((id) => [id, storageCap(state, id, base ?? currentBase(state))])) as Record<ResourceId, number>;
+  const here = base ?? currentBase(state);
+  const local = here ? storageBonusOf(here) : 0;
+  let all = 0;
+  for (const b of state.bases) all += b === here ? local : storageBonusOf(b);
+  const pooled = isPooled(state);
+  const out = {} as Record<ResourceId, number>;
+  for (const id of RESOURCE_IDS) {
+    out[id] = isLocalResource(id) && !pooled && here ? capFromBonus(state, id, local, 1) : capFromBonus(state, id, all, state.bases.length);
+  }
+  return out;
 }
 
 export function batteryCapacity(base: Base): number {
-  return base.buildings.reduce(
-    (sum, b) => sum + (b.status === 'active' ? (BUILDINGS[b.type].batteryKj ?? 0) : 0),
-    0,
-  );
+  return baseTotals(base).batteryKj;
 }
 
 /** Beds only count on bases with a finished Pressure Dome. */
@@ -286,8 +349,20 @@ export function isClickUnlocked(state: GameState, id: ClickActionId): boolean {
   }
 }
 
+/** Finished research as a Set, remembered per list (the tick asks thousands of times). */
+const doneSets = new WeakMap<TechId[], { n: number; set: Set<TechId> }>();
+function doneSet(state: GameState): Set<TechId> {
+  const done = state.research.done;
+  let hit = doneSets.get(done);
+  if (!hit || hit.n !== done.length) {
+    hit = { n: done.length, set: new Set(done) };
+    doneSets.set(done, hit);
+  }
+  return hit.set;
+}
+
 export function isTechDone(state: GameState, tech: TechId): boolean {
-  return state.research.done.includes(tech);
+  return doneSet(state).has(tech);
 }
 
 /**
@@ -479,16 +554,18 @@ export function moraleMultiplier(morale: number): number {
 }
 
 /** Emergency Rations: everything but food buildings runs slower while the colony lives on them. */
+const FULL_SPEED = new Set<string>(BALANCE.rations.fullSpeedCategories);
+
 export function rationsFactor(state: GameState, category?: BuildingCategory): number {
   if (!state.onRations) return 1;
-  if (category && (BALANCE.rations.fullSpeedCategories as readonly string[]).includes(category)) return 1;
+  if (category && FULL_SPEED.has(category)) return 1;
   return BALANCE.rations.slowdown;
 }
 
 /** The most Emergency Rations the colony keeps: the capsule's reserve plus every Ration Store (Marius, 08.12). */
 export function rationsCap(state: GameState): number {
   let bonus = 0;
-  for (const base of state.bases) for (const b of base.buildings) if (b.status === 'active') bonus += BUILDINGS[b.type].rationsBonus ?? 0;
+  for (const base of state.bases) bonus += baseTotals(base).rations;
   return BALANCE.rations.max + bonus;
 }
 

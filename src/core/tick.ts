@@ -1,5 +1,5 @@
 import { BALANCE, SPOOL_MAKER, type AchievementId } from '../data';
-import { achievementMultiplier, isDay, moraleMultiplier, storageCap, storageCaps } from './queries';
+import { achievementMultiplier, isDay, setTickCache, moraleMultiplier, storageCap, storageCaps } from './queries';
 import type { GameState } from './state';
 import { rebirthMultiplier } from './boosts';
 import { updateRebirth } from './systems/rebirth';
@@ -49,6 +49,14 @@ export interface Telemetry {
  * tests and in a headless balance simulator.
  */
 export function tick(state: GameState, dt: number, now: number = Date.now()): Telemetry {
+  try {
+    return runTick(state, dt, now);
+  } finally {
+    setTickCache(false);
+  }
+}
+
+function runTick(state: GameState, dt: number, now: number): Telemetry {
   state.simSeconds += dt;
   const rates: Rates = {};
 
@@ -57,6 +65,8 @@ export function tick(state: GameState, dt: number, now: number = Date.now()): Te
 
   updateConstruction(state, dt);
   updateBuildQueue(state);
+  // From here on buildings only switch on and off, so per-base sums can be remembered for the tick.
+  setTickCache(true);
   updateLog(state, dt);
   const accidentSolar = updateAccidents(state, dt);
   const day = isDay(state);
@@ -124,10 +134,12 @@ function updateDaylight(state: GameState, day: boolean) {
   d.wasDay = day;
 }
 
-/** Splits a long real-time gap into fixed steps. Used by the browser loop and tests. */
-export function advance(state: GameState, seconds: number, now: number = Date.now()): Telemetry | null {
+/**
+ * Splits a long real-time gap into steps of `step` seconds (normally one tick). Used by the
+ * browser loop and tests; the loop passes a longer step when it has to catch up.
+ */
+export function advance(state: GameState, seconds: number, now: number = Date.now(), step: number = BALANCE.tickSeconds): Telemetry | null {
   let last: Telemetry | null = null;
-  const step = BALANCE.tickSeconds;
   let left = seconds;
   while (left > 1e-9) {
     const dt = Math.min(step, left);

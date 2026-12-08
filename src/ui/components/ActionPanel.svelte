@@ -1,6 +1,6 @@
 <script lang="ts">
   import { AUTOCLICK_WARNING_MS, autoclickWarning } from '../autoclickWarning.svelte';
-  import { act, g } from '../game.svelte';
+  import { act, g, live } from '../game.svelte';
   import { ARRIVALS, BALANCE, REBIRTH, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
   import { amountAt, arkName, ClickGuard, noteAutoclicker, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
@@ -8,7 +8,7 @@
   import { nextGoal } from '../goals';
 
   let s = $derived(g.s);
-  let goal = $derived(nextGoal(s, g.rates));
+  let goal = $derived(nextGoal(live(), g.rates));
   let actions = $derived((Object.keys(CLICK_ACTIONS) as ClickActionId[]).filter((id) => isClickUnlocked(s, id)));
   let upgrades = $derived((Object.keys(UPGRADES) as UpgradeId[]).filter((id) => !s.upgrades.includes(id) && isUpgradeUnlocked(s, id)));
   /** Red "Not enough …" text after a failed click, per button, fades after a moment. */
