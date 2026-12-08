@@ -1,23 +1,23 @@
 # Balanseringssimulator – lang runde
 
-Den aktive spilleren fra den første timen spiller de første 75 minuttene. Deretter tar en enkel vekstspiller over: den forsker, bygger alltid det beste bygget den har låst opp, holder livsgrunnlag og strøm foran arkene, printer senger og landingsplass før de lander, utvider domer, sender Roveren på survey og grunnlegger nye baser når domene er fulle. 8 timer, generert av `npm run sim:long`.
+Den aktive spilleren fra den første timen spiller de første 75 minuttene. Deretter tar en enkel vekstspiller over: den forsker, bygger alltid det beste bygget den har låst opp, holder livsgrunnlag og strøm foran arkene, printer senger og landingsplass før de lander, utvider domer, sender Roveren på survey og grunnlegger nye baser når domene er fulle. 10 timer, generert av `npm run sim:long`.
 
 ## Milepæler
 
 | Milepæl | Når |
 |---|---|
 | Fase 3 (Steel Metallurgy) | 1 t 24 min |
-| Første SuperDome | 4 t 13 min |
-| 1 000 kolonister | 3 t 44 min |
-| Fase 4 (Aserith) | 3 t 00 min |
-| Første Arcology Dome | 4 t 59 min |
-| 10 000 kolonister | 4 t 31 min |
-| 100 000 kolonister | ikke nådd |
-| 1 million kolonister | ikke nådd |
-| 10 millioner kolonister | ikke nådd |
-| 100 millioner kolonister | ikke nådd |
-| 1 milliard kolonister | ikke nådd |
-| All forskning ferdig | 4 t 13 min |
+| Første SuperDome | 3 t 50 min |
+| 1 000 kolonister | 3 t 07 min |
+| Fase 4 (Aserith) | 3 t 03 min |
+| Første Arcology Dome | 4 t 11 min |
+| 10 000 kolonister | 4 t 07 min |
+| 100 000 kolonister | 4 t 19 min |
+| 1 million kolonister | 4 t 49 min |
+| 10 millioner kolonister | 5 t 37 min |
+| 100 millioner kolonister | 6 t 37 min |
+| 1 milliard kolonister | 7 t 46 min |
+| All forskning ferdig | 3 t 55 min |
 
 ## Hver halvtime
 
@@ -26,28 +26,34 @@ Den aktive spilleren fra den første timen spiller de første 75 minuttene. Dere
 | 1.3 | 96 | 96 | 7 | 0 | 0 | Ark Lantern | 10 | 3 | 2 | 9 | 57 % | 100 % |
 | 1.3 | 96 | 96 | 7 | 0 | 0 | Ark Lantern | 10 | 3 | 2 | 9 | 57 % | 100 % |
 | 1.5 | 96 | 96 | 33 | 14 | 0 | Ark Ilse Weber | 10 | 3 | 3 | 13 | 57 % | 100 % |
-| 2 | 96 | 96 | 20 | 54 | 23 | Ark Juniper | 10 | 3 | 3 | 17 | 55 % | 94 % |
-| 2.5 | 116 | 116 | 20 | 54 | 53 | Ark Meridian II | 10 | 3 | 3 | 20 | 54 % | 80 % |
-| 3 | 146 | 616 | 0 | 54 | 93 | Ark Pilgrim II | 940 | 3 | 3 | 25 | 52 % | 99 % |
-| 3.5 | 616 | 616 | 19 | 58 | 580 | Ark Lantern II | 10 | 3 | 4 | 27 | 51 % | 90 % |
-| 4 | 1923 | 2654 | 691 | 85 | 580 | Ark Kepler II | 10 | 3 | 4 | 30 | 49 % | 70 % |
-| 4.5 | 8701 | 16150 | 0 | 92 | 580 | Ark Calloway II | 12498 | 3 | 4 | 55 | 48 % | 25 % |
-| 5 | 23387 | 25450 | 0 | 92 | 580 | Ark Kestrel III | 1742 | 3 | 4 | 55 | 47 % | 78 % |
-| 5.5 | 32837 | 35050 | 0 | 92 | 580 | Ark Aurora III | 2234 | 3 | 4 | 55 | 45 % | 85 % |
-| 6 | 42871 | 44650 | 0 | 92 | 580 | Ark Osprey III | 1458 | 3 | 4 | 55 | 44 % | 62 % |
-| 6.5 | 52121 | 54350 | 0 | 92 | 580 | Ark Tern III | 2158 | 3 | 4 | 55 | 43 % | 27 % |
-| 7 | 61979 | 64000 | 0 | 92 | 580 | Ark Last Light III | 1658 | 3 | 4 | 55 | 42 % | 25 % |
-| 7.5 | 71329 | 73600 | 0 | 92 | 580 | Ark Long Haul IV | 2350 | 3 | 4 | 55 | 41 % | 25 % |
-| 8 | 81279 | 83300 | 0 | 92 | 580 | Ark Saint Brendan IV | 1742 | 3 | 4 | 55 | 40 % | 25 % |
+| 2 | 96 | 96 | 20 | 54 | 23 | Ark Juniper | 10 | 3 | 3 | 16 | 55 % | 94 % |
+| 2.5 | 112 | 112 | 20 | 54 | 57 | Ark Meridian II | 10 | 3 | 3 | 21 | 54 % | 80 % |
+| 3 | 687 | 1654 | 405 | 54 | 77 | Ark Pilgrim II | 1032 | 3 | 3 | 27 | 52 % | 87 % |
+| 3.5 | 1986 | 2784 | 1059 | 164 | 670 | Ark Lantern II | 10 | 3 | 4 | 30 | 51 % | 83 % |
+| 4 | 3215 | 30120 | 0 | 240 | 680 | Ark Kepler II | 1966 | 4 | 4 | 58 | 49 % | 25 % |
+| 4.5 | 301346 | 410000 | 0 | 240 | 680 | Ark Calloway II | 57308 | 4 | 4 | 58 | 48 % | 25 % |
+| 5 | 1493154 | 3467000 | 0 | 240 | 680 | Ark Kestrel III | 564497 | 4 | 4 | 58 | 47 % | 67 % |
+| 5.5 | 6207934 | 12155000 | 0 | 240 | 680 | Ark Aurora III | 1785625 | 4 | 4 | 58 | 45 % | 25 % |
+| 6 | 21121797 | 76130000 | 0 | 240 | 680 | Ark Osprey III | 5648316 | 4 | 4 | 58 | 44 % | 25 % |
+| 6.5 | 68297544 | 147900000 | 0 | 240 | 680 | Ark Tern III | 15664912 | 4 | 4 | 58 | 43 % | 25 % |
+| 7 | 161022831 | 400700000 | 0 | 240 | 680 | Ark Last Light III | 10 | 4 | 4 | 58 | 42 % | 25 % |
+| 7.5 | 566853743 | 650700000 | 0 | 240 | 680 | Ark Long Haul IV | 67692514 | 4 | 4 | 58 | 41 % | 25 % |
+| 8 | 1499999080 | 1650700000 | 0 | 240 | 680 | Ark Saint Brendan IV | 0 | 4 | 4 | 58 | 40 % | 25 % |
+| 8.5 | 1499999080 | 1650700000 | 0 | 240 | 680 | Ark Good Hope IV | 0 | 4 | 4 | 58 | 39 % | 25 % |
+| 9 | 1499999080 | 1650700000 | 0 | 240 | 680 | Ark Promise IV | 0 | 4 | 4 | 58 | 38 % | 25 % |
+| 9.5 | 1499999080 | 1650700000 | 0 | 240 | 680 | Ark Ceres V | 0 | 4 | 4 | 58 | 37 % | 25 % |
+| 10 | 1499999080 | 1650700000 | 0 | 240 | 680 | Ark Tamsin Reye V | 0 | 4 | 4 | 58 | 36 % | 25 % |
 
 ## Til slutt
 
-- Kolonister: 81279 (topp 81279), ankommet 81371, døde 92, tapt i bane 580, ble igjen på Jorda 0
-- Forskning: 55 av 55
-- Base Alpha (Acidalia Planitia), dometrinn 4, 120000 plasser: Regolith Deposit 1401680/1157061 t (25 %), Ice Deposit 82096/127871 t (70 %); surveys 14
-  - Bygg: Escape Capsule ×1, Solar Panel ×123, Regolith Scraper ×16, Ice Extractor ×21, O₂ Generator ×24, Sifter ×10, Glass Kiln ×7, Hydro Box ×16, Storage Depot ×1, Pressure Dome ×1, Battery Bank II ×2, Habitat Module ×542, Research Institute ×27, Battery Bank ×131, Spaceport ×5, Geothermal Tap ×20, Aluminium Refinery ×1, Small Modular Reactor ×4, Smelter ×3, Regolith Excavator ×1, Electrolysis Plant ×1, Steel Mill ×1, Habitat Block ×2, Farm Dome ×2, Silo Complex ×1, Fusion Reactor ×55, Atmosphere Processor ×1, Arc Furnace ×1, Bunk Pod ×1
-- Base Beta (Meridiani Planum), dometrinn 4, 100000 plasser: Regolith Deposit 953606/619927 t (25 %), Ice Deposit 31784/150471 t (100 %), Iron Deposit 887521/757605 t (25 %); surveys 14
-  - Bygg: Pressure Dome ×1, Solar Panel ×122, O₂ Generator ×23, Ice Extractor ×20, Regolith Scraper ×21, Sifter ×9, Battery Bank ×131, Habitat Module ×548, Hydro Box ×22, Geothermal Tap ×21, Ore Drill ×19, Glass Kiln ×2, Smelter ×4, Workshop ×1, Aluminium Refinery ×2, Steel Mill ×1, Small Modular Reactor ×2, Electrolysis Plant ×4, Habitat Block ×1, Aserith Foundry ×1, Fusion Reactor ×55, Bunk Pod ×1
-- Base Gamma (Hellas Basin), dometrinn 4, 100000 plasser: Regolith Deposit 1526716/1000420 t (25 %), Ice Deposit 26799/308000 t (100 %), Bauxite Deposit 404954/384450 t (25 %); surveys 3
-  - Bygg: Pressure Dome ×1, Solar Panel ×122, Regolith Scraper ×22, Hydro Box ×25, Bauxite Drill ×9, Battery Bank ×131, Aluminium Refinery ×2, Habitat Module ×536, Ice Extractor ×20, O₂ Generator ×25, Sifter ×9, Geothermal Tap ×19, Glass Kiln ×2, Smelter ×9, Workshop ×1, Steel Mill ×2, Deep Ice Mine ×1, Small Modular Reactor ×3, Electrolysis Plant ×6, Habitat Block ×1, Farm Dome ×1, Regolith Excavator ×1, Fusion Reactor ×54, Bunk Pod ×1
-- Lager (Alpha): regolith 1086893/33001200, spool 26407050/33000120, glass 32357183/33000600, iron 33001500/33001500, aluminium 2248/33000600, steel 33001500/33001500, aserith 15316531/33000300 (felles lager)
+- Kolonister: 1499999080 (topp 1499999080), ankommet 1499999320, døde 240, tapt i bane 680, ble igjen på Jorda 0
+- Forskning: 58 av 58
+- Base Alpha (Acidalia Planitia), dometrinn 8, 1200000000 plasser: Regolith Deposit 4677254/1291022 t (25 %), Ice Deposit 896681/320501 t (25 %); surveys 18
+  - Bygg: Escape Capsule ×1, Solar Panel ×73, Regolith Scraper ×16, Ice Extractor ×25, O₂ Generator ×28, Sifter ×19, Glass Kiln ×8, Hydro Box ×3, Storage Depot ×1, Pressure Dome ×1, Battery Bank II ×2, Crater Ring ×2, Research Institute ×396, Canopy Block ×20, Battery Bank ×8, Spaceport ×3, Geothermal Tap ×18, Aluminium Refinery ×2, Small Modular Reactor ×4, Smelter ×5, Electrolysis Plant ×4, Steel Mill ×10, Silo Complex ×1, Float Glass Line ×16, Fusion Reactor ×61, Arc Furnace ×7, Regolith Excavator ×52, Aluminium Works ×7, Silica Plant ×12, Spool Works ×7, Aserith Foundry ×9, Atmosphere Processor ×154, Aquifer Tap ×151, Vertical Farm ×156, Shell Sector ×13, Skyhook Terminal ×24, Research Lab ×1
+- Base Beta (Meridiani Planum), dometrinn 8, 1000000000 plasser: Regolith Deposit 1910655/806079 t (25 %), Ice Deposit 7527/196673 t (100 %), Iron Deposit 4639228/543978 t (25 %); surveys 9
+  - Bygg: Pressure Dome ×1, Solar Panel ×31, O₂ Generator ×27, Ice Extractor ×25, Regolith Scraper ×18, Sifter ×16, Battery Bank ×9, Crater Ring ×5, Hydro Box ×16, Canopy Block ×20, Geothermal Tap ×14, Ore Drill ×17, Glass Kiln ×7, Smelter ×5, Workshop ×1, Aluminium Refinery ×2, Steel Mill ×3, Regolith Excavator ×12, Small Modular Reactor ×3, Electrolysis Plant ×2, Farm Dome ×1, Subsurface City ×17, Aserith Foundry ×3, Deep Ore Drill ×24, Fusion Reactor ×35, Aquifer Tap ×111, Atmosphere Processor ×140, Vertical Farm ×94, Silica Plant ×1, Shell Sector ×6
+- Base Gamma (Hellas Basin), dometrinn 8, 1000000000 plasser: Regolith Deposit 1597903/800420 t (25 %), Ice Deposit 12031/308000 t (100 %), Bauxite Deposit 1996581/922818 t (25 %); surveys 5
+  - Bygg: Pressure Dome ×1, Solar Panel ×30, Regolith Scraper ×18, Hydro Box ×13, Bauxite Drill ×12, Battery Bank ×13, Aluminium Refinery ×4, Crater Ring ×8, Ice Extractor ×26, O₂ Generator ×26, Sifter ×11, Geothermal Tap ×17, Glass Kiln ×6, Smelter ×5, Steel Mill ×6, Workshop ×1, Farm Dome ×1, Small Modular Reactor ×3, Regolith Excavator ×8, Canopy Block ×16, Electrolysis Plant ×2, Aserith Foundry ×5, Deep Ice Mine ×2, Bauxite Excavator ×37, Fusion Reactor ×17, Aquifer Tap ×45, Float Glass Line ×2, Spool Works ×3, Atmosphere Processor ×59, Silica Plant ×5, Vertical Farm ×36, Shell Sector ×5
+- Base Delta (Valles Marineris), dometrinn 8, 1000000000 plasser: Regolith Deposit 2488052/1000260 t (25 %), Ice Deposit 0/25 t (100 %), Iron Deposit 2512651/640520 t (25 %); surveys 2
+  - Bygg: Pressure Dome ×1, Fusion Reactor ×2, Deep Ore Drill ×16, Regolith Excavator ×25, Crater Ring ×9, Canopy Block ×2, Vertical Farm ×3, Aquifer Tap ×2, Atmosphere Processor ×1, Shell Sector ×6
+- Lager (Alpha): regolith 33001600/33001600, spool 33000160/33000160, glass 33000800/33000800, iron 32967042/33002000, aluminium 33000800/33000800, steel 2790439/33002000, aserith 33000400/33000400 (felles lager)
