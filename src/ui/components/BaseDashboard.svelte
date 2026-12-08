@@ -43,6 +43,15 @@
     if (base.id !== lastBase) selected = null;
     lastBase = base.id;
   });
+  // A building icon clicked on the planet opens its close-up once the base is on screen.
+  let openedAt = 0;
+  $effect(() => {
+    const o = $ui.openBuilding;
+    if (!o || o.at === openedAt || o.baseId !== base.id) return;
+    openedAt = o.at;
+    lastBase = base.id;
+    if (base.buildings.some((b) => b.type === o.type)) select(o.type);
+  });
   function select(type: BuildingId) {
     selected = type;
     toggled[type] = true;

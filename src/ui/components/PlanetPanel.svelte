@@ -1,14 +1,31 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { PlanetView, type PlanetMarker } from '../../planet/PlanetView';
+  import { PlanetView, type PlanetIcon, type PlanetMarker } from '../../planet/PlanetView';
+  import { iconTypes, layoutIcons } from '../../planet/iconLayout';
   import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
-  import { ACCIDENTS, REGIONS, RESOURCES, type ResourceId } from '../../data';
+  import { ACCIDENTS, BUILDING_ART, BUILDINGS, REGIONS, RESOURCES, type BuildingCategory, type BuildingId, type ResourceId } from '../../data';
   import { bedsAt, domeCapacity, isLocalResource, siteLatLon, travelTo } from '../../core';
   import { num } from '../format';
   import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
   import powerIcon from '../../../assets/icons/icon-stat-power.svg?raw';
   import outputIcon from '../../../assets/icons/icon-stat-output.svg?raw';
   import alertIcon from '../../../assets/icons/icon-stat-alert.svg?raw';
+
+  /** Building icons for the planet (assets/icons/buildings/icon-<drawing>.svg), by drawing name. */
+  const BUILDING_ICONS: Record<string, string> = Object.fromEntries(
+    Object.entries(import.meta.glob('../../../assets/icons/buildings/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)
+      .map(([path, svg]) => [path.replace(/^.*icon-|\.svg$/g, ''), svg]),
+  );
+  /** Category colours come from the style sheet (--cat-*), so they are defined in one place. */
+  const catColors = new Map<BuildingCategory, string>();
+  function catColor(cat: BuildingCategory): string {
+    let c = catColors.get(cat);
+    if (!c) {
+      c = getComputedStyle(document.documentElement).getPropertyValue(`--cat-${cat}`).trim() || '#9aa4b1';
+      catColors.set(cat, c);
+    }
+    return c;
+  }
 
   let container: HTMLDivElement;
   let view: PlanetView | null = null;
@@ -52,6 +69,14 @@
           ui.update((u) => ({ ...u, focusRegion: m.id }));
           showDash('region');
         }
+      },
+      // A building icon: travel to its base and open that building there.
+      onSelectIcon: (icon) => {
+        userMoved = true;
+        lockedRegion = null;
+        act((s) => travelTo(s, icon.baseId));
+        showDash('base');
+        ui.update((u) => ({ ...u, openBuilding: { baseId: icon.baseId, type: icon.type as BuildingId, at: performance.now() } }));
       },
       // While the camera flies to a clicked marker, the dashboard stays on what was clicked.
       onZoom: (zoom) => (userMoved && !view?.isFlying() && !lockedRegion ? followZoom(zoom) : ui.update((u) => ({ ...u, zoom }))),
@@ -117,20 +142,50 @@
         markers.push({ id: r.id, kind: 'region', lat: r.lat, lon: r.lon, label: explored ? r.name : '???', explored });
       }
     }
-    // Accidents pulse where they happen; planet-wide ones (dust, storms) at the base you stand on.
+    // Accidents pulse where they happen (north of the base: the building icons sit under it); planet-wide ones (dust, storms) at the base you stand on.
     s.accidents.forEach((a, i) => {
       const def = ACCIDENTS.find((d) => d.id === a.id);
       if (!def) return;
       const base = s.bases.find((b) => b.id === (a.baseId ?? (a.regionId ? undefined : s.currentBaseId)));
       const region = REGIONS.find((r) => r.id === (a.regionId ?? base?.regionId));
       if (!region) return;
+      const at = base && base.regionId === region.id ? siteLatLon(region.id, base.site ?? 0) : region;
       const coming = a.warning > 0;
       markers.push({
-        id: `${a.id}-${i}`, kind: 'accident', lat: region.lat - 4, lon: region.lon, label: `⚠ ${def.name}`,
+        id: `${a.id}-${i}`, kind: 'accident', lat: at.lat + 5, lon: at.lon, label: `⚠ ${def.name}`,
         detail: coming ? `in ${Math.ceil(a.warning)} s` : a.outcome ?? def.hint, level: coming ? 'warn' : 'danger',
       });
     });
     view.setMarkers(markers);
+
+    // Small building icons around each base (Marius, 08.12): one per kind, ×N when there are more.
+    const icons: PlanetIcon[] = [];
+    for (const base of s.bases) {
+      const r = siteLatLon(base.regionId, base.site ?? 0);
+      const byType = new Map<BuildingId, typeof base.buildings>();
+      for (const b of base.buildings) {
+        if (b.status === 'printing') continue;
+        const list = byType.get(b.type) ?? [];
+        list.push(b);
+        byType.set(b.type, list);
+      }
+      for (const spot of layoutIcons(iconTypes(byType.keys()))) {
+        const list = byType.get(spot.type)!;
+        const def = BUILDINGS[spot.type];
+        const svg = BUILDING_ICONS[BUILDING_ART[spot.type]];
+        if (!svg) continue;
+        const broken = list.filter((b) => b.broken).length;
+        const running = list.filter((b) => b.enabled && b.powered && !b.broken).length;
+        const state = broken ? 'broken' : running ? 'on' : 'off';
+        const extra = broken ? ` · ${broken} broken` : running < list.length ? ` · ${list.length - running} off` : '';
+        icons.push({
+          key: `${base.id}:${spot.type}`, baseId: base.id, type: spot.type, lat: r.lat, lon: r.lon, east: spot.east, north: spot.north,
+          svg, color: catColor(def.category), count: list.length, state,
+          title: `${def.name}${list.length > 1 ? ` ×${list.length}` : ''} · ${base.name}${extra}\nClick to open`,
+        });
+      }
+    }
+    view.setIcons(icons);
   });
 </script>
 

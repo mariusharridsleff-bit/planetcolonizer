@@ -15,7 +15,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] SENERE: flere baseplasser enn én per region (i dag 8 regioner = maks 8 baser), f.eks. flere sites per region som Roveren finner, så det alltid finnes en ny deposit å dra til.
 - [ ] VURDER (Marius): skal kolonister som ikke får landet gå tapt (nå), eller heller snu/bli igjen på jorda?
 - [x] Visuals for alt som kan bygges: animerte 2D-tegninger (SVG + CSS), basepanorama rundt domen med transportbånd, egen byggvisning, printeanimasjon, Drop Pod og Rover (laget 02.–03.12).
-- [ ] SENERE: små ikoner for byggene på selve planeten (fra visuals-forslaget). Forslag godkjent (Marius 02.12): https://claude.ai/artifact/XiXgk4VGhQj2GF2c2yeEG3
+- [x] Små ikoner for byggene på selve planeten (Marius 08.12): ett ikon per byggtype i kategorifargen under basen, ×N for antall, grått når alt er av, rødt når noe er ødelagt. Hover viser navn, klikk åpner bygget. Laget 08.12.
 - [x] Ny layout: planeten til venstre, detaljvindu til høyre med dra-bar skillelinje, liten Station log i høyre kolonne, kompakte stabelrader (Marius 02.12, laget 02.12).
 - [x] Emergency Rations: 60 kg nødrasjoner som spises når maten er tom (1 kg dekker 4 kg mat). Mens du lever på dem går alt i halv fart og manuelt arbeid gir 50 %; matbygg går i full fart så du kommer deg ut. Fylles opp igjen av overskuddsmat (Marius 02.12).
 - [x] Tydelig gul «Reset game»-knapp i Settings med advarsel om at all progress forsvinner (Marius 02.12, laget 02.12).
@@ -33,7 +33,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Plass-systemet fjernet: bare kolonistkapasitet i domen begrenser en base (40 på Alpha, 30 ellers). Bygg blir dyrere per ekstra bygg av samme type (Marius 29.11).
 - [x] Nye materialer: Silica → Glass (Sifter, Glass Kiln) og Aluminium Ore → Aluminium (Bauxite Drill i noen regioner, Aluminium Refinery) (Marius 29.11).
 - [x] Fem nye milde ulykker: Frozen Pipe, Seal Leak, Sand Clog, Rover Stuck, Spool Jam (Marius 29.11).
-- [~] Bygg som står rundt domen: vises nå i basescenen (03.12). På selve planeten kommer de som små ikoner senere.
+- [x] Bygg som står rundt domen: vises i basescenen (03.12) og som små ikoner på planeten (08.12).
 - [x] Hver base har eget materiallager til «Inter-Base Transport» er forsket. Målet vises rett etter ny base. Oxygen/Water/Food er felles hele tiden (Marius 29.11).
 - [x] Ikoner på hvert punkt i hamburgermenyen (Marius 29.11).
 - [x] Battery Bank II: oppgradering til 2 × pris, ingen ekstra plass, 6 000 kJ (Marius 29.11).

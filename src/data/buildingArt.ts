@@ -176,3 +176,29 @@ export const SCENE = {
   /** Space between two groups. */
   gap: 6,
 } as const;
+
+/**
+ * Small building icons on the planet itself (Marius, 08.12, from the asset proposal). Each base gets
+ * one icon per kind of building, in a small honeycomb under the base marker (its label sits above).
+ * The columns keep the scene's sides: power and the Regolith chain on the left, life support and homes
+ * on the right. The icon is assets/icons/buildings/icon-<drawing name>.svg in the category colour.
+ * Distances are in planet radii (the planet has radius 1).
+ */
+export const PLANET_ICONS = {
+  /** From the base marker down to the first row. */
+  top: 0.05,
+  /** Distance between neighbouring icons. */
+  spacing: 0.038,
+  /** The rows bend up at the ends like a smile, hugging the base. */
+  curve: 1.2,
+  /** Icon size when the camera is 0.6 above the surface (the base zoom). */
+  size: 0.026,
+  /** Further out the icons grow a little so they stay readable, closer in they shrink (share of size). */
+  minScale: 0.6,
+  maxScale: 1.3,
+  /** Left to right, like the base scene. */
+  slotOrder: ['backLeft', 'frontLeft', 'frontRight', 'backRight'] as SceneSlot[],
+  /** Icons fade in below this camera distance (the region zoom starts at 3.2) and are full at the second. */
+  fadeFrom: 3.3,
+  fadeTo: 2.7,
+} as const;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createMarsCanvas } from './texture';
+import { PLANET_ICONS } from '../data';
 
 /** One key number on a base marker: a small icon (our own SVG) and a short text. */
 export interface MarkerStat {
@@ -28,10 +29,31 @@ export interface PlanetMarker {
   level?: 'warn' | 'danger';
 }
 
+/** A small building icon standing on the surface next to its base (Marius, 08.12). */
+export interface PlanetIcon {
+  /** Unique per base and kind of building. */
+  key: string;
+  baseId: string;
+  type: string;
+  /** The base's place on the planet and the icon's offset from it (planet radii, see iconLayout). */
+  lat: number;
+  lon: number;
+  east: number;
+  north: number;
+  /** Trusted SVG markup (assets/icons/buildings) drawn with `currentColor`. */
+  svg: string;
+  color: string;
+  count: number;
+  state: 'on' | 'off' | 'broken';
+  /** Hover text. */
+  title: string;
+}
+
 export type ZoomLevel = 'orbit' | 'region' | 'base';
 
 export interface PlanetCallbacks {
   onSelect?: (marker: PlanetMarker) => void;
+  onSelectIcon?: (icon: PlanetIcon) => void;
   onZoom?: (level: ZoomLevel) => void;
 }
 
@@ -67,6 +89,11 @@ export class PlanetView {
   private markerGroup = new THREE.Group();
   private markerMeshes = new Map<string, { mesh: THREE.Mesh; label: HTMLDivElement; marker: PlanetMarker }>();
   private labelLayer: HTMLDivElement;
+  private iconGroup = new THREE.Group();
+  private icons = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; icon: PlanetIcon; look: string }>();
+  /** Icon pictures by colour and markup, loaded once. */
+  private iconImages = new Map<string, HTMLImageElement>();
+  private hoverQueued = false;
   private raycaster = new THREE.Raycaster();
   private frame = 0;
   private flyTarget: THREE.Vector3 | null = null;
@@ -106,6 +133,7 @@ export class PlanetView {
     );
     this.scene.add(this.planet);
     this.planet.add(this.markerGroup);
+    this.planet.add(this.iconGroup);
 
     // Thin atmosphere rim (fresnel glow)
     const atmosphere = new THREE.Mesh(
@@ -132,6 +160,7 @@ export class PlanetView {
 
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.addEventListener('pointerup', this.onPointerUp);
+    this.renderer.domElement.addEventListener('pointermove', this.onPointerMove);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.loop();
@@ -176,6 +205,41 @@ export class PlanetView {
     }
   }
 
+  /** Building icons around the bases. Only icons whose number or state changed are redrawn. */
+  setIcons(icons: PlanetIcon[]): void {
+    const seen = new Set<string>();
+    for (const icon of icons) {
+      seen.add(icon.key);
+      let entry = this.icons.get(icon.key);
+      if (!entry) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = ICON_PX;
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+        sprite.userData.iconKey = icon.key;
+        this.iconGroup.add(sprite);
+        entry = { sprite, canvas, icon, look: '' };
+        this.icons.set(icon.key, entry);
+      }
+      entry.icon = icon;
+      const pos = surfaceOffset(icon.lat, icon.lon, icon.east, icon.north, RADIUS + PLANET_ICONS.size * 0.55);
+      if (!entry.sprite.position.equals(pos)) entry.sprite.position.copy(pos);
+      const look = `${icon.svg.length}|${icon.color}|${icon.count}|${icon.state}`;
+      if (look !== entry.look) {
+        entry.look = look;
+        this.drawIcon(entry);
+      }
+    }
+    for (const [key, entry] of this.icons) {
+      if (seen.has(key)) continue;
+      this.iconGroup.remove(entry.sprite);
+      entry.sprite.material.map?.dispose();
+      entry.sprite.material.dispose();
+      this.icons.delete(key);
+    }
+  }
+
   /** The point on the (slowly rotating) planet in the middle of the screen. */
   getFocus(): { lat: number; lon: number } {
     return vectorToLatLon(this.planet.worldToLocal(this.camera.position.clone()));
@@ -195,6 +259,7 @@ export class PlanetView {
 
   dispose(): void {
     cancelAnimationFrame(this.frame);
+    this.setIcons([]);
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.renderer.dispose();
@@ -203,6 +268,94 @@ export class PlanetView {
   }
 
   // ---- internals ----
+
+  /** Paints one icon: a dark disc with a ring in the category colour, the line icon and a gold ×N. */
+  private drawIcon(entry: { sprite: THREE.Sprite; canvas: HTMLCanvasElement; icon: PlanetIcon }) {
+    const { icon, canvas } = entry;
+    const color = icon.state === 'off' ? '#6c7c8d' : icon.color;
+    const src = icon.svg.replace(/currentColor/g, color);
+    let img = this.iconImages.get(src);
+    if (!img) {
+      img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(src)}`;
+      this.iconImages.set(src, img);
+    }
+    const paint = () => {
+      if (this.icons.get(icon.key) !== entry) return;
+      const c = canvas.getContext('2d')!;
+      const S = ICON_PX;
+      c.clearRect(0, 0, S, S);
+      c.beginPath();
+      c.arc(S / 2, S / 2, S * 0.4, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(8, 14, 22, 0.86)';
+      c.fill();
+      c.lineWidth = S * 0.045;
+      c.strokeStyle = icon.state === 'broken' ? '#ff6b4a' : color;
+      c.stroke();
+      c.drawImage(img!, S * 0.25, S * 0.24, S * 0.5, S * 0.5);
+      if (icon.count > 1) {
+        const text = `×${compactCount(icon.count)}`;
+        c.font = `600 ${Math.round(S * 0.24)}px Inter, 'Segoe UI', system-ui, sans-serif`;
+        const w = c.measureText(text).width + S * 0.12;
+        const h = S * 0.3;
+        const x = S - w - S * 0.01;
+        const y = S - h - S * 0.01;
+        c.fillStyle = 'rgba(10, 16, 24, 0.94)';
+        c.strokeStyle = '#f2c14e';
+        c.lineWidth = S * 0.025;
+        c.beginPath();
+        c.roundRect(x, y, w, h, S * 0.05);
+        c.fill();
+        c.stroke();
+        c.fillStyle = '#f2c14e';
+        c.textBaseline = 'middle';
+        c.fillText(text, x + S * 0.06, y + h / 2 + S * 0.01);
+      }
+      if (icon.state === 'broken') {
+        c.fillStyle = '#ff6b4a';
+        c.beginPath();
+        c.arc(S * 0.82, S * 0.18, S * 0.13, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#05080d';
+        c.font = `700 ${Math.round(S * 0.2)}px Inter, system-ui, sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('!', S * 0.82, S * 0.19);
+        c.textAlign = 'start';
+      }
+      (entry.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
+    };
+    if (img.complete && img.naturalWidth) paint();
+    else img.addEventListener('load', paint, { once: true });
+  }
+
+  /** The icon under the mouse, if any (only icons that can be seen count). */
+  private iconAt(clientX: number, clientY: number): PlanetIcon | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const visible = this.iconGroup.children.filter((o) => o.visible);
+    if (!visible.length) return null;
+    const planetHit = this.raycaster.intersectObject(this.planet, false)[0];
+    for (const hit of this.raycaster.intersectObjects(visible, false)) {
+      // Icons on the far side of the planet are hidden by it.
+      if (planetHit && hit.distance > planetHit.distance + 0.02) continue;
+      return this.icons.get(hit.object.userData.iconKey as string)?.icon ?? null;
+    }
+    return null;
+  }
+
+  private onPointerMove = (e: PointerEvent) => {
+    if (e.buttons || this.hoverQueued) return;
+    this.hoverQueued = true;
+    requestAnimationFrame(() => {
+      this.hoverQueued = false;
+      const icon = this.iconAt(e.clientX, e.clientY);
+      const el = this.renderer.domElement;
+      el.title = icon?.title ?? '';
+      el.style.cursor = icon ? 'pointer' : '';
+    });
+  };
 
   private select(key: string) {
     const entry = this.markerMeshes.get(key);
@@ -218,6 +371,12 @@ export class PlanetView {
   private onPointerUp = (e: PointerEvent) => {
     // Ignore drags (rotation).
     if (Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > 5) return;
+    const icon = this.iconAt(e.clientX, e.clientY);
+    if (icon) {
+      this.flyTo(icon.lat, icon.lon, 1.6);
+      this.callbacks.onSelectIcon?.(icon);
+      return;
+    }
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
@@ -261,8 +420,26 @@ export class PlanetView {
     }
 
     this.updateLabels(zoom);
+    this.updateIcons(dist);
     this.renderer.render(this.scene, this.camera);
   };
+
+  /** Icons fade in as you zoom towards the bases and keep a readable size on screen. */
+  private updateIcons(dist: number) {
+    const { fadeFrom, fadeTo, size, minScale, maxScale } = PLANET_ICONS;
+    const fade = THREE.MathUtils.clamp((fadeFrom - dist) / (fadeFrom - fadeTo), 0, 1);
+    const scale = size * THREE.MathUtils.clamp((dist - RADIUS) / 0.6, minScale, maxScale);
+    const camDir = this.camera.position.clone().normalize();
+    const world = new THREE.Vector3();
+    for (const { sprite, icon } of this.icons.values()) {
+      sprite.getWorldPosition(world);
+      const facing = world.normalize().dot(camDir);
+      const opacity = fade * THREE.MathUtils.clamp((facing - 0.1) * 5, 0, 1) * (icon.state === 'off' ? 0.6 : 1);
+      sprite.visible = opacity > 0.02;
+      sprite.material.opacity = opacity;
+      sprite.scale.set(scale, scale, 1);
+    }
+  }
 
   private updateLabels(zoom: ZoomLevel) {
     const { clientWidth: w, clientHeight: h } = this.container;
@@ -278,10 +455,26 @@ export class PlanetView {
       }
       const p = world.project(this.camera);
       label.style.display = '';
-      label.style.transform = `translate(-50%, ${marker.kind === 'accident' ? '35%' : '-120%'}) translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
+      label.style.transform = `translate(-50%, -120%) translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
       label.style.opacity = String(Math.min(1, (facing - 0.15) * 4));
     }
   }
+}
+
+const ICON_PX = 96;
+
+/** A point a little east/north (planet radii) of lat/lon, at radius r. */
+function surfaceOffset(lat: number, lon: number, east: number, north: number, r: number): THREE.Vector3 {
+  const dLat = THREE.MathUtils.radToDeg(north / RADIUS);
+  const dLon = THREE.MathUtils.radToDeg(east / (RADIUS * Math.max(0.2, Math.cos(THREE.MathUtils.degToRad(lat)))));
+  return latLonToVector(lat + dLat, lon + dLon, r);
+}
+
+/** 7, 250, 1.2k, 34k: short enough for the ×N sign. */
+function compactCount(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 1e6) return `${+(n / 1000).toFixed(n < 1e4 ? 1 : 0)}k`;
+  return `${+(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M`;
 }
 
 function baseMesh(): THREE.Mesh {

@@ -197,7 +197,13 @@ Real units, never abstract letters for physical amounts.
   name, description and total, and only that stack in the list below. `← Base` goes back.
 - List thumbnails stand still (`still`); the scene and close-up are where things move.
 - The region view shows the Rover driving across while it explores, and the base's dome if there is one.
-- Planet icons (later): flat, glowing line icons in the category colour, readable at 16–24 px.
+- Planet icons (Marius, 08.12): one flat line icon per kind of building in a dark disc ringed in the
+  category colour, standing on the surface in a small honeycomb under the base marker (the label sits
+  above). Columns keep the scene's sides (power and the Regolith chain left, life support and homes
+  right). A gold `×N` when there are more; grey when all are off, a red ring and `!` when one is broken.
+  They fade in from the region zoom and are faint dots from orbit. Hover shows name and count; click
+  travels to the base and opens that building's close-up. Icons: `assets/icons/buildings/icon-<drawing>.svg`
+  (24 px grid, `currentColor`), numbers in `PLANET_ICONS` (`src/data/buildingArt.ts`).
 
 ## 9. Where things live (docs and assets)
 

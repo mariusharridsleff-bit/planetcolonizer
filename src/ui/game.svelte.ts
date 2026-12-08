@@ -6,7 +6,7 @@
  */
 import { writable } from 'svelte/store';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
-import { BALANCE, RESOURCE_IDS, type DashboardId, type ResourceId } from '../data';
+import { BALANCE, RESOURCE_IDS, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
   clearSave,
@@ -186,6 +186,8 @@ export interface UiState {
   focusRegion: string | null;
   menuOpen: boolean;
   highlight: Highlight | null;
+  /** A building icon clicked on the planet: the base view opens that building's close-up. */
+  openBuilding: { baseId: string; type: BuildingId; at: number } | null;
   buyAmount: BuyAmount;
   /** Briefly flash the colony log (alert pointing at a pending message). */
   logFlash: number;
@@ -204,6 +206,7 @@ export const ui = writable<UiState>({
   focusRegion: null,
   menuOpen: false,
   highlight: null,
+  openBuilding: null,
   buyAmount: 1,
   logFlash: 0,
   dashTab: 'resources',
