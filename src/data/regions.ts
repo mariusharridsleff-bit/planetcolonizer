@@ -30,3 +30,23 @@ export const REGION_TAG_TEXT: Record<RegionTag, string> = {
   flat: 'Flat ground, easy to build',
   dusty: 'Frequent dust storms',
 };
+
+/**
+ * Base sites (Marius, 08.12): every region has room for several bases. The first site is known
+ * once the Rover has explored the region. The others unlock once you have founded bases in
+ * `unlockAfterRegions` regions besides your landing region, and the Rover must scout each one
+ * (an expedition back to the region). Later sites are found deeper and have bigger deposits.
+ */
+export const BASE_SITES = {
+  perRegion: 3,
+  unlockAfterRegions: 2,
+  /** Deposit size per site, as a share of the region's deposits. */
+  depositScale: [1, 1.2, 1.4],
+  names: ['Site A', 'Site B', 'Site C'],
+  /** Where each site sits on the globe, in degrees from the region's centre (lat, lon). */
+  offsets: [
+    [0, 0],
+    [7, 9],
+    [-7, 8],
+  ],
+} as const;

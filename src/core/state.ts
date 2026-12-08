@@ -2,6 +2,7 @@ import {
   ARRIVALS,
   BALANCE,
   REGIONS,
+  BASE_SITES,
   RESOURCE_IDS,
   RESOURCES,
   START_REGION,
@@ -17,7 +18,7 @@ import {
 } from '../data';
 
 /** Bump when the save format changes, and add a step in save.ts `migrate`. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** Phases 3-6 come later; dashboards for them already know which phase they open in. */
 export type Phase = 1 | 2 | 3 | 4 | 5 | 6;
@@ -55,6 +56,8 @@ export interface Base {
   id: string;
   name: string;
   regionId: string;
+  /** Which base site in the region (0 = Site A). Several bases can share a region (Marius, 08.12). */
+  site: number;
   buildings: PlacedBuilding[];
   /** Energy stored in this base's Battery Banks (kJ). */
   batteryKj: number;
@@ -143,6 +146,8 @@ export interface GameState {
   /** The base the Commander is standing on (gets the Commander bonus). */
   currentBaseId: string;
   exploredRegions: string[];
+  /** Base sites the Rover has found per explored region (1 = only Site A). Missing = 1. */
+  sitesFound: Record<string, number>;
   nextUid: number;
 
   upgrades: UpgradeId[];
@@ -237,25 +242,27 @@ export interface GameState {
   };
 }
 
-export function createBase(id: string, name: string, regionId: string): Base {
+export function createBase(id: string, name: string, regionId: string, site = 0): Base {
   return {
     id,
     name,
     regionId,
+    site,
     buildings: [],
     batteryKj: 0,
     // The capsule (Spool Maker) is switched off last: without Spools nothing can be built at all.
     powerPriority: ['core', 'oxygen', 'water', 'food', 'housing', 'landing', 'project', 'research', 'mine', 'factory', 'storage', 'power', 'battery'],
     brownout: false,
-    deposits: regionDeposits(regionId),
+    deposits: regionDeposits(regionId, site),
   };
 }
 
-/** The deposits a base founded in this region starts with. */
-export function regionDeposits(regionId: string): Partial<Record<DepositKind, Deposit>> {
+/** The deposits a base founded at this site of the region starts with (later sites are bigger). */
+export function regionDeposits(regionId: string, site = 0): Partial<Record<DepositKind, Deposit>> {
   const region = REGIONS.find((r) => r.id === regionId);
+  const scale = BASE_SITES.depositScale[site] ?? 1;
   const out: Partial<Record<DepositKind, Deposit>> = {};
-  for (const [kind, size] of Object.entries(region?.deposits ?? {}) as [DepositKind, number][]) out[kind] = { size, mined: 0 };
+  for (const [kind, size] of Object.entries(region?.deposits ?? {}) as [DepositKind, number][]) out[kind] = { size: Math.round(size * scale), mined: 0 };
   return out;
 }
 
@@ -287,6 +294,7 @@ export function createInitialState(now = Date.now()): GameState {
     bases: [],
     currentBaseId: 'alpha',
     exploredRegions: [START_REGION],
+    sitesFound: {},
     nextUid: 1,
     upgrades: [],
     spoolJob: null,

@@ -1,5 +1,5 @@
-import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, TECHS, type DepositKind } from '../../data';
-import { rationsFactor, stockOf } from '../queries';
+import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, TECHS, REGIONS, BASE_SITES, type DepositKind } from '../../data';
+import { rationsFactor, siteName, sitesFound, stockOf } from '../queries';
 import type { Base, GameState } from '../state';
 import { emitEvent, pushCustomLog } from './events';
 import { startArrivals } from './arrivals';
@@ -77,12 +77,27 @@ export function updateRover(state: GameState, dt: number): void {
   if (!rover.targetRegion && !rover.surveyBaseId) return;
   rover.remaining -= dt;
   if (rover.remaining > 0) return;
-  if (rover.targetRegion && !state.exploredRegions.includes(rover.targetRegion)) state.exploredRegions.push(rover.targetRegion);
+  const target = rover.targetRegion;
+  if (target && !state.exploredRegions.includes(target)) state.exploredRegions.push(target);
+  else if (target) scoutSite(state, target);
   if (rover.surveyBaseId) {
     const base = state.bases.find((b) => b.id === rover.surveyBaseId);
     if (base) finishSurvey(state, base);
   }
   state.rover = { targetRegion: null, remaining: 0 };
+}
+
+/** An expedition to an explored region finds the next base site there (Marius, 08.12). */
+function scoutSite(state: GameState, regionId: string) {
+  const found = Math.min(BASE_SITES.perRegion, sitesFound(state, regionId) + 1);
+  state.sitesFound[regionId] = found;
+  const region = REGIONS.find((r) => r.id === regionId);
+  pushCustomLog(state, {
+    id: `site-${regionId}-${found}`,
+    from: 'Rover',
+    text: `Found ${siteName(found - 1)} in ${region?.name ?? regionId}: room for another base, with fresh deposits.`,
+    trigger: { kind: 'domeBuilt' },
+  });
 }
 
 /** What a survey near this base will find: more of the deposit kind that is most worn down. */

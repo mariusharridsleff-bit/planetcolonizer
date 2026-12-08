@@ -3,7 +3,7 @@
   import { PlanetView, type PlanetMarker } from '../../planet/PlanetView';
   import { act, followZoom, g, highlight, showDash, ui } from '../game.svelte';
   import { ACCIDENTS, REGIONS, RESOURCES, type ResourceId } from '../../data';
-  import { bedsAt, domeCapacity, isLocalResource, travelTo } from '../../core';
+  import { bedsAt, domeCapacity, isLocalResource, siteLatLon, travelTo } from '../../core';
   import { num } from '../format';
   import colonistsIcon from '../../../assets/icons/icon-stat-colonists.svg?raw';
   import powerIcon from '../../../assets/icons/icon-stat-power.svg?raw';
@@ -92,8 +92,9 @@
     if (!view) return;
     const markers: PlanetMarker[] = [];
     for (const r of REGIONS) {
-      const base = s.bases.find((b) => b.regionId === r.id);
-      if (base) {
+      const here = s.bases.filter((b) => b.regionId === r.id);
+      // Several bases can share a region (Marius, 08.12): each stands on its own site.
+      for (const base of here) {
         const p = t?.power[base.id];
         const net = (p?.generationKw ?? 0) - (p?.requestedKw ?? 0);
         const workers = base.buildings.reduce((n, b) => n + b.workers, 0);
@@ -108,8 +109,10 @@
         if (top) stats.push({ icon: outputIcon, text: `${num(top[1], 2)}${RESOURCES[top[0]].unit ? ' ' + RESOURCES[top[0]].unit : ''}/s ${RESOURCES[top[0]].name}`, tone: 'gold', title: 'Main product' });
         const broken = base.buildings.filter((b) => b.broken).length;
         if (broken) stats.push({ icon: alertIcon, text: `${broken} broken`, tone: 'bad' });
-        markers.push({ id: base.id, kind: 'base', lat: r.lat, lon: r.lon, label: base.name, active: base.id === s.currentBaseId, stats });
-      } else {
+        const at = siteLatLon(r.id, base.site ?? 0);
+        markers.push({ id: base.id, kind: 'base', lat: at.lat, lon: at.lon, label: base.name, active: base.id === s.currentBaseId, stats });
+      }
+      if (!here.length) {
         const explored = s.exploredRegions.includes(r.id);
         markers.push({ id: r.id, kind: 'region', lat: r.lat, lon: r.lon, label: explored ? r.name : '???', explored });
       }

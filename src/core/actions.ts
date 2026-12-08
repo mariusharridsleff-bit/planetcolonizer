@@ -31,6 +31,8 @@ import {
   domeCapacity,
   expeditionSeconds,
   surveySeconds,
+  freeSite,
+  siteToScout,
   plannedBeds,
   upgradeExtraBeds,
   extruderCost,
@@ -55,7 +57,10 @@ import { addProduced } from './systems/production';
 import { applyLogEffects, messageDef } from './systems/events';
 import { surveyTarget } from './systems/progress';
 
-const BASE_NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu'];
+const BASE_NAMES = [
+  'Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu',
+  'Nu', 'Xi', 'Omicron', 'Pi', 'Rho', 'Sigma', 'Tau', 'Upsilon', 'Phi', 'Chi', 'Psi', 'Omega',
+];
 
 /** Pay from the store this base uses (its own materials until Inter-Base Transport). */
 function pay(state: GameState, cost: ResourceAmounts, base: Base | undefined = currentBase(state)) {
@@ -311,11 +316,15 @@ export function isRoverBusy(state: GameState): boolean {
   return state.rover.targetRegion !== null || !!state.rover.surveyBaseId;
 }
 
+/**
+ * Send the Rover to a region: to explore it if it is unexplored, or to scout another base site
+ * there once extra sites are unlocked (Marius, 08.12).
+ */
 export function canLaunchRover(state: GameState, regionId: string): boolean {
   return (
     isTechDone(state, 'roverNavigation') &&
     !isRoverBusy(state) &&
-    !state.exploredRegions.includes(regionId) &&
+    (!state.exploredRegions.includes(regionId) || siteToScout(state, regionId)) &&
     REGIONS.some((r) => r.id === regionId) &&
     canAfford(state, BALANCE.rover.cost)
   );
@@ -350,8 +359,7 @@ export function launchSurvey(state: GameState, baseId: string, now = Date.now())
 export function canFoundBase(state: GameState, regionId: string): boolean {
   return (
     hasBuilding(state.bases[0]!, 'pressureDome') &&
-    state.exploredRegions.includes(regionId) &&
-    !state.bases.some((b) => b.regionId === regionId) &&
+    freeSite(state, regionId) !== null &&
     canAfford(state, BALANCE.newBaseKit.cost)
   );
 }
@@ -363,7 +371,10 @@ export function foundBase(state: GameState, regionId: string, now = Date.now()):
   pay(state, BALANCE.newBaseKit.cost);
   const n = state.bases.length;
   const name = BASE_NAMES[n] ?? `${n + 1}`;
-  const base = createBase(name.toLowerCase(), `Base ${name}`, regionId);
+  const site = freeSite(state, regionId)!;
+  let id = name.toLowerCase();
+  while (state.bases.some((b) => b.id === id)) id += '-2';
+  const base = createBase(id, `Base ${name}`, regionId, site);
   base.buildings.push(newBuilding(state, 'pressureDome', false));
   state.bases.push(base);
   // The kit lands with some materials, so the base can start before Inter-Base Transport.

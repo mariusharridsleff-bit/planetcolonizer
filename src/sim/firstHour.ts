@@ -22,6 +22,7 @@ import {
   launchRover,
   canAfford,
   canFoundBase,
+  freeSite,
   canLaunchRover,
   build,
   repairBuilding,
@@ -315,7 +316,7 @@ function decide(state: GameState, t: Telemetry | null, now: number, attentive = 
   }
   // Found bases: an iron base first, then a food base, at most three in the first hour.
   if (state.bases.length < 3) {
-    const free = REGIONS.filter((r) => state.exploredRegions.includes(r.id) && !state.bases.some((b) => b.regionId === r.id));
+    const free = REGIONS.filter((r) => state.exploredRegions.includes(r.id) && freeSite(state, r.id) !== null && !state.bases.some((b) => b.regionId === r.id));
     const iron = free.find((r) => r.tags.includes('ironRich'));
     const food = free.find((r) => r.tags.includes('iceRich') && r.tags.includes('aluminiumRich')) ?? free.find((r) => r.tags.includes('iceRich')) ?? free.find((r) => !r.tags.includes('dusty')) ?? free[0];
     const pick = state.bases.length === 1 ? iron : food;

@@ -55,6 +55,10 @@ export function migrate(raw: unknown): GameState {
       delete ark.hold;
     }
   }
+  // v9 (Marius, 08.12): several base sites per region. Existing bases stand on Site A.
+  if (data.version < 9 && Array.isArray(data.bases)) {
+    for (const base of data.bases) base.site ??= 0;
+  }
   const from = data.version;
   data.version = SAVE_VERSION;
   // Fill any fields that were added after the save was written.

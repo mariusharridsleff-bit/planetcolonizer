@@ -1,6 +1,6 @@
 <script lang="ts">
   import { REGIONS, REGION_TAG_TEXT } from '../../data';
-  import { isPooled, travelTo } from '../../core';
+  import { isPooled, siteLatLon, travelTo } from '../../core';
   import { act, g, showDash } from '../game.svelte';
 
   /** The flat map of Mars (equirectangular): regions, bases, deposits and transport routes. */
@@ -9,7 +9,7 @@
   const x = (lon: number) => ((lon + 180) / 360) * W;
   const y = (lat: number) => ((90 - lat) / 180) * H;
   let hover = $state<string | null>(null);
-  let bases = $derived(g.s.bases.map((b) => ({ b, r: REGIONS.find((r) => r.id === b.regionId)! })));
+  let bases = $derived(g.s.bases.map((b) => ({ b, r: { ...REGIONS.find((r) => r.id === b.regionId)!, ...siteLatLon(b.regionId, b.site ?? 0) } })));
   let routes = $derived(bases.slice(1).map((to) => ({ from: bases[0]!, to })));
   let pooled = $derived(isPooled(g.s));
   let info = $derived(REGIONS.find((r) => r.id === hover));

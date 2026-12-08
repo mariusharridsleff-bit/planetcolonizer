@@ -4,6 +4,7 @@ import {
   BUILDINGS,
   SPOOL_EXTRUDER,
   REGIONS,
+  BASE_SITES,
   RESOURCE_IDS,
   RESOURCES,
   TECHS,
@@ -471,4 +472,49 @@ export function expeditionSeconds(state: GameState, regionId: string): number {
 export function surveySeconds(base: Base): number {
   const s = DEPOSIT_RULES.survey;
   return Math.round(s.tripSeconds * Math.pow(s.tripGrowth, base.surveys ?? 0));
+}
+
+// ---------- Base sites (Marius, 08.12) ----------
+
+/** How many base sites the Rover has found in a region (0 while unexplored). */
+export function sitesFound(state: GameState, regionId: string): number {
+  if (!state.exploredRegions.includes(regionId)) return 0;
+  return Math.min(BASE_SITES.perRegion, Math.max(1, state.sitesFound?.[regionId] ?? 1));
+}
+
+/** Regions besides the landing region that have a base. */
+export function foundedOtherRegions(state: GameState): number {
+  const home = state.bases[0]?.regionId;
+  return new Set(state.bases.map((b) => b.regionId).filter((id) => id !== home)).size;
+}
+
+/** Extra sites (B, C) open once you have founded bases in enough other regions. */
+export function extraSitesUnlocked(state: GameState): boolean {
+  return foundedOtherRegions(state) >= BASE_SITES.unlockAfterRegions;
+}
+
+/** The first found site in a region with no base on it, or null. */
+export function freeSite(state: GameState, regionId: string): number | null {
+  const n = sitesFound(state, regionId);
+  for (let i = 0; i < n; i++) {
+    if (!state.bases.some((b) => b.regionId === regionId && (b.site ?? 0) === i)) return i;
+  }
+  return null;
+}
+
+/** True if the Rover can go and scout another base site in this (explored) region. */
+export function siteToScout(state: GameState, regionId: string): boolean {
+  return state.exploredRegions.includes(regionId) && extraSitesUnlocked(state) && sitesFound(state, regionId) < BASE_SITES.perRegion;
+}
+
+/** "Site B" etc. */
+export function siteName(site: number): string {
+  return BASE_SITES.names[site] ?? `Site ${site + 1}`;
+}
+
+/** Where a base site sits on the globe. */
+export function siteLatLon(regionId: string, site: number): { lat: number; lon: number } {
+  const r = REGIONS.find((x) => x.id === regionId);
+  const [dLat, dLon] = BASE_SITES.offsets[site] ?? [0, 0];
+  return { lat: (r?.lat ?? 0) + dLat, lon: (r?.lon ?? 0) + dLon };
 }
