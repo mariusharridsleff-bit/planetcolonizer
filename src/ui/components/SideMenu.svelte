@@ -1,5 +1,7 @@
 <script lang="ts">
   import { g, showDash, ui, type Panel } from '../game.svelte';
+  import { TECH_IDS } from '../../data';
+  import { hasResearchBuilding, isResearchOpen, isTechAvailable } from '../../core';
   import { newDashboards } from '../dashboards/seen.svelte';
   import dashIcon from '../../../assets/icons/icon-menu-dashboards.svg?raw';
   import baseIcon from '../../../assets/icons/icon-menu-base.svg?raw';
@@ -19,6 +21,10 @@
   ];
 
   let fresh = $derived(newDashboards(g.s).length);
+  // Marius, 08.12: the Research menu appears with the first Research Lab.
+  /** New research to pick while the Lab stands idle. */
+  let pickable = $derived(hasResearchBuilding(g.s) && !g.s.research.active ? TECH_IDS.filter((id) => isTechAvailable(g.s, id)).length : 0);
+  let shownItems = $derived(items.filter((i) => i.id !== 'research' || isResearchOpen(g.s)));
 
   function open(id: Panel) {
     if (id === 'none') return showDash('base');
@@ -28,10 +34,11 @@
 
 <nav class="side" class:open={$ui.menuOpen}>
   <button class="burger" aria-label="Menu" onclick={() => ui.update((u) => ({ ...u, menuOpen: !u.menuOpen }))}>☰</button>
-  {#each items as item}
+  {#each shownItems as item (item.id)}
     <button class="item" class:active={$ui.panel === item.id && (item.id !== 'none' || $ui.baseOpen)} onclick={() => open(item.id)} title={item.label} aria-label={item.label}>
       <span class="icon">{@html item.icon}</span>
       {#if item.id === 'dashboards' && fresh > 0}<span class="dot" title={`${fresh} new`}>{fresh}</span>{/if}
+      {#if item.id === 'research' && pickable > 0}<span class="dot" title={`${pickable} to research`}>{pickable}</span>{/if}
       {#if $ui.menuOpen}<span>{item.label}</span>{/if}
     </button>
   {/each}

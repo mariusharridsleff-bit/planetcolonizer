@@ -1,6 +1,6 @@
 <script lang="ts">
   import { AUTOMATION, AUTOMATION_RULES, BUILDINGS, TECHS } from '../../data';
-  import { isRuleOn, isTechDone, movePowerPriority, powerDraw, ruleValue, setAutomationRule } from '../../core';
+  import { isRuleOn, isRuleUnlocked, isTechDone, movePowerPriority, powerDraw, ruleValue, setAutomationRule } from '../../core';
   import { act, g } from '../game.svelte';
   import { num } from '../format';
   import { CATEGORY_NAMES, catColor } from './util';
@@ -82,14 +82,16 @@
     {#each AUTOMATION_RULES as rule}
       {@const on = isRuleOn(g.s, rule.id)}
       {@const v = ruleValue(g.s, rule.id)}
-      <div class="rule" class:locked={!unlocked}>
+      {@const open = isRuleUnlocked(g.s, rule.id)}
+      <div class="rule" class:locked={!open}>
         <label>
-          <input type="checkbox" checked={on} disabled={!unlocked} onchange={(e) => act((s) => setAutomationRule(s, rule.id, { on: (e.currentTarget as HTMLInputElement).checked }))} />
+          <input type="checkbox" checked={on} disabled={!open} onchange={(e) => act((s) => setAutomationRule(s, rule.id, { on: (e.currentTarget as HTMLInputElement).checked }))} />
           <strong>{rule.name}</strong>
+          {#if !open && rule.tech}<small class="note">Research {TECHS[rule.tech].name}</small>{/if}
         </label>
         <div class="text">{rule.text.replace('{value}', rule.value ? `${v} ${rule.value.unit}` : '')}</div>
         {#if rule.value}
-          <input type="range" min={rule.value.min} max={rule.value.max} step={rule.value.step} value={v} disabled={!unlocked}
+          <input type="range" min={rule.value.min} max={rule.value.max} step={rule.value.step} value={v} disabled={!open}
             aria-label={`${rule.name} threshold`}
             oninput={(e) => act((s) => setAutomationRule(s, rule.id, { value: Number((e.currentTarget as HTMLInputElement).value) }))} />
         {/if}

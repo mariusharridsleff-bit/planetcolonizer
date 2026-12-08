@@ -9,6 +9,8 @@ import { clearDashboardsSeen } from './dashboards/seen.svelte';
 import { BALANCE, RESOURCE_IDS, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
   advance,
+  travelTo,
+  type AlertTarget,
   clearSave,
   createInitialState,
   currentBase,
@@ -189,6 +191,8 @@ export interface UiState {
   /** A building icon clicked on the planet: the base view opens that building's close-up. */
   openBuilding: { baseId: string; type: BuildingId; at: number } | null;
   buyAmount: BuyAmount;
+  /** A shortage hint (Marius, 08.12): open the build menu on this building and flash it. */
+  buildFocus: { type: BuildingId; at: number } | null;
   /** Briefly flash the colony log (alert pointing at a pending message). */
   logFlash: number;
   /** The global dashboard on screen. */
@@ -208,6 +212,7 @@ export const ui = writable<UiState>({
   highlight: null,
   openBuilding: null,
   buyAmount: 1,
+  buildFocus: null,
   logFlash: 0,
   dashTab: 'resources',
   previewLocked: typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev'),
@@ -231,4 +236,23 @@ export function showDash(dash: Dash): void {
 /** Flash buildings on the base dashboard for a few seconds (alerts use this). */
 export function highlight(target: { uid?: number; category?: string }): void {
   ui.update((u) => ({ ...u, highlight: { ...target, until: performance.now() + 4000 } }));
+}
+
+/**
+ * Go where an alert or a shortage hint points: a building, a category, the build menu or a panel.
+ * Shared by the alerts, the top bar and the build menu (Marius, 08.12: a button that jumps to it).
+ */
+export function goTo(t: AlertTarget): void {
+  if (t.panel === 'log') {
+    ui.update((u) => ({ ...u, logFlash: performance.now() }));
+    return;
+  }
+  if (t.panel) {
+    ui.update((u) => ({ ...u, panel: t.panel as Panel }));
+    return;
+  }
+  if (t.baseId && t.baseId !== g.s.currentBaseId) act((s) => travelTo(s, t.baseId!));
+  showDash('base');
+  if (t.build) ui.update((u) => ({ ...u, buildFocus: { type: t.build!, at: performance.now() } }));
+  else if (t.uid !== undefined || t.category) highlight({ uid: t.uid, category: t.category });
 }

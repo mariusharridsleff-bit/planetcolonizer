@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { act, g, ui, type BuyAmount } from '../game.svelte';
-  import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, type BuildingId, type ResourceId } from '../../data';
+  import { act, g, goTo, ui, type BuyAmount } from '../game.svelte';
+  import { BALANCE, BUILD_GROUPS, BUILDINGS, CLICK_ACTIONS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, type BuildingId, type ResourceId } from '../../data';
   import {
     REPAIR_COST, buildBlocker, buildMany, buildableTypes, currentBase, efficiencyOf, idleColonists,
     isBuildingUnlocked, isTechDone, maxBuildable, missingResources, overdrive, repairBuilding,
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
-    buyExtruder, extruderCost, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
   } from '../../core';
   import { costText, notEnoughText, num } from '../format';
   import BuildingArt from '../art/BuildingArt.svelte';
@@ -90,23 +90,56 @@
   }
 
   /** What one press of a build option does with the chosen ×amount. */
-  function buyPlan(id: BuildingId) {
-    const def = BUILDINGS[id];
+  function buyPlan(id: BuildingId): { n: number; cost: ReturnType<typeof buildingCost>; problem: string | null; missing: ResourceId[] } {
     const blocker = buildBlocker(s, base, id);
-    if (blocker && blocker !== 'cost') return { n: 0, cost: buildingCost(base, id), problem: BLOCKER_TEXT[blocker] };
+    if (blocker && blocker !== 'cost') return { n: 0, cost: buildingCost(base, id), problem: BLOCKER_TEXT[blocker], missing: [] };
     const amount = $ui.buyAmount;
     if (amount === 'max') {
       const n = maxBuildable(s, base, id);
-      if (n > 0) return { n, cost: bulkCost(base, id, n), problem: null };
+      if (n > 0) return { n, cost: bulkCost(base, id, n), problem: null, missing: [] };
       const next = buildingCost(base, id);
-      return { n: 0, cost: next, problem: notEnoughText(missingResources(s, next)) };
+      const missing = missingResources(s, next);
+      return { n: 0, cost: next, problem: notEnoughText(missing), missing };
     }
     const room = roomFor(s, base, id);
     const cost = bulkCost(base, id, amount);
-    if (room < amount) return { n: 0, cost, problem: `The dome has beds for only ${room} more` };
+    if (room < amount) return { n: 0, cost, problem: `The dome has beds for only ${room} more`, missing: [] };
     const missing = missingResources(s, cost);
-    return { n: missing.length ? 0 : amount, cost, problem: missing.length ? notEnoughText(missing) : null };
+    return { n: missing.length ? 0 : amount, cost, problem: missing.length ? notEnoughText(missing) : null, missing };
   }
+
+  /**
+   * Shortage hints (Marius, 08.12): for each missing material, what to print (or research) for more,
+   * as a button that jumps there. Leaves out the building itself (a Glass Kiln short of Glass).
+   */
+  function makeHints(missing: ResourceId[], self?: BuildingId): MakeHint[] {
+    return missing.map((r) => howToMake(s, r, base)).filter((h): h is MakeHint => !!h && h.build !== self);
+  }
+  const hintLabel = (h: MakeHint) =>
+    `${h.resource === 'spool' ? 'Spools' : RESOURCES[h.resource].name}: ${h.build ? BUILDINGS[h.build].name + ' ›' : h.research ? 'research ' + TECHS[h.research].name + ' ›' : CLICK_ACTIONS[h.click!].name + ' by hand'}`;
+
+  /** The build menu in categories (Marius, 08.12), in the order of BUILD_GROUPS. */
+  let menuGroups = $derived(
+    BUILD_GROUPS.map((gr) => ({ name: gr.name, ids: types.filter((id) => gr.categories.includes(BUILDINGS[id].category)) })).filter((gr) => gr.ids.length > 0),
+  );
+  /** Building stacks follow the same order as the build menu. */
+  const CATEGORY_ORDER = ['core', ...BUILD_GROUPS.flatMap((gr) => gr.categories)];
+
+  // A shortage hint opens the build menu on the building it names and flashes it.
+  let focusType = $state<BuildingId | null>(null);
+  let focusAt = 0;
+  let menuEl: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    const f = $ui.buildFocus;
+    if (!f || f.at === focusAt) return;
+    focusAt = f.at;
+    showBuild = true;
+    selected = null;
+    focusType = f.type;
+    setTimeout(() => menuEl?.querySelector(`[data-build="${f.type}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+    const t = setTimeout(() => (focusType = null), 4000);
+    return () => clearTimeout(t);
+  });
 
   const artState = (b: PlacedBuilding) =>
     artStateOf(b, base, g.t?.day ?? true, efficiencyOf(b, 1, s.currentBaseId === base.id, upgradeBoost(s, b.type)));
@@ -156,7 +189,8 @@
       list.push(b);
       map.set(b.type, list);
     }
-    return [...map].map(([type, list]) => ({ type, list }));
+    const rank = (type: BuildingId) => CATEGORY_ORDER.indexOf(BUILDINGS[type].category);
+    return [...map].map(([type, list]) => ({ type, list })).sort((a, b) => rank(a.type) - rank(b.type));
   });
 
   /** What a stack makes right now, summed over the buildings that are running. */
@@ -238,6 +272,7 @@
         {#if def.beds}<div class="io">{def.beds} beds</div>{/if}
         {#if def.powerKw > 0}<div class="io">+{def.powerKw} kW{def.solar ? ' (daylight)' : ''}</div>
         {:else if def.powerKw < 0}<div class="io">−{num(powerDraw(s, base, b), 2)} kW{def.workerSlots ? ` at ${Math.round(eff * 100)} %` : ''}</div>{/if}
+        {#if b.pausedUntil !== undefined && !b.enabled}<div class="status" title="Spare the inputs (Process Control): back on by itself, or switch it on now.">⏸ Paused to spare {Object.keys(def.inputs ?? {}).map((r) => RESOURCES[r as ResourceId].name).join(' and ')} · {Math.max(0, Math.ceil(b.pausedUntil - s.simSeconds))} s</div>{/if}
         {#if b.broken}<div class="status warn">⚠ Broken by an Equipment Fault</div>
         {:else if !b.powered && b.enabled}<div class="status warn">No power</div>{/if}
       {/if}
@@ -321,6 +356,14 @@
           <button class:active={b.id === base.id} onclick={() => act((st) => travelTo(st, b.id))}>{b.name}</button>
         {/each}
       </div>
+    {/if}
+    {#if isRuleUnlocked(s, 'spareInputs')}
+      <!-- Marius, 08.12: the simple controller is easy to switch on and off. -->
+      <button class="auto" class:on={isRuleOn(s, 'spareInputs')}
+        title="Spare the inputs (Process Control): a machine pauses for a minute when something it uses runs low and there is plenty of what it makes. For every base."
+        onclick={() => act((st) => setAutomationRule(st, 'spareInputs', { on: !isRuleOn(st, 'spareInputs') }))}>
+        Auto-pause: {isRuleOn(s, 'spareInputs') ? 'On' : 'Off'}
+      </button>
     {/if}
     <button class="turn-on" title="Switch every building on this base on" onclick={onTurnOnAll}>Turn on all</button>
   </header>
@@ -442,16 +485,34 @@
       {/each}
       <span class="hint">Prints are queued. The printer makes one at a time.</span>
     </div>
-    <div class="buildmenu">
-      {#each types as id}
-        {@const def = BUILDINGS[id as BuildingId]}
-        {@const plan = buyPlan(id)}
-        <button class="option" class:short={plan.n === 0} onclick={(e) => onBuild(id, e)}>
-          <span class="row"><strong>{def.name}{plan.n > 1 ? ` ×${plan.n}` : ''}</strong><span>{countOnBase(base, id) ? `${countOnBase(base, id)} here` : ''}</span></span>
-          <small>{def.description}</small>
-          <small class="cost">{costText(plan.cost)}</small>
-          {#if plan.problem}<small class="not-enough">{plan.problem}</small>{/if}
-        </button>
+    <div class="buildmenu" bind:this={menuEl}>
+      {#each menuGroups as gr (gr.name)}
+        <div class="menu-group">
+          <div class="eyebrow group-name">{gr.name}</div>
+          <div class="menu-options">
+            {#each gr.ids as id (id)}
+              {@const def = BUILDINGS[id as BuildingId]}
+              {@const plan = buyPlan(id)}
+              {@const hints = makeHints(plan.missing, id)}
+              <div class="opt" data-build={id} class:flash={focusType === id}>
+                <button class="option" class:short={plan.n === 0} onclick={(e) => onBuild(id, e)}>
+                  <span class="row"><strong>{def.name}{plan.n > 1 ? ` ×${plan.n}` : ''}</strong><span class={`tag cat-${def.category}`}>{def.category}</span></span>
+                  <small>{def.description}</small>
+                  <small class="cost">{costText(plan.cost)}{countOnBase(base, id) ? ` · ${countOnBase(base, id)} here` : ''}</small>
+                  {#if plan.problem}<small class="not-enough">{plan.problem}</small>{/if}
+                </button>
+                {#if hints.length}
+                  <div class="makes">
+                    {#each hints as h (h.resource)}
+                      {#if h.click}<span class="make by-hand" title={h.text}>{hintLabel(h)}</span>
+                      {:else}<button class="make" title={h.text} onclick={() => goTo(makeTarget(h, base.id))}>{hintLabel(h)}</button>{/if}
+                    {/each}
+                  </div>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </div>
       {/each}
     </div>
   {/if}
@@ -511,6 +572,8 @@
   .card.flash { animation: flash 1s ease-in-out 4; }
   @keyframes flash { 50% { border-color: var(--gold); box-shadow: 0 0 14px rgba(242, 193, 78, 0.45); } }
   .repair { border-color: var(--red); color: var(--red); }
+  .auto { margin-left: auto; align-self: center; color: var(--muted); }
+  .auto + .turn-on { margin-left: 0; }
   .turn-on { margin-left: auto; align-self: center; border-color: var(--teal); color: var(--teal); background: rgba(62, 230, 214, 0.08); font-weight: 600; }
   .turn-on:hover { background: rgba(62, 230, 214, 0.16); }
   .stack { border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--card); }
@@ -532,8 +595,15 @@
   .buyrow .active { border-color: var(--teal); color: var(--teal); }
   .buyrow .hint { margin-left: 8px; font-size: 11px; color: var(--muted); }
   .add { align-self: stretch; border-style: dashed; color: var(--teal); align-items: center; justify-content: center; min-height: 60px; font-size: 13px; }
-  .buildmenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 10px; }
-  .option { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; }
+  .buildmenu { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .group-name { margin-bottom: 4px; }
+  .menu-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+  .opt { display: flex; flex-direction: column; border-radius: 3px; }
+  .opt.flash { animation: flash 1s ease-in-out 4; }
+  .option { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; flex: 1 1 auto; }
+  .makes { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 2px 0; }
+  .by-hand { color: var(--muted); border: 1px dashed var(--line); border-radius: 3px; }
+  .make { font-size: 10.5px; padding: 1px 6px; color: var(--teal); border-color: var(--teal-dim, var(--line)); }
   .option small { color: var(--muted); font-size: 11px; }
   .option .cost { color: var(--gold); }
   .deposits { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 4px 0 6px; font-size: 11.5px; }

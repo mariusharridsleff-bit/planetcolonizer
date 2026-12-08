@@ -3,6 +3,12 @@ import { GEN_TECHS } from './generations';
 
 /** Source: "Planetcolonizer – Den første timen", chapter 7. */
 export const TECHS: Record<TechId, TechDef> = {
+  // ---- Phase 1 (Marius, 08.12): the Research Lab comes early, and before the Pressure Dome it can only
+  // research new buildings. This is how most of phase 1 unlocks, one building at a time. ----
+  glassmaking: { id: 'glassmaking', name: 'Glassmaking', costRp: 20, requires: [], early: true, description: 'Sifter and Glass Kiln: Regolith → Silica → Glass, for Solar Panels and the dome.' },
+  foodPreservation: { id: 'foodPreservation', name: 'Food Preservation', costRp: 30, requires: [], early: true, description: 'Ration Store: room for 60 kg more Emergency Rations.' },
+  bulkStorage: { id: 'bulkStorage', name: 'Bulk Storage', costRp: 40, requires: ['glassmaking'], early: true, description: 'Storage Depot: +300 to every storage cap on a base. The dome needs more than one base can store.' },
+  energyStorage: { id: 'energyStorage', name: 'Energy Storage', costRp: 50, requires: ['glassmaking'], early: true, description: 'Battery Bank: keeps the lights on through the night.' },
   roverNavigation: { id: 'roverNavigation', name: 'Rover Navigation', costRp: 50, requires: [], description: 'Unlocks the Rover: survey near a base for small deposits, or explore far regions for big ones.' },
   overdrive: { id: 'overdrive', name: 'Overdrive', costRp: 60, requires: [], description: 'Click a building for double speed for 10 s.' },
   smelting: { id: 'smelting', name: 'Smelting', costRp: 100, requires: ['roverNavigation'], description: 'Unlocks Ore Drill, Smelter, Bauxite Drill and Aluminium Refinery.' },
@@ -19,6 +25,8 @@ export const TECHS: Record<TechId, TechDef> = {
   printerMk2: { id: 'printerMk2', name: 'Printer Mk II', costRp: 100, requires: [], description: 'Prints 50 % faster and two buildings at a time. Unlocks the Print Bay.' },
   largeFormatPrinter: { id: 'largeFormatPrinter', name: 'Large-Format Printer', costRp: 250, requires: ['printerMk2'], description: 'Prints the big structures: the Grand Dome now, SMRs and SuperDomes later.' },
   // Data & AI branch (design doc ch. 9 and 12): simple automation rules.
+  // Marius, 08.12: a simple controller, not an AI. Easy to switch on and off on every base.
+  processControl: { id: 'processControl', name: 'Process Control', costRp: 120, requires: [], description: 'Simple controllers (no AI): a machine pauses for a minute when something it uses runs low and there is plenty of what it makes. A Hydro Box stops drinking the last water while the food store is full. Switch it on or off on any base.' },
   colonyAutomation: { id: 'colonyAutomation', name: 'Colony Automation', costRp: 150, requires: ['roverNavigation'], description: 'Data & AI: simple rules that run the colony for you (Priorities dashboard).' },
   // The exodus (Marius, 03.12): arks wait in orbit, and landing capacity is a bottleneck.
   landingGuidance: { id: 'landingGuidance', name: 'Landing Guidance', costRp: 120, requires: [], description: 'Landing Pad: guided landings for 15 colonists per minute instead of 3 in drop pods.' },

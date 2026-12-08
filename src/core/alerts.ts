@@ -2,9 +2,9 @@
  * Alerts that point the way: each one says what is wrong and where to fix it.
  * Pure function of the state and the latest telemetry, so it can be tested and used headless.
  */
-import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSITS, RESOURCES, TECHS, type BuildingCategory, type TechId } from '../data';
+import { BALANCE, BUILDINGS, DEPOSIT_KINDS, DEPOSITS, RESOURCES, TECHS, type BuildingCategory, type BuildingId, type TechId } from '../data';
 import { REPAIR_COST } from './actions';
-import { consumptionPerColonist, depositFactor, hasBuilding, hasResearchBuilding, isBuildingUnlocked, isTechAvailable, rationsSeconds, totalBeds } from './queries';
+import { consumptionPerColonist, depositFactor, hasBuilding, hasResearchBuilding, howToMake, isBuildingUnlocked, isTechAvailable, rationsSeconds, totalBeds, type MakeHint } from './queries';
 import { arkName, bedsForNextArk, orbitSecondsLeft } from './systems/arrivals';
 import type { GameState } from './state';
 import type { Telemetry } from './tick';
@@ -20,6 +20,13 @@ export interface AlertTarget {
   category?: BuildingCategory;
   /** Open a global panel instead. */
   panel?: 'research' | 'regions' | 'log';
+  /** Open the build menu on this building (shortage hints, Marius 08.12). */
+  build?: BuildingId;
+}
+
+/** Where a "how to make more" hint takes you: the building in the build menu, or the Research menu. */
+export function makeTarget(hint: MakeHint, baseId: string): AlertTarget {
+  return hint.build ? { baseId, build: hint.build } : { panel: 'research' };
 }
 
 export interface Alert {
@@ -30,9 +37,9 @@ export interface Alert {
 }
 
 const LIFE = [
-  { id: 'oxygen', category: 'oxygen', fix: 'an O₂ Generator', more: 'more O₂ Generators' },
-  { id: 'water', category: 'water', fix: 'an Ice Extractor', more: 'more Ice Extractors' },
-  { id: 'food', category: 'food', fix: 'a Hydro Box', more: 'more Hydro Boxes' },
+  { id: 'oxygen', category: 'oxygen' },
+  { id: 'water', category: 'water' },
+  { id: 'food', category: 'food' },
 ] as const;
 
 /** "12:30", or "2 h 24 min" for long spans. */
@@ -80,8 +87,8 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
     alerts.push({
       id: 'rations',
       level: 'danger',
-      text: `On Emergency Rations (${span(rationsSeconds(state))} left): half speed, manual work 50 %. Grow more food`,
-      target: { baseId: current, category: 'food' },
+      text: `On Emergency Rations (${span(rationsSeconds(state))} left): half speed, manual work 50 %. ${howToMake(state, 'food')?.text ?? 'Grow more food'}`,
+      target: (() => { const h = howToMake(state, 'food'); return h ? makeTarget(h, current) : { baseId: current, category: 'food' as const }; })(),
     });
   }
 
@@ -93,11 +100,15 @@ export function getAlerts(state: GameState, t: Telemetry | null): Alert[] {
     const rate = t?.rates[life.id] ?? -consumptionPerColonist(state, life.id) * people;
     const name = RESOURCES[life.id].name;
     const warnAt = life.id === 'food' ? BALANCE.alerts.foodWarningSeconds : BALANCE.alerts.lifeWarningSeconds;
+    // Marius, 08.12: say what to print for more, and take the player straight to it.
+    const hint = howToMake(state, life.id);
+    const fix = hint ? `. ${hint.text}` : '';
+    const target = hint ? makeTarget(hint, current) : { baseId: current, category: life.category };
     if (amount <= 0 && state.colonists > 0) {
-      alerts.push({ id: `life-${life.id}`, level: 'danger', text: `Out of ${name}! Colonists are dying. Build ${life.fix}`, target: { baseId: current, category: life.category } });
+      alerts.push({ id: `life-${life.id}`, level: 'danger', text: `Out of ${name}! Colonists are dying${fix}`, target });
     } else if (rate < 0 && amount / -rate < warnAt) {
       const then = life.id === 'food' && state.rations > 0 ? ' (then Emergency Rations, half speed)' : '';
-      alerts.push({ id: `life-${life.id}`, level: 'warn', text: `${name} runs out in ${mmss(amount / -rate)}${then}. Build ${life.more}`, target: { baseId: current, category: life.category } });
+      alerts.push({ id: `life-${life.id}`, level: 'warn', text: `${name} runs out in ${mmss(amount / -rate)}${then}${fix}`, target });
     }
   }
 

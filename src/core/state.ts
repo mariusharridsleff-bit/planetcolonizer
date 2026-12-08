@@ -42,6 +42,8 @@ export interface PlacedBuilding {
   upgradeTo?: BuildingId;
   /** Switched off by an automation rule (and switched on again by it). */
   autoOff?: boolean;
+  /** Paused by Spare the inputs until this sim second (Process Control, 08.12). */
+  pausedUntil?: number;
   /** Stopped by an Equipment Fault until repaired. */
   broken?: boolean;
   /** Seconds left of a stall (Frozen Pipe, Sand Clog). Runs again by itself. */

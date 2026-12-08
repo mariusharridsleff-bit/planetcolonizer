@@ -15,5 +15,5 @@ export { messageDef } from './systems/events';
 export { powerDraw } from './systems/power';
 export { markScenesSeen, sceneTriggered } from './systems/scenes';
 export { HISTORY_EXTRA } from './systems/history';
-export { isRuleOn, ruleValue } from './systems/automation';
+export { isRuleOn, isRuleUnlocked, ruleValue } from './systems/automation';
 export type { BuildingRun, Flows } from './systems/production';

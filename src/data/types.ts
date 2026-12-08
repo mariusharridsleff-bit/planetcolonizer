@@ -169,6 +169,10 @@ export type BuildingId =
   | GenHousingId;
 
 export type TechId =
+  | 'glassmaking'
+  | 'foodPreservation'
+  | 'bulkStorage'
+  | 'energyStorage'
   | 'roverNavigation'
   | 'overdrive'
   | 'smelting'
@@ -182,6 +186,7 @@ export type TechId =
   | 'printerMk2'
   | 'largeFormatPrinter'
   | 'colonyAutomation'
+  | 'processControl'
   | 'landingGuidance'
   | 'orbitalLogistics'
   | 'heavyIndustry'
@@ -217,6 +222,11 @@ export interface TechDef {
   surveyMultiplier?: number;
   /** Every building of these kinds works this many times harder once researched (generations). */
   boost?: Partial<Record<BuildingCategory, number>>;
+  /**
+   * Phase 1 research (Marius, 08.12): can be researched before the Pressure Dome stands. Everything
+   * else waits for the dome, so the early Lab only unlocks new buildings.
+   */
+  early?: boolean;
   /** Researching this starts a new phase. */
   startsPhase?: 3 | 4;
 }

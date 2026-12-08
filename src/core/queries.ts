@@ -19,6 +19,8 @@ import {
   type ResourceAmounts,
   type ResourceId,
   type TechId,
+  CLICK_ACTIONS,
+  type ClickActionId,
 } from '../data';
 import type { Base, GameState, PlacedBuilding } from './state';
 
@@ -260,12 +262,116 @@ export function upgradeExtraBeds(from: BuildingId, to: BuildingId): number {
   return Math.max(0, (BUILDINGS[to].beds ?? 0) - (BUILDINGS[from].beds ?? 0));
 }
 
+/** Manual work buttons, opened step by step. */
+export function isClickUnlocked(state: GameState, id: ClickActionId): boolean {
+  switch (id) {
+    case 'mineRegolith':
+    case 'makeSpool':
+      return true;
+    case 'digIce':
+      return (state.stats.produced.regolith ?? 0) >= 20;
+    case 'meltIce':
+      return (state.stats.produced.ice ?? 0) > 0;
+    case 'siftSilica':
+      return state.stats.everBuilt.includes('sifter');
+    case 'electrolyze':
+      return state.resources.oxygen < 25 || (state.stats.produced.oxygen ?? 0) > 0;
+  }
+}
+
 export function isTechDone(state: GameState, tech: TechId): boolean {
   return state.research.done.includes(tech);
 }
 
+/**
+ * Research you can start now. Before the Pressure Dome only phase 1 research (new buildings) is
+ * offered (Marius, 08.12); the rest of the tree opens with the dome.
+ */
 export function isTechAvailable(state: GameState, tech: TechId): boolean {
-  return !isTechDone(state, tech) && TECHS[tech].requires.every((r) => isTechDone(state, r));
+  const def = TECHS[tech];
+  return !isTechDone(state, tech) && (def.early === true || state.domeAt !== null) && def.requires.every((r) => isTechDone(state, r));
+}
+
+/** The Research menu shows up once the first Research Lab is printed (Marius, 08.12). */
+export function isResearchOpen(state: GameState): boolean {
+  return hasResearchBuilding(state) || state.research.done.length > 0 || state.research.active !== null;
+}
+
+/** Research you can't start yet and is not shown (Marius, 08.12: don't show the whole tree at the start). */
+export function hiddenTechCount(state: GameState): number {
+  return (Object.keys(TECHS) as TechId[]).filter((id) => !isTechDone(state, id) && !isTechAvailable(state, id) && state.research.active !== id).length;
+}
+
+/** The research that unlocks a building, or null when it unlocks some other way. */
+export function techForBuilding(type: BuildingId): TechId | null {
+  const u = BUILDINGS[type].unlock;
+  return u.kind === 'research' ? u.tech : null;
+}
+
+/**
+ * How to get more of a resource (Marius, 08.12: when you need water, say what to buy). The best
+ * building you can print on this base that makes it, or the research or building that unlocks one.
+ */
+export interface MakeHint {
+  resource: ResourceId;
+  /** Print this (it is unlocked and can stand on the base). */
+  build: BuildingId | null;
+  /** Or research this first. */
+  research: TechId | null;
+  /** Or make it by hand (Manual work) while nothing can be printed for it. */
+  click?: ClickActionId;
+  /** Short English text for the UI: "Print a Glass Kiln". */
+  text: string;
+}
+
+export function howToMake(state: GameState, resource: ResourceId, base: Base = currentBase(state)): MakeHint | null {
+  const makers = (Object.keys(BUILDINGS) as BuildingId[]).filter((id) => {
+    const def = BUILDINGS[id];
+    if (id === 'escapeCapsule' || !((def.outputs?.[resource] ?? 0) > 0)) return false;
+    return !def.deposit || (base.deposits?.[def.deposit]?.size ?? 0) > 0;
+  });
+  // Spools also come from Spool Extruders on Regolith Scrapers.
+  if (resource === 'spool' && !makers.includes('regolithScraper')) makers.unshift('regolithScraper');
+  const output = (id: BuildingId) => BUILDINGS[id].outputs?.[resource] ?? (id === 'regolithScraper' ? 0.01 : 0);
+  const printable = makers.filter((id) => !UPGRADE_ONLY.has(id) && isBuildingUnlocked(state, id) && !(BUILDINGS[id].unique && hasBuilding(base, id, false)));
+  const name = RESOURCES[resource].name;
+  if (printable.length) {
+    const best = printable.sort((a, b) => output(b) - output(a))[0]!;
+    const def = BUILDINGS[best];
+    const short = (Object.keys(def.inputs ?? {}) as ResourceId[]).filter((id) => amountAt(state, id, base) < 1);
+    const feed = short.length ? ` (it needs ${short.map((id) => RESOURCES[id].name).join(' and ')})` : '';
+    const what = resource === 'spool' && best === 'regolithScraper' ? 'Regolith Scrapers with Spool Extruders' : `a ${def.name}`;
+    return { resource, build: best, research: null, text: `Print ${what} for more ${name}${feed}` };
+  }
+  // Nothing printable yet: by hand, if a manual action makes it (Mine Regolith, Make Spool…).
+  const byHand = (Object.keys(CLICK_ACTIONS) as ClickActionId[]).find(
+    (id) => ((CLICK_ACTIONS[id].outputs[resource] ?? 0) > 0 || (resource === 'spool' && id === 'makeSpool')) && isClickUnlocked(state, id),
+  );
+  if (byHand) return { resource, build: null, research: null, click: byHand, text: `${CLICK_ACTIONS[byHand].name} by hand (Manual work) for more ${name}` };
+  // Then follow each maker's unlock back (Glass Kiln ← Sifter ← Glassmaking) to a
+  // building to print first, or the cheapest research that opens the way.
+  let first: BuildingId | null = null;
+  const techs: TechId[] = [];
+  for (const id of makers) {
+    let step: BuildingId = id;
+    for (let i = 0; i < 5; i++) {
+      const u = BUILDINGS[step].unlock;
+      if (u.kind === 'research') {
+        if (!isTechDone(state, u.tech)) techs.push(u.tech);
+        break;
+      }
+      if (u.kind !== 'built') break;
+      if (isBuildingUnlocked(state, u.building) && !UPGRADE_ONLY.has(u.building)) {
+        first ??= u.building;
+        break;
+      }
+      step = u.building;
+    }
+  }
+  if (first) return { resource, build: first, research: null, text: `Print a ${BUILDINGS[first].name} first, it opens the way to more ${name}` };
+  const ready = techs.filter((t) => isTechAvailable(state, t)).sort((a, b) => TECHS[a].costRp - TECHS[b].costRp)[0];
+  if (ready) return { resource, build: null, research: ready, text: `Research ${TECHS[ready].name} for more ${name}` };
+  return null;
 }
 
 export function isBuildingUnlocked(state: GameState, type: BuildingId): boolean {

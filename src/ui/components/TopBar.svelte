@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { g } from '../game.svelte';
+  import { g, goTo } from '../game.svelte';
   import { BALANCE, RESOURCES, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
-  import { amountAt, currentBase, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
+  import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange } from '../../core';
   import { flip as flipAnim } from 'svelte/animate';
   import { fade } from 'svelte/transition';
 
@@ -15,6 +15,16 @@
   let shown = $derived(MATERIALS.filter((id) => id === 'regolith' || id === 'spool' || (s.stats.produced[id] ?? 0) > 0 || amountAt(s, id) > 0));
   let flip = $derived(secondsToDaylightChange(s));
   let afk = $derived(isAfk(s, g.now));
+
+  /** Marius, 08.12: click a resource to jump to what makes more of it. */
+  function hintFor(id: ResourceId): string {
+    const h = howToMake(s, id);
+    return h ? `\n${h.text}.${h.click ? '' : ' Click to go there.'}` : '';
+  }
+  function more(id: ResourceId) {
+    const h = howToMake(s, id);
+    if (h && !h.click) goTo(makeTarget(h, s.currentBaseId));
+  }
 </script>
 
 <header class="topbar">
@@ -23,11 +33,11 @@
   <div class="group">
     {#each LIFE as id}
       {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
-      <div class="res" class:warn={amountAt(s, id) < storageCap(s, id) * 0.1} title={RESOURCES[id].name}>
+      <button class="res" class:warn={amountAt(s, id) < storageCap(s, id) * 0.1} title={RESOURCES[id].name + hintFor(id)} onclick={() => more(id)}>
         <span class="label">{RESOURCES[id].name}</span>
         <span class="value">{amount(id, amountAt(s, id))}</span>
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>
-      </div>
+      </button>
     {/each}
     <div class="res rations" class:active={s.onRations}
       title={`Emergency Rations: eaten when Food is empty. 1 kg covers ${num(1 / BALANCE.rations.useShare)} kg Food. While you live on them everything runs at half speed and manual work gives 50 % (food buildings keep full speed). Refilled from spare Food, up to ${num(rationsCap(s))} kg. Each Ration Store keeps more.`}>
@@ -68,11 +78,11 @@
     {#if !isPooled(s) && s.bases.length > 1}<div class="where">{currentBase(s).name}</div>{/if}
     {#each shown as id (id)}
       {@const r = shownRate(g.rates[id] ?? 0, amountAt(s, id), storageCap(s, id))}
-      <div class="res" animate:flipAnim={{ duration: 250 }} in:fade={{ duration: 250 }} out:fade={{ duration: 150 }} title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})`}>
+      <button class="res" animate:flipAnim={{ duration: 250 }} in:fade={{ duration: 250 }} out:fade={{ duration: 150 }} title={`${RESOURCES[id].name} (cap ${num(storageCap(s, id))})${hintFor(id)}`} onclick={() => more(id)}>
         <span class="label">{RESOURCES[id].name}</span>
         <span class="value">{amount(id, amountAt(s, id))}</span>
         <span class="rate" class:neg={r < 0}>{rate(r)}</span>
-      </div>
+      </button>
     {/each}
   </div>
 </header>
@@ -89,6 +99,8 @@
   .group.local { position: relative; }
   .where { position: absolute; top: -7px; left: 14px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
   .res { display: flex; flex-direction: column; min-width: 78px; }
+  button.res { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  button.res:hover .label { color: var(--teal); }
   .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
   .value { font-size: 15px; font-variant-numeric: tabular-nums; }
   .rate { font-size: 11px; color: var(--teal); font-variant-numeric: tabular-nums; }

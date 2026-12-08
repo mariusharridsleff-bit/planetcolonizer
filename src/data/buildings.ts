@@ -1,4 +1,4 @@
-import type { BuildingDef, BuildingId } from './types';
+import type { BuildingCategory, BuildingDef, BuildingId } from './types';
 import { GEN_HOUSING } from './generations';
 
 /**
@@ -31,13 +31,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   iceExtractor: {
     id: 'iceExtractor', name: 'Ice Extractor', category: 'water',
     costGrowth: 1.12, cost: { spool: 3, regolith: 60 }, powerKw: -2, outputs: { water: 0.3 }, workerSlots: 2,
-    printSeconds: 15, deposit: 'ice', unlock: { kind: 'built', building: 'solarPanel' },
+    printSeconds: 15, deposit: 'ice', unlock: { kind: 'start' },
     description: 'Digs and melts ice into drinking water. Water T1.',
   },
   o2Generator: {
     id: 'o2Generator', name: 'O₂ Generator', category: 'oxygen',
     costGrowth: 1.12, cost: { spool: 2, regolith: 40 }, powerKw: -2, inputs: { water: 0.12 }, outputs: { oxygen: 0.18 },
-    workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    workerSlots: 2, printSeconds: 15, unlock: { kind: 'start' },
     description: 'Splits water into oxygen. Oxygen T1.',
   },
   hydroBox: {
@@ -45,7 +45,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     costGrowth: 1.12, cost: { spool: 2, regolith: 30, water: 20 }, powerKw: -1, inputs: { water: 0.03 },
     // Balance 02.12: 0.02 kg/s fed under 3 people with two workers, so food ran out right after the dome.
     outputs: { food: 0.04 }, workerSlots: 2, printSeconds: 15, upgradesTo: 'greenhouse',
-    unlock: { kind: 'built', building: 'iceExtractor' }, description: 'Grows food from water. Food T1.',
+    unlock: { kind: 'start' }, description: 'Grows food from water. Food T1.',
   },
   // Balance 01.12: the dome is built in four stages, so the long wait for Glass has goals in between.
   // Each stage is upgraded in place; the price of a stage is the difference to the one before.
@@ -53,7 +53,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   domeFoundation: {
     id: 'domeFoundation', name: 'Dome Foundation', category: 'project',
     cost: { spool: 10, regolith: 200 }, powerKw: 0, workerSlots: 0,
-    printSeconds: 20, unique: true, upgradesTo: 'domeFrame', unlock: { kind: 'built', building: 'o2Generator' },
+    printSeconds: 20, unique: true, upgradesTo: 'domeFrame', unlock: { kind: 'start' },
     description: 'Stage 1 of 4 of the Pressure Dome: a sealed ring in the regolith.',
   },
   domeFrame: {
@@ -85,25 +85,25 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   batteryBank: {
     id: 'batteryBank', name: 'Battery Bank', category: 'battery',
     costGrowth: 1.1, cost: { spool: 4, regolith: 80 }, powerKw: 0, batteryKj: 2400, workerSlots: 0, printSeconds: 15, upgradesTo: 'batteryBank2',
-    // Balance 01.12: a small goal before the dome brings the first night.
-    unlock: { kind: 'built', building: 'domeFrame' }, description: 'Stores 2 400 kJ (10 kW for 4 minutes).',
+    // Marius, 08.12: unlocked by research (Energy Storage) in phase 1.
+    unlock: { kind: 'research', tech: 'energyStorage' }, description: 'Stores 2 400 kJ (10 kW for 4 minutes).',
   },
   researchLab: {
     id: 'researchLab', name: 'Research Lab', category: 'research',
     costGrowth: 1.07, cost: { spool: 5, regolith: 100 }, powerKw: -3, rpPerWorker: 0.5, workerSlots: 4, printSeconds: 20, upgradesTo: 'researchInstitute',
-    unlock: { kind: 'built', building: 'pressureDome' }, description: '0.5 RP/s per researcher, up to 4.',
+    unlock: { kind: 'built', building: 'regolithScraper' }, description: '0.5 RP/s per researcher, up to 4.',
   },
   storageDepot: {
     id: 'storageDepot', name: 'Storage Depot', category: 'storage',
     costGrowth: 1.25, cost: { spool: 3, regolith: 120, glass: 10 }, powerKw: 0, storageBonus: 300, workerSlots: 0, printSeconds: 10,
     // Balance 01.12: needed in phase 1, the Pressure Dome costs more than one base can store.
-    unlock: { kind: 'built', building: 'glassKiln' }, description: '+300 to every storage cap on this base.',
+    unlock: { kind: 'research', tech: 'bulkStorage' }, description: '+300 to every storage cap on this base.',
   },
   // Marius, 08.12: a way to keep more Emergency Rations. Cheap at first, but each one costs 35 % more.
   rationStore: {
     id: 'rationStore', name: 'Ration Store', category: 'storage',
     costGrowth: 1.35, cost: { spool: 2, regolith: 80, glass: 8 }, powerKw: 0, rationsBonus: 60, workerSlots: 0, printSeconds: 10,
-    unlock: { kind: 'built', building: 'hydroBox' },
+    unlock: { kind: 'research', tech: 'foodPreservation' },
     description: 'Sealed racks for 60 kg more Emergency Rations. Packed from spare Food like the rest.',
   },
   oreDrill: {
@@ -336,7 +336,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   sifter: {
     id: 'sifter', name: 'Sifter', category: 'factory',
     costGrowth: 1.12, cost: { spool: 3, regolith: 50 }, powerKw: -1, inputs: { regolith: 0.4 }, outputs: { silica: 0.2 },
-    workerSlots: 2, printSeconds: 15, unlock: { kind: 'built', building: 'solarPanel' },
+    workerSlots: 2, printSeconds: 15, unlock: { kind: 'research', tech: 'glassmaking' },
     description: 'Sifts Silica out of Regolith (2 kg Regolith → 1 kg Silica).',
   },
   glassKiln: {
@@ -376,3 +376,18 @@ export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 export const UPGRADE_ONLY: ReadonlySet<BuildingId> = new Set(
   BUILDING_IDS.flatMap((id) => (BUILDINGS[id].upgradesTo && !BUILDINGS[BUILDINGS[id].upgradesTo!].buildable ? [BUILDINGS[id].upgradesTo!] : [])),
 );
+
+/**
+ * Groups in the build menu (Marius, 08.12: the print options sorted into categories, like the
+ * buildings on the base). In this order; several categories can share one group.
+ */
+export const BUILD_GROUPS: { name: string; categories: BuildingCategory[] }[] = [
+  { name: 'Dome & Housing', categories: ['project', 'housing'] },
+  { name: 'Power', categories: ['power', 'battery'] },
+  { name: 'Life Support', categories: ['oxygen', 'water', 'food'] },
+  { name: 'Mining', categories: ['mine'] },
+  { name: 'Factories', categories: ['factory'] },
+  { name: 'Landing', categories: ['landing'] },
+  { name: 'Storage', categories: ['storage'] },
+  { name: 'Research', categories: ['research'] },
+];

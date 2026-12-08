@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { act, g, highlight, showDash, ui } from '../game.svelte';
-  import { getAlerts, travelTo, type Alert } from '../../core';
+  import { g, goTo } from '../game.svelte';
+  import { getAlerts, type Alert } from '../../core';
   import { sfx } from '../feedback';
 
   /** Alerts that point the way: click one to jump to the right dashboard and building. */
@@ -15,20 +15,7 @@
     seen = new Set(alerts.map((a) => a.id));
   });
 
-  function go(a: Alert) {
-    const t = a.target;
-    if (t.panel === 'log') {
-      ui.update((u) => ({ ...u, logFlash: performance.now() }));
-      return;
-    }
-    if (t.panel) {
-      ui.update((u) => ({ ...u, panel: t.panel as 'research' | 'regions' }));
-      return;
-    }
-    if (t.baseId && t.baseId !== g.s.currentBaseId) act((s) => travelTo(s, t.baseId!));
-    showDash('base');
-    if (t.uid !== undefined || t.category) highlight({ uid: t.uid, category: t.category });
-  }
+  const go = (a: Alert) => goTo(a.target);
 </script>
 
 {#if alerts.length}

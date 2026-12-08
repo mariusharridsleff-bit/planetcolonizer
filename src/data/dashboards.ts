@@ -61,7 +61,7 @@ export const TERRAFORMING_METERS = [
  * Automation rules (design doc ch. 12, "Regler"). They open with the Colony Automation research
  * (the Data & AI branch). `value` is the player-set threshold, if the rule has one.
  */
-export type AutomationRuleId = 'solarOnDeficit' | 'labsOffInBrownout' | 'autoRepair' | 'idleToWork';
+export type AutomationRuleId = 'solarOnDeficit' | 'labsOffInBrownout' | 'autoRepair' | 'idleToWork' | 'spareInputs';
 
 export interface AutomationRuleDef {
   id: AutomationRuleId;
@@ -69,6 +69,10 @@ export interface AutomationRuleDef {
   /** "{value}" is replaced by the threshold. */
   text: string;
   value?: { default: number; min: number; max: number; step: number; unit: string };
+  /** The research that opens this rule (default: Colony Automation). */
+  tech?: TechId;
+  /** On by itself once researched, until the player switches it off. */
+  defaultOn?: boolean;
 }
 
 export const AUTOMATION_RULES: AutomationRuleDef[] = [
@@ -76,12 +80,18 @@ export const AUTOMATION_RULES: AutomationRuleDef[] = [
   { id: 'labsOffInBrownout', name: 'Save the grid', text: 'Switch Research Labs off during a brownout, and on again when it is over' },
   { id: 'autoRepair', name: 'Auto repair', text: 'Repair broken buildings right away (1 Spool each)' },
   { id: 'idleToWork', name: 'No idle hands', text: 'Put idle colonists to work: oxygen, water and food first' },
+  // Marius, 08.12: a simple controller (not an AI) that pauses a machine for a short while when what it
+  // uses runs low and there is plenty of what it makes, e.g. a Hydro Box when water is low and food plentiful.
+  { id: 'spareInputs', name: 'Spare the inputs', tech: 'processControl', defaultOn: true, text: 'Pause a machine for a minute when something it uses is under {value} of its store and everything it makes is over 80 %', value: { default: 20, min: 5, max: 50, step: 5, unit: '%' } },
 ];
 
 export const AUTOMATION = {
   /** Seconds between two automation checks. */
   intervalSeconds: 2,
   tech: 'colonyAutomation' as TechId,
+  /** Spare the inputs: how long a pause lasts, and when what a machine makes counts as plenty. */
+  pauseSeconds: 60,
+  plentyShare: 0.8,
 } as const;
 
 /** History samples for the Statistics dashboard: one every `everySeconds`, at most `maxPoints`. */

@@ -1,7 +1,7 @@
 import type { GameState } from '../core';
-import { ARRIVALS, BUILDINGS, RESOURCES, type BuildingId, type ResourceAmounts, type ResourceId } from '../data';
+import { ARRIVALS, BUILDINGS, RESOURCES, TECHS, type BuildingId, type ResourceAmounts, type ResourceId } from '../data';
 import { clock, costText } from './format';
-import { amountAt, arkName, bedsForNextArk, buildingCost, hasBuilding, isBuildingUnlocked, missingResources, upgradeCost } from '../core';
+import { amountAt, arkName, bedsForNextArk, buildingCost, hasBuilding, isBuildingUnlocked, missingResources, techForBuilding, upgradeCost } from '../core';
 
 /** The dome stages in order (Balance 01.12): each one is an upgrade of the one before. */
 const DOME_STAGES: BuildingId[] = ['domeFoundation', 'domeFrame', 'domeGlazing', 'pressureDome'];
@@ -29,6 +29,18 @@ function feedGoal(s: GameState, rate: number): { title: string; text: string } |
   return { title: 'Grow more food', text: `Your colony eats ${Math.abs(rate * 60).toFixed(1)} kg Food per minute more than it grows. ${how}` };
 }
 
+/**
+ * A goal that needs a building (Marius, 08.12: most of phase 1 unlocks through research). While it
+ * is locked, the goal says which research unlocks it, or that it is being researched.
+ */
+function printGoal(s: GameState, id: BuildingId, title: string, text: string): { title: string; text: string } {
+  const tech = techForBuilding(id);
+  if (isBuildingUnlocked(s, id) || !tech) return { title, text };
+  const name = TECHS[tech].name;
+  if (s.research.active === tech) return { title, text: `Researching ${name} in the Research Lab. Then: ${text}` };
+  return { title, text: `Research ${name} in the Research Lab (Research menu on the left). Then: ${text}` };
+}
+
 /** The "next goal" hint on the right. Always something 30 s – 5 min away (design rule). */
 export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>> = {}): { title: string; text: string } {
   const built = (id: BuildingId) => s.stats.everBuilt.includes(id);
@@ -41,14 +53,16 @@ export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>
     return { title: 'Automate mining', text: 'Make Spools from Regolith and print a Regolith Scraper.' };
   if (!built('iceExtractor') || !built('o2Generator'))
     return { title: 'Breathe easy', text: 'Your oxygen is running out. Print an Ice Extractor and an O₂ Generator.' };
+  if (!built('researchLab'))
+    return { title: 'Start research', text: 'Print a Research Lab. Until the dome stands it works out how to print new buildings, one at a time.' };
   if (!built('sifter') || !built('glassKiln'))
-    return { title: 'Make glass', text: 'Everything from here needs Glass. Print a Sifter (Regolith → Silica) and a Glass Kiln (Silica → Glass).' };
+    return printGoal(s, 'sifter', 'Make glass', 'Everything from here needs Glass. Print a Sifter (Regolith → Silica) and a Glass Kiln (Silica → Glass).');
   if (!built('hydroBox')) return { title: 'Grow food', text: 'Print a Hydro Box before your food runs out.' };
 
   // Phase 1 ends with the Pressure Dome, built in four stages.
   if (s.domeAt === null) {
     if (!built('storageDepot'))
-      return { title: 'More room', text: 'The dome needs more Glass and Regolith than one base can store. Print a Storage Depot.' };
+      return printGoal(s, 'storageDepot', 'More room', 'The dome needs more Glass and Regolith than one base can store. Print a Storage Depot.');
     const stage = alpha.buildings.find((b) => DOME_STAGES.includes(b.upgradeTo ?? b.type));
     if (!stage)
       return { title: 'Lay the foundation', text: `Print the Dome Foundation (${costText(buildingCost(alpha, 'domeFoundation'))}), stage 1 of 4 of the Pressure Dome.` + waitingOn(s, buildingCost(alpha, 'domeFoundation')) };
@@ -56,7 +70,7 @@ export function nextGoal(s: GameState, rates: Partial<Record<ResourceId, number>
       return { title: `Printing the ${BUILDINGS[stage.upgradeTo ?? stage.type].name}`, text: 'Meanwhile: more Glass Kilns make the next stage come faster.' };
     const next = BUILDINGS[stage.type].upgradesTo;
     if (next === 'domeGlazing' && !built('batteryBank'))
-      return { title: 'Prepare for the night', text: 'Once the dome stands, the sun sets. Print a Battery Bank to keep the lights on.' };
+      return printGoal(s, 'batteryBank', 'Prepare for the night', 'Once the dome stands, the sun sets. Print a Battery Bank to keep the lights on.');
     if (next) {
       const cost = upgradeCost(stage.type, next);
       const kilns = alpha.buildings.filter((b) => b.type === 'glassKiln').length;

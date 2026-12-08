@@ -47,6 +47,7 @@ import {
   idleColonists,
   isBuildingUnlocked,
   isTechAvailable,
+  isClickUnlocked,
   isTechDone,
   storageCap,
   upgradeCost,
@@ -73,22 +74,6 @@ function capsuleBase(state: GameState): Base {
 }
 
 // ---------- Clicks ----------
-
-export function isClickUnlocked(state: GameState, id: ClickActionId): boolean {
-  switch (id) {
-    case 'mineRegolith':
-    case 'makeSpool':
-      return true;
-    case 'digIce':
-      return (state.stats.produced.regolith ?? 0) >= 20;
-    case 'meltIce':
-      return (state.stats.produced.ice ?? 0) > 0;
-    case 'siftSilica':
-      return state.stats.everBuilt.includes('sifter');
-    case 'electrolyze':
-      return state.resources.oxygen < 25 || (state.stats.produced.oxygen ?? 0) > 0;
-  }
-}
 
 function clickYield(state: GameState, id: ClickActionId): number {
   const def = CLICK_ACTIONS[id];
@@ -262,6 +247,7 @@ export function toggleBuilding(state: GameState, uid: number, now = Date.now()):
   if (!found || found.building.type === 'escapeCapsule') return false;
   markActive(state, now);
   found.building.enabled = !found.building.enabled;
+  delete found.building.pausedUntil;
   return true;
 }
 
@@ -435,11 +421,10 @@ export function movePowerPriority(state: GameState, baseId: string, category: st
 
 /** Switch an automation rule on or off, or change its threshold (needs Colony Automation). */
 export function setAutomationRule(state: GameState, id: AutomationRuleId, patch: { on?: boolean; value?: number }, now = Date.now()): boolean {
-  if (!isTechDone(state, AUTOMATION.tech)) return false;
   const def = AUTOMATION_RULES.find((r) => r.id === id);
-  if (!def) return false;
+  if (!def || !isTechDone(state, def.tech ?? AUTOMATION.tech)) return false;
   markActive(state, now);
-  const rule = (state.automation.rules[id] ??= { on: false });
+  const rule = (state.automation.rules[id] ??= { on: !!def.defaultOn });
   if (patch.on !== undefined) rule.on = patch.on;
   if (patch.value !== undefined && def.value) rule.value = Math.max(def.value.min, Math.min(def.value.max, patch.value));
   return true;

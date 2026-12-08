@@ -94,7 +94,7 @@ describe('Emergency Rations (Marius, 02.12)', () => {
     s.colonists = 10;
     const t = advance(s, 0.1, NOW);
     const food = getAlerts(s, t).find((a) => a.id === 'life-food');
-    expect(food?.text).toMatch(/Hydro Boxes/);
+    expect(food?.text).toMatch(/Print a Hydro Box/);
     expect(nextGoal(s, t?.rates).title).toBe('Grow more food');
   });
 });

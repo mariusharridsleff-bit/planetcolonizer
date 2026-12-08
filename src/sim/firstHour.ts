@@ -131,7 +131,7 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
   { id: 'kilns5', label: 'Five Glass Kilns', test: (s) => s.bases[0]!.buildings.filter((b) => b.type === 'glassKiln' && b.status === 'active').length >= 5 },
   { id: 'dome', label: 'Pressure Dome (phase 2)', target: 15, test: (s) => s.domeAt !== null },
   { id: 'firstColonist', label: 'First colonist (Not Alone)', target: 15, test: (s) => s.stats.colonistsArrived > 0 },
-  { id: 'lab', label: 'Research Lab', target: 17, test: (s) => s.stats.everBuilt.includes('researchLab') },
+  { id: 'lab', label: 'Research Lab', target: 3, test: (s) => s.stats.everBuilt.includes('researchLab') },
   { id: 'rover', label: 'Rover Navigation researched', target: 20, test: (s) => s.research.done.includes('roverNavigation') },
   { id: 'explored', label: 'Rover finds a second region', target: 24, test: (s) => s.exploredRegions.length >= 2 },
   { id: 'beta', label: 'Base Beta founded (Two Bases)', target: 30, test: (s) => s.bases.length >= 2 },
@@ -148,10 +148,11 @@ const MILESTONES: { id: string; label: string; target?: number; test: (s: GameSt
 ];
 
 /** Build orders per base role, roughly as in chapter 11 of the plan. */
-const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'storageDepot', 'glassKiln', 'domeFoundation', 'sifter', 'glassKiln', 'batteryBank', 'glassKiln', 'bunkPod', 'researchLab', 'solarPanel', 'bunkPod', 'geothermalTap', 'geothermalTap'];
+// Marius, 08.12: the Research Lab comes early and researches the rest of phase 1's buildings.
+const ALPHA_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'researchLab', 'solarPanel', 'iceExtractor', 'o2Generator', 'sifter', 'glassKiln', 'regolithScraper', 'solarPanel', 'regolithScraper', 'sifter', 'glassKiln', 'solarPanel', 'hydroBox', 'storageDepot', 'glassKiln', 'domeFoundation', 'sifter', 'glassKiln', 'batteryBank', 'glassKiln', 'bunkPod', 'solarPanel', 'bunkPod', 'geothermalTap', 'geothermalTap'];
 const IRON_PLAN: BuildingId[] = ['solarPanel', 'solarPanel', 'oreDrill', 'smelter', 'solarPanel', 'bunkPod', 'workshop', 'batteryBank', 'solarPanel', 'solarPanel'];
 const FOOD_PLAN: BuildingId[] = ['solarPanel', 'regolithScraper', 'hydroBox', 'bauxiteDrill', 'aluminiumRefinery', 'solarPanel', 'hydroBox', 'bunkPod', 'iceExtractor', 'o2Generator', 'solarPanel', 'bunkPod', 'batteryBank', 'solarPanel', 'solarPanel'];
-const RESEARCH_ORDER: TechId[] = ['roverNavigation', 'printerMk2', 'landingGuidance', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
+const RESEARCH_ORDER: TechId[] = ['glassmaking', 'bulkStorage', 'energyStorage', 'foodPreservation', 'roverNavigation', 'printerMk2', 'landingGuidance', 'interBaseTransport', 'geothermal', 'smelting', 'overdrive', 'toolMaking', 'hydroponics2', 'habitatModules', 'steelMetallurgy'];
 const UPGRADE_ORDER: UpgradeId[] = ['reinforcedScoop', 'batchMelter', 'twinScoop', 'fineNozzle', 'kilnInsulation'];
 /** Who gets idle colonists first. */
 const JOB_PRIORITY: BuildingId[] = ['greenhouse', 'hydroBox', 'o2Generator', 'iceExtractor', 'researchLab', 'oreDrill', 'smelter', 'workshop', 'regolithScraper'];
@@ -176,8 +177,10 @@ function nextInPlan(state: GameState, baseIndex: number): BuildingId | null {
   }
   const seen = new Map<BuildingId, number>();
   for (const id of planFor(state, baseIndex)) {
-    // Buildings that need another region (e.g. Bauxite Drill) are skipped where they can't stand.
-    if (buildBlocker(state, base, id) === 'deposit') continue;
+    // Buildings that need another region (e.g. Bauxite Drill) are skipped where they can't stand,
+    // and ones still waiting for research are skipped until it is done (Marius, 08.12).
+    const blocker = buildBlocker(state, base, id);
+    if (blocker === 'deposit' || blocker === 'locked') continue;
     seen.set(id, (seen.get(id) ?? 0) + 1);
     if ((have.get(id) ?? 0) < seen.get(id)!) return id;
   }

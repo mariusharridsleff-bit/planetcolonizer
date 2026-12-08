@@ -156,7 +156,7 @@ describe('alerts point the way', () => {
     const t = tick(s, 0.1, NOW);
     const a = getAlerts(s, t).find((x) => x.id === 'life-oxygen');
     expect(a?.level).toBe('warn');
-    expect(a?.target.category).toBe('oxygen');
+    expect(a?.target.build).toBe('o2Generator'); // Marius, 08.12: the alert says what to print and jumps there
   });
 });
 

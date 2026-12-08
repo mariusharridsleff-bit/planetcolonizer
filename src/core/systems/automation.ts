@@ -1,6 +1,6 @@
-import { AUTOMATION, AUTOMATION_RULES, BUILDINGS, type AutomationRuleId, type BuildingCategory } from '../../data';
+import { AUTOMATION, AUTOMATION_RULES, BUILDINGS, type AutomationRuleId, type BuildingCategory, type ResourceId } from '../../data';
 import { build, repairBuilding, setWorkers } from '../actions';
-import { buildBlocker, idleColonists, isTechDone } from '../queries';
+import { amountAt, buildBlocker, idleColonists, isTechDone, storageCap } from '../queries';
 import type { GameState } from '../state';
 import type { PowerReport } from './power';
 
@@ -10,8 +10,50 @@ export function ruleValue(state: GameState, id: AutomationRuleId): number {
   return state.automation.rules[id]?.value ?? def?.value?.default ?? 0;
 }
 
+/** The research that opens a rule. */
+export function ruleTech(id: AutomationRuleId) {
+  return AUTOMATION_RULES.find((r) => r.id === id)?.tech ?? AUTOMATION.tech;
+}
+
+export function isRuleUnlocked(state: GameState, id: AutomationRuleId): boolean {
+  return isTechDone(state, ruleTech(id));
+}
+
 export function isRuleOn(state: GameState, id: AutomationRuleId): boolean {
-  return isTechDone(state, AUTOMATION.tech) && !!state.automation.rules[id]?.on;
+  const def = AUTOMATION_RULES.find((r) => r.id === id);
+  return isRuleUnlocked(state, id) && (state.automation.rules[id]?.on ?? !!def?.defaultOn);
+}
+
+/**
+ * Spare the inputs (Marius, 08.12): pause a machine for a short while when something it uses is low
+ * and there is plenty of everything it makes; switch it on again when the pause is over. Switching
+ * the rule off, or the building on by hand, ends the pause.
+ */
+function spareInputs(state: GameState): void {
+  const on = isRuleOn(state, 'spareInputs');
+  const low = ruleValue(state, 'spareInputs') / 100;
+  for (const base of state.bases) {
+    for (const b of base.buildings) {
+      if (b.pausedUntil !== undefined) {
+        if (b.enabled) delete b.pausedUntil; // switched on by hand
+        else if (!on || state.simSeconds >= b.pausedUntil) {
+          b.enabled = true;
+          delete b.pausedUntil;
+        }
+        continue;
+      }
+      if (!on || !b.enabled || b.status !== 'active' || b.broken) continue;
+      const def = BUILDINGS[b.type];
+      const inputs = Object.keys(def.inputs ?? {}) as ResourceId[];
+      const outputs = Object.keys(def.outputs ?? {}) as ResourceId[];
+      if (!inputs.length || !outputs.length) continue;
+      const share = (id: ResourceId) => amountAt(state, id, base) / Math.max(1, storageCap(state, id, base));
+      if (inputs.some((id) => share(id) < low) && outputs.every((id) => share(id) > AUTOMATION.plentyShare)) {
+        b.enabled = false;
+        b.pausedUntil = state.simSeconds + AUTOMATION.pauseSeconds;
+      }
+    }
+  }
 }
 
 /** Who gets idle colonists first. */
@@ -22,13 +64,15 @@ const JOB_ORDER: BuildingCategory[] = ['oxygen', 'water', 'food', 'research', 'm
  * the player, but they are not player input, so they do not keep the AFK clock from running.
  */
 export function runAutomation(state: GameState, dt: number, power: Record<string, PowerReport>, day: boolean, now: number): void {
-  if (!isTechDone(state, AUTOMATION.tech)) return;
+  if (!AUTOMATION_RULES.some((r) => isRuleUnlocked(state, r.id))) return;
   state.automation.timer -= dt;
   if (state.automation.timer > 0) return;
   state.automation.timer = AUTOMATION.intervalSeconds;
 
   const afk = { ...state.afk };
   try {
+    spareInputs(state);
+
     if (isRuleOn(state, 'autoRepair')) {
       for (const base of state.bases) for (const b of base.buildings) if (b.broken) repairBuilding(state, b.uid, now);
     }

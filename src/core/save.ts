@@ -1,5 +1,7 @@
 import { createInitialState, regionDeposits, SAVE_VERSION, type ArkInOrbit, type GameState } from './state';
 import { markScenesSeen } from './systems/scenes';
+import { BUILDINGS, TECHS, type BuildingId, type TechId } from '../data';
+import { techForBuilding } from './queries';
 
 export const SAVE_KEY = 'planetcolonizer.save';
 
@@ -66,7 +68,27 @@ export function migrate(raw: unknown): GameState {
   const merged = deepMerge(fresh, data) as GameState;
   // v6: chapter scenes. A run that is already under way does not replay the moments it has passed.
   if (from < 6) markScenesSeen(merged);
+  grantEarlyResearch(merged);
   return merged;
+}
+
+/**
+ * Phase 1 buildings that now unlock by research (Marius, 08.12): a run that already printed them,
+ * or already has its Pressure Dome, gets that research for free so nothing it had locks again.
+ * Runs on every load (no save version), so it does not clash with other changes to the save.
+ */
+function grantEarlyResearch(state: GameState): void {
+  for (const id of Object.keys(TECHS) as TechId[]) {
+    if (!TECHS[id].early || state.research.done.includes(id)) continue;
+    const opens = (Object.keys(BUILDINGS) as BuildingId[]).filter((b) => techForBuilding(b) === id);
+    if (state.domeAt !== null || opens.some((b) => state.stats.everBuilt.includes(b))) {
+      state.research.done.push(id);
+      if (state.research.active === id) {
+        state.research.active = null;
+        state.research.progressRp = 0;
+      }
+    }
+  }
 }
 
 function deepMerge(base: unknown, over: unknown): unknown {
