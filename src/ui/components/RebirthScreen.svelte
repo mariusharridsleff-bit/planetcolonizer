@@ -2,6 +2,7 @@
   import { BOOSTS, METEOR_COLOR_IDS, METEOR_COLORS, REBIRTH, type MeteorColorId, type RebirthBoostId } from '../../data';
   import { boostStacks, canRebirth, meteorFor, rebirth, rebirthOffer } from '../../core';
   import { g, startNewRun } from '../game.svelte';
+  import { fadeOutMusic, playSfx } from '../audio';
 
   /**
    * Rebirth (Marius, 28.11 and 08.12): pick your favourite colour, then one of three random boosts,
@@ -23,6 +24,8 @@
     const next = rebirth($state.snapshot(g.s) as typeof g.s, boost, color);
     if (!next) return;
     step = 'meteor';
+    fadeOutMusic();
+    playSfx(meteor === 'rainbow' ? 'rainbowMeteor' : 'meteor');
     setTimeout(() => startNewRun(next), REBIRTH.meteorSeconds * 1000);
   }
 </script>

@@ -59,3 +59,24 @@ describe('sound events', () => {
     expect(gate.pick(['landing'], 200)).toBe('landing');
   });
 });
+
+describe('music by phase and the meteor', () => {
+  it('gets brighter and fuller every phase', async () => {
+    const { MUSIC_PHASES } = await import('../src/data');
+    for (const p of [2, 3, 4, 5, 6] as const) {
+      const a = MUSIC_PHASES[(p - 1) as 1 | 2 | 3 | 4 | 5];
+      const b = MUSIC_PHASES[p];
+      expect(b.cutoffBoost).toBeGreaterThan(a.cutoffBoost);
+      expect(b.bellChance).toBeGreaterThanOrEqual(a.bellChance);
+      expect(b.shimmer + b.bass).toBeGreaterThanOrEqual(a.shimmer + a.bass);
+    }
+  });
+
+  it('the meteor sound finishes before the page reloads', async () => {
+    const { REBIRTH } = await import('../src/data');
+    for (const id of ['meteor', 'rainbowMeteor'] as const) {
+      const end = Math.max(...SFX[id].map((n) => (n.delay ?? 0) + n.seconds));
+      expect(end).toBeLessThanOrEqual(REBIRTH.meteorSeconds + 0.1);
+    }
+  });
+});

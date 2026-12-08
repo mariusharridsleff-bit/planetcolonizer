@@ -4,7 +4,7 @@
  * src/data/audio.ts. Browsers only allow sound after the player has clicked or pressed a key,
  * so everything waits for the first input (`installAudioUnlock`).
  */
-import { AUDIO_DEFAULTS, MUSIC, SFX, type SfxId } from '../data';
+import { AUDIO_DEFAULTS, MUSIC, MUSIC_PHASES, SFX, type SfxId } from '../data';
 
 // ---- Preferences (per browser, not part of the save; a reset keeps them) ----
 
@@ -159,11 +159,27 @@ export function playSfx(id: SfxId, pitch = 1): void {
     if (ctx.state === 'suspended' && unlocked) void ctx.resume();
     for (const n of SFX[id]) {
       const t = ctx.currentTime + (n.delay ?? 0);
-      const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = n.wave;
-      osc.frequency.setValueAtTime(n.freq * pitch, t);
-      if (n.slideTo) osc.frequency.exponentialRampToValueAtTime(n.slideTo * pitch, t + n.seconds);
+      let osc: AudioScheduledSourceNode;
+      if (n.wave === 'noise') {
+        // Filtered noise; the "pitch" is the lowpass cutoff.
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer(ctx);
+        src.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(n.freq * pitch, t);
+        if (n.slideTo) filter.frequency.exponentialRampToValueAtTime(n.slideTo * pitch, t + n.seconds);
+        src.connect(filter).connect(gain);
+        osc = src;
+      } else {
+        const o = ctx.createOscillator();
+        o.type = n.wave;
+        o.frequency.setValueAtTime(n.freq * pitch, t);
+        if (n.slideTo) o.frequency.exponentialRampToValueAtTime(n.slideTo * pitch, t + n.seconds);
+        o.connect(gain);
+        osc = o;
+      }
       if (n.attack) {
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.linearRampToValueAtTime(n.volume, t + n.attack);
@@ -171,13 +187,28 @@ export function playSfx(id: SfxId, pitch = 1): void {
         gain.gain.setValueAtTime(n.volume, t);
       }
       gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(n.seconds, (n.attack ?? 0) + 0.02));
-      osc.connect(gain).connect(gr.sfx);
+      gain.connect(gr.sfx);
       osc.start(t);
       osc.stop(t + n.seconds + 0.05);
     }
   } catch {
     /* audio not available */
   }
+}
+
+/** Two seconds of white noise, made once and shared. */
+let noise: AudioBuffer | null = null;
+function noiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (noise) return noise;
+  noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return noise;
+}
+
+/** Fade the music away for a big moment (the meteor); it comes back after the page reloads. */
+export function fadeOutMusic(): void {
+  if (music) stopMusic();
 }
 
 // ---- Music ----
@@ -195,6 +226,9 @@ interface MusicPlayer {
 
 let music: MusicPlayer | null = null;
 let night = false;
+let phase: keyof typeof MUSIC_PHASES = 1;
+
+const padCutoff = () => (night ? MUSIC.padCutoffNight : MUSIC.padCutoffDay) + MUSIC_PHASES[phase].cutoffBoost;
 
 const STEP_SECONDS = 0.5;
 const hz = (semitones: number) => MUSIC.rootHz * 2 ** (semitones / 12);
@@ -220,7 +254,7 @@ function startMusic(): void {
     const padFilter = ctx.createBiquadFilter();
     padFilter.type = 'lowpass';
     padFilter.Q.value = 0.6;
-    padFilter.frequency.value = night ? MUSIC.padCutoffNight : MUSIC.padCutoffDay;
+    padFilter.frequency.value = padCutoff();
     padFilter.connect(fade);
     const lfo = ctx.createOscillator();
     const lfoDepth = ctx.createGain();
@@ -245,12 +279,9 @@ function startMusic(): void {
     echoTone.connect(fade);
 
     // Wind: looping filtered noise whose loudness drifts.
-    const noise = ctx.createBufferSource();
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    noise.buffer = buf;
-    noise.loop = true;
+    const windSrc = ctx.createBufferSource();
+    windSrc.buffer = noiseBuffer(ctx);
+    windSrc.loop = true;
     const windFilter = ctx.createBiquadFilter();
     windFilter.type = 'lowpass';
     windFilter.frequency.value = MUSIC.windCutoffHz;
@@ -261,8 +292,8 @@ function startMusic(): void {
     gust.frequency.value = 0.07;
     gustDepth.gain.value = MUSIC.windVolume * 0.6;
     gust.connect(gustDepth).connect(wind.gain);
-    noise.connect(windFilter).connect(wind).connect(fade);
-    noise.start();
+    windSrc.connect(windFilter).connect(wind).connect(fade);
+    windSrc.start();
     gust.start();
 
     music = {
@@ -273,7 +304,7 @@ function startMusic(): void {
       nextChordAt: ctx.currentTime + 0.1,
       chord: 0,
       stopping: null,
-      sources: [lfo, noise, gust],
+      sources: [lfo, windSrc, gust],
     };
     ramp(fade.gain, 1, MUSIC.fadeSeconds);
     musicStep();
@@ -314,7 +345,7 @@ function musicStep(): void {
     music.chord += 1;
     music.nextChordAt += MUSIC.chordSeconds;
   }
-  if (Math.random() < MUSIC.bellChance) {
+  if (Math.random() < MUSIC_PHASES[phase].bellChance) {
     const scale = MUSIC.bellScale;
     playBell(hz(scale[Math.floor(Math.random() * scale.length)] ?? scale[0]), now + Math.random() * STEP_SECONDS);
   }
@@ -341,6 +372,25 @@ function playChord(notes: readonly number[], t: number): void {
       osc.stop(end + 0.1);
     }
   }
+  // Later phases: a soft shimmer an octave above the top notes, and a bass under the lowest.
+  const { shimmer, bass } = MUSIC_PHASES[phase];
+  const sorted = [...notes].sort((a, b) => a - b);
+  const layers: [number, OscillatorType, number][] = [];
+  if (shimmer > 0) for (const semi of sorted.slice(-2)) layers.push([semi + 12, 'triangle', shimmer / 2]);
+  if (bass > 0 && sorted[0] !== undefined) layers.push([sorted[0] - 12, 'sine', bass]);
+  for (const [semi, wave, vol] of layers) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.value = hz(semi);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(vol, t + MUSIC.padFade);
+    gain.gain.setValueAtTime(vol, end - MUSIC.padFade);
+    gain.gain.linearRampToValueAtTime(0, end);
+    osc.connect(gain).connect(music.fade);
+    osc.start(t);
+    osc.stop(end + 0.1);
+  }
 }
 
 function playBell(freq: number, t: number): void {
@@ -365,10 +415,23 @@ function playBell(freq: number, t: number): void {
 export function setMusicMood(isNight: boolean): void {
   if (isNight === night) return;
   night = isNight;
+  glideBrightness();
+}
+
+/** The music grows with the colony: call with the current phase (cheap to call every tick). */
+export function setMusicPhase(next: number): void {
+  const p = Math.min(6, Math.max(1, Math.round(next))) as keyof typeof MUSIC_PHASES;
+  if (p === phase) return;
+  phase = p;
+  // The new layers come in with the next chord; the brightness glides there now.
+  glideBrightness();
+}
+
+function glideBrightness(): void {
   if (!music || !graph) return;
   const p = music.padFilter.frequency;
   const t = graph.ctx.currentTime;
   p.cancelScheduledValues(t);
   p.setValueAtTime(p.value, t);
-  p.linearRampToValueAtTime(night ? MUSIC.padCutoffNight : MUSIC.padCutoffDay, t + MUSIC.moodGlideSeconds);
+  p.linearRampToValueAtTime(padCutoff(), t + MUSIC.moodGlideSeconds);
 }

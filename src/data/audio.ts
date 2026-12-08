@@ -7,9 +7,11 @@
 /** One synthesized note of a sound effect. */
 export interface SfxNote {
   /** Hz. */
+  /** Hz. For noise: the lowpass cutoff (and `slideTo` sweeps the cutoff). */
   freq: number;
   seconds: number;
-  wave: OscillatorType;
+  /** 'noise' is filtered white noise (whooshes, rumble, impacts). */
+  wave: OscillatorType | 'noise';
   /** Peak gain before the sound-effects volume (keep it around 0.03–0.08). */
   volume: number;
   /** Seconds after the sound starts. */
@@ -33,7 +35,9 @@ export type SfxId =
   | 'lost'
   | 'accident'
   | 'newBase'
-  | 'toggle';
+  | 'toggle'
+  | 'meteor'
+  | 'rainbowMeteor';
 
 export const SFX: Record<SfxId, SfxNote[]> = {
   /** A dig/scoop click (the UI varies the pitch so fast clicking does not drone). */
@@ -92,6 +96,32 @@ export const SFX: Record<SfxId, SfxNote[]> = {
   ],
   /** A switch in Settings. */
   toggle: [{ freq: 660, seconds: 0.05, wave: 'sine', volume: 0.04 }],
+  /**
+   * The Rebirth meteor (Marius, 08.12: "a big sound"). Timed to RebirthScreen's animation:
+   * a rising roar while it falls (0–2.1 s), then the impact: a deep boom, a blast of debris
+   * and a long rumble. Fits inside REBIRTH.meteorSeconds before the page reloads.
+   */
+  meteor: [
+    { freq: 300, seconds: 2.2, wave: 'noise', volume: 0.05, slideTo: 3200, attack: 1.9 },
+    { freq: 140, seconds: 2.1, wave: 'sawtooth', volume: 0.018, slideTo: 70, attack: 1.8 },
+    { freq: 70, seconds: 1.8, wave: 'sine', volume: 0.1, slideTo: 24, delay: 2.1 },
+    { freq: 110, seconds: 0.9, wave: 'triangle', volume: 0.07, slideTo: 35, delay: 2.1 },
+    { freq: 5000, seconds: 0.8, wave: 'noise', volume: 0.1, slideTo: 400, delay: 2.1 },
+    { freq: 260, seconds: 1.8, wave: 'noise', volume: 0.09, slideTo: 60, delay: 2.15, attack: 0.15 },
+  ],
+  /** The 10th meteor: the same impact, with a bright shimmering chord ringing out of it. */
+  rainbowMeteor: [
+    { freq: 300, seconds: 2.2, wave: 'noise', volume: 0.05, slideTo: 3200, attack: 1.9 },
+    { freq: 140, seconds: 2.1, wave: 'sawtooth', volume: 0.018, slideTo: 70, attack: 1.8 },
+    { freq: 70, seconds: 1.8, wave: 'sine', volume: 0.1, slideTo: 24, delay: 2.1 },
+    { freq: 5000, seconds: 0.8, wave: 'noise', volume: 0.1, slideTo: 400, delay: 2.1 },
+    { freq: 260, seconds: 1.8, wave: 'noise', volume: 0.08, slideTo: 60, delay: 2.15, attack: 0.15 },
+    { freq: 523, seconds: 1.6, wave: 'sine', volume: 0.04, delay: 2.3, attack: 0.05 },
+    { freq: 659, seconds: 1.5, wave: 'sine', volume: 0.04, delay: 2.4, attack: 0.05 },
+    { freq: 784, seconds: 1.4, wave: 'sine', volume: 0.04, delay: 2.5, attack: 0.05 },
+    { freq: 1047, seconds: 1.3, wave: 'sine', volume: 0.035, delay: 2.6, attack: 0.05 },
+    { freq: 1319, seconds: 1.2, wave: 'sine', volume: 0.03, delay: 2.7, attack: 0.05 },
+  ],
 };
 
 /**
@@ -141,8 +171,6 @@ export const MUSIC = {
   moodGlideSeconds: 20,
   /** Bell notes: semitones above the root, A minor pentatonic over two octaves. */
   bellScale: [12, 15, 17, 19, 22, 24, 27, 29, 31, 34, 36],
-  /** Chance per half-second step that a bell rings. */
-  bellChance: 0.09,
   bellVolume: 0.025,
   bellSeconds: 3.5,
   /** Echo on the bells. */
@@ -154,6 +182,20 @@ export const MUSIC = {
   /** How quickly the music fades in when it starts and out when it stops, seconds. */
   fadeSeconds: 3,
 } as const;
+
+/**
+ * The music grows with the colony (Marius, 08.12: brighter and fuller as the city grows).
+ * Indexed by phase 1–6: a brighter pad, more bells, an octave shimmer on top, a soft bass under.
+ * Volumes are on top of MUSIC.padVolume / bellVolume.
+ */
+export const MUSIC_PHASES: Record<1 | 2 | 3 | 4 | 5 | 6, { cutoffBoost: number; bellChance: number; shimmer: number; bass: number }> = {
+  1: { cutoffBoost: 0, bellChance: 0.06, shimmer: 0, bass: 0 },
+  2: { cutoffBoost: 250, bellChance: 0.09, shimmer: 0, bass: 0 },
+  3: { cutoffBoost: 500, bellChance: 0.11, shimmer: 0.012, bass: 0 },
+  4: { cutoffBoost: 800, bellChance: 0.13, shimmer: 0.016, bass: 0.03 },
+  5: { cutoffBoost: 1100, bellChance: 0.15, shimmer: 0.02, bass: 0.035 },
+  6: { cutoffBoost: 1400, bellChance: 0.17, shimmer: 0.024, bass: 0.04 },
+};
 
 /** Default volumes (0–1) the first time the game is opened. */
 export const AUDIO_DEFAULTS = {

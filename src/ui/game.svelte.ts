@@ -6,7 +6,7 @@
  */
 import { writable } from 'svelte/store';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
-import { playSfx, setMusicMood } from './audio';
+import { playSfx, setMusicMood, setMusicPhase } from './audio';
 import { detectSoundEvents, SoundEventGate, soundCounters } from './soundEvents';
 import { BALANCE, RESOURCE_IDS, type AchievementId, type BuildingId, type DashboardId, type ResourceId } from '../data';
 import {
@@ -195,6 +195,7 @@ export function startLoop(): void {
       smoothRates(t);
       recordTrail(t);
       setMusicMood(!t.day);
+      setMusicPhase(g.s.phase);
     }
     queueNewAchievements();
     playEventSounds();
