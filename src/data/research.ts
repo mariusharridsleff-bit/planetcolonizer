@@ -58,6 +58,8 @@ export const TECHS: Record<TechId, TechDef> = {
   // Safety (Marius, 08.12): accidents stay mild, and research makes them rarer and smaller.
   hazardMonitoring: { id: 'hazardMonitoring', name: 'Hazard Monitoring', costRp: 1500, requires: ['steelMetallurgy'], safety: { gap: 1.5 }, description: 'Weather satellites and strain sensors catch trouble early: accidents happen a third less often.' },
   stormHardening: { id: 'stormHardening', name: 'Storm Hardening', costRp: 6000, requires: ['hazardMonitoring', 'heavyIndustry'], safety: { severity: 0.5 }, description: 'Self-cleaning panels, shored tunnels and double seals: every accident does half the harm.' },
+  // Marius, 08.12: drones make some accidents harmless, but they still use Spools.
+  repairDrones: { id: 'repairDrones', name: 'Repair Drones', costRp: 20000, requires: ['stormHardening', 'aserithSynthesis'], safety: { droneSpools: 2 }, description: 'Drone swarms fix faults, stalled machines and leaks the moment they happen, for 2 Spools each. With no Spools in store they wait, and the accident hits as usual. Storms and meteors are still too big for them.' },
   // Generations 5–8 (Marius, 03.12: about ten times more colonists every hour, to 1 billion).
   ...GEN_TECHS,
 };

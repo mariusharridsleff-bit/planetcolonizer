@@ -6,12 +6,13 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [ ] Rebirth (Marius 08.12): automatisk 2,5 min etter 1 mrd. kolonister + ferdig terraformet. Hard reset finnes men gir ingen boosts. Achievements beholdes (aldri samme to ganger). Sjeldne gullboosts først etter 2 rebirths. Start helt på nytt fra Escape Capsule.
 - [ ] Achievements: lette +0,5 %, vanskelige +1,5 % (Marius 08.12).
 - [x] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12). Laget 08.12: planet-målere i lagringen, blåere atmosfære og dis, vann fyller kratre og lavland først (basene holdes tørre), grønt sprer seg fra vannkanten, iskappene krymper litt, tynne skyer som driver. Achievements ved 25/50/75/100 %. Glidebryter i ?dev-modus.
 - [ ] Bylys på nattsiden når basene vokser (Marius 08.12: ja, egen oppgave senere).
 - [ ] Terraforming-metoder som faktisk øker målerne (fase 5), og målere som påvirker hverandre.
 - [x] Rebirth-boosts: stor pool av forslag, 3 tilfeldige å velge mellom hver gang (Marius 08.12). Laget 08.12: 17 vanlige + 4 sjeldne boosts, de stabler seg.
-- [x] Flere milde ulykker sent i spillet: Dust Storm, Tunnel Collapse, Reactor Scram, Dome Breach (fase 3), Global Dust Storm, Coolant Leak (fase 4). Forskning Hazard Monitoring (en tredjedel sjeldnere) og Storm Hardening (halv skade) (08.12).
+- [x] Flere milde ulykker sent i spillet: Dust Storm, Tunnel Collapse, Reactor Scram, Dome Breach (fase 3), Global Dust Storm, Coolant Leak (fase 4). Forskning Hazard Monitoring (en tredjedel sjeldnere) og Storm Hardening (halv skade), Repair Drones i fase 4 (fikser feil, stopp og lekkasjer med en gang for 2 spools) (08.12).
 - [x] Rolig bakgrunnsmusikk og lydeffekter, av/på og volum i Settings (Marius 08.12). Laget 08.12: generativ ambient-musikk (pad, glassklokker, vind, mørkere om natta) og nye lyder for ark i bane, landing, forskning, melding fra Jorda, ulykke, tapte kolonister og ny base. Alt syntetisert, ingen lydfiler.
 - [ ] Mer forskning helt frem til 1 milliard kolonister, siste trinn knyttet til terraforming (Marius 08.12). Første time skal IKKE gjøres raskere.
 - [x] Ration Silo, +1 000 kg nødrasjoner sent i spillet (Marius 08.12, laget 08.12).

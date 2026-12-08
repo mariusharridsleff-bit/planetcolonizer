@@ -211,6 +211,7 @@ export type TechId =
   | 'skyhookTech'
   | 'hazardMonitoring'
   | 'stormHardening'
+  | 'repairDrones'
   | GenTechId;
 
 export interface TechDef {
@@ -236,7 +237,12 @@ export interface TechDef {
    * Safety research (Marius, 08.12): `gap` stretches the time between random accidents (1.5 = a third
    * fewer), `severity` scales what they do (0.5 = half the solar loss, half as long stalls, half the leaks).
    */
-  safety?: { gap?: number; severity?: number };
+  safety?: {
+    gap?: number;
+    severity?: number;
+    /** Repair Drones (Marius, 08.12): a fault, stall or leak is fixed at once for this many Spools. */
+    droneSpools?: number;
+  };
 }
 
 export type RegionTag = 'ironRich' | 'iceRich' | 'aluminiumRich' | 'flat' | 'dusty';

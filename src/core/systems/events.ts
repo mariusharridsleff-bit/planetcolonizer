@@ -132,17 +132,35 @@ export function updateLog(state: GameState, dt: number): void {
  * Safety research (Marius, 08.12): `gap` stretches the time between random accidents, `severity`
  * scales their harm. Both stack over every researched tech.
  */
-export function accidentSafety(state: GameState): { gap: number; severity: number } {
+export function accidentSafety(state: GameState): { gap: number; severity: number; droneSpools: number | null } {
   let gap = 1;
   let severity = 1;
+  let droneSpools: number | null = null;
   for (const id of state.research.done) {
     const sf = TECHS[id]?.safety;
     if (!sf) continue;
     gap *= sf.gap ?? 1;
     severity *= sf.severity ?? 1;
+    if (sf.droneSpools !== undefined) droneSpools = Math.min(droneSpools ?? Infinity, sf.droneSpools);
   }
-  return { gap, severity };
+  return { gap, severity, droneSpools };
 }
+
+/**
+ * Repair Drones (Marius, 08.12): fix a fault, stall or leak at once, paid in Spools from the base it
+ * happens at. Returns true when they did (the accident does no harm).
+ */
+function dronesFix(state: GameState, base: Base | undefined): boolean {
+  const { droneSpools } = accidentSafety(state);
+  if (droneSpools === null) return false;
+  const store = stockOf(state, base ?? state.bases[0], 'spool');
+  if (store.spool < droneSpools) return false;
+  store.spool -= droneSpools;
+  state.stats.droneRepairs = (state.stats.droneRepairs ?? 0) + 1;
+  return true;
+}
+
+const droneText = (cost: number) => `Repair Drones fixed it at once (${cost} Spools). No harm done.`;
 
 /** The solar multiplier of a storm after safety research (half the loss at severity 0.5). */
 export function softenedSolar(value: number, severity: number): number {
@@ -173,7 +191,10 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
   const { severity } = accidentSafety(state);
   if (effect.kind === 'equipmentFault') {
     const target = pickRandom(state, faultCandidates(state));
-    if (target) {
+    if (target && dronesFix(state, target.base)) {
+      Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
+      a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name} faulted. ${droneText(accidentSafety(state).droneSpools!)}`;
+    } else if (target) {
       target.b.broken = true;
       Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
       a.outcome = `${BUILDINGS[target.b.type].name} stopped at ${target.base.name}. Repair it (${effect.repairCost.spool} Spool).`;
@@ -213,18 +234,25 @@ function applyHit(state: GameState, a: ActiveAccident, def: AccidentDef) {
         .map((b) => ({ base, b })),
     );
     const target = pickRandom(state, targets);
-    if (target) {
+    if (target && dronesFix(state, target.base)) {
+      Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
+      a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name}: ${droneText(accidentSafety(state).droneSpools!)}`;
+    } else if (target) {
       const seconds = Math.round(effect.seconds * severity);
       target.b.stalled = seconds;
       Object.assign(a, { baseId: target.base.id, uid: target.b.uid });
       a.outcome = `${BUILDINGS[target.b.type].name} at ${target.base.name} stopped for ${seconds} s.`;
     } else a.outcome = 'Nothing was running there. No harm done.';
   } else if (effect.kind === 'leak') {
+    a.baseId = state.bases.find((b) => b.buildings.some((x) => x.type === 'pressureDome'))?.id;
     const have = state.resources[effect.resource];
     const lost = Math.min(have, Math.max(effect.min, have * effect.share) * severity);
-    state.resources[effect.resource] -= lost;
-    a.baseId = state.bases.find((b) => b.buildings.some((x) => x.type === 'pressureDome'))?.id;
-    a.outcome = `Lost ${lost.toFixed(1)} ${effect.resource === 'water' ? 'L' : 'kg'} ${RESOURCES[effect.resource].name}.`;
+    if (dronesFix(state, state.bases.find((b) => b.id === a.baseId))) {
+      a.outcome = droneText(accidentSafety(state).droneSpools!);
+    } else {
+      state.resources[effect.resource] -= lost;
+      a.outcome = `Lost ${lost.toFixed(1)} ${effect.resource === 'water' ? 'L' : 'kg'} ${RESOURCES[effect.resource].name}.`;
+    }
   } else if (effect.kind === 'roverDelay') {
     const seconds = Math.round(effect.seconds * severity);
     state.rover.remaining += seconds;

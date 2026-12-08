@@ -75,7 +75,7 @@ describe('late-game accidents (Marius, 08.12)', () => {
 describe('safety research', () => {
   it('Hazard Monitoring makes accidents rarer and Storm Hardening halves the harm', () => {
     const s = withDome();
-    expect(accidentSafety(s)).toEqual({ gap: 1, severity: 1 });
+    expect(accidentSafety(s)).toEqual({ gap: 1, severity: 1, droneSpools: null });
     s.research.done.push('hazardMonitoring');
     expect(accidentSafety(s).gap).toBe(1.5);
     s.research.done.push('stormHardening');
@@ -113,5 +113,32 @@ describe('safety research', () => {
     };
     expect(next(true)).toBeGreaterThanOrEqual(25 * 60 * 1.5 - 1);
     expect(next(false)).toBeLessThan(25 * 60 * 2 + 1);
+  });
+});
+
+describe('Repair Drones (Marius, 08.12)', () => {
+  it('stop a Dome Breach for 2 Spools, and only while there are Spools', () => {
+    const s = withDome();
+    s.phase = 4;
+    s.colonists = 100;
+    s.resources.oxygen = 1000;
+    s.research.done.push('repairDrones');
+    s.resources.spool = 3;
+    s.accidentSchedule.domeBreach = s.simSeconds;
+    tick(s, 0.1, NOW);
+    expect(s.resources.spool).toBeLessThanOrEqual(1);
+    expect(s.resources.oxygen).toBeGreaterThan(995);
+    expect(s.stats.droneRepairs).toBe(1);
+    expect(s.accidents.find((a) => a.id === 'domeBreach')!.outcome).toMatch(/Repair Drones/);
+    // No Spools left: the next breach hits as usual.
+    s.resources.spool = 0;
+    s.accidents = [];
+    s.accidentSchedule.domeBreach = s.simSeconds;
+    tick(s, 0.1, NOW);
+    expect(s.resources.oxygen).toBeLessThan(990);
+  });
+
+  it('need Storm Hardening and Aserith first', () => {
+    expect(TECHS.repairDrones.requires).toEqual(expect.arrayContaining(['stormHardening', 'aserithSynthesis']));
   });
 });

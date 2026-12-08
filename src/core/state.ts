@@ -274,6 +274,8 @@ export interface GameState {
     leftBehind: number;
     nightsWithoutBrownout: number;
     stormsSurvived: number;
+    /** Accidents Repair Drones fixed at once (optional: older saves lack it). */
+    droneRepairs?: number;
     meteorsSeen: number;
     faultsRepaired: number;
     peakColonists: number;

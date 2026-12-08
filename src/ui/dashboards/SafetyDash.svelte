@@ -84,7 +84,7 @@
       </div>
     {/each}
     <p class="note">
-      Accidents now come {safety.gap > 1 ? `${Math.round((1 - 1 / safety.gap) * 100)} % less often` : 'at the normal rate'}{safety.severity < 1 ? ` and do ${Math.round((1 - safety.severity) * 100)} % less harm` : ''}.
+      Accidents now come {safety.gap > 1 ? `${Math.round((1 - 1 / safety.gap) * 100)} % less often` : 'at the normal rate'}{safety.severity < 1 ? ` and do ${Math.round((1 - safety.severity) * 100)} % less harm` : ''}.{#if safety.droneSpools !== null} Repair Drones fix faults, stalls and leaks for {safety.droneSpools} Spools each ({g.s.stats.droneRepairs ?? 0} so far).{/if}
     </p>
   </div>
 </div>
