@@ -6,12 +6,26 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
+- [ ] SENERE (Marius 08.12): vis hvilken prosent tiden din fikk blant alle spillernes tider (krever innlogging/server).
+- [x] Run summary i History med tider, døde, achievements og fakta; Earth-panel viser hvor mange som venter på jorda; lese-skjermer pauser spillet; fase-skjermer hver runde (Marius 08.12). Laget 08.12.
+- [ ] SENERE: vis hvilken prosentil tiden din fikk blant alle spilleres tider (Marius 08.12).
+- [x] Meteoren synlig på himmelen som en voksende prikk de 2,5 min etter jordas undergang, og 3 meldinger om «an unidentified object» + én før den treffer Tellus (Marius 08.12). Laget 08.12.
+- [x] Maks 500 millioner kolonister på Mars før den er ferdig terraformet (Marius 08.12). Laget 08.12.
+- [x] Beskyttelse mot autoklikker uten straff (Marius 08.12). Laget 08.12: maks 15 klikk/s teller, helt jevne klikk gir gradvis mindre.
+- [x] «Phase N reached»-skjerm med ord fra Exodus Command (Marius 08.12). Laget 08.12 for fase 3–6.
+- [x] Jordas kollaps (Marius 08.12): planen var 3 mrd., men når den siste av milliarden reiser, kommer en stor, stille skjerm der jorda blir mørk. Grunnen: en uoppdaget asteroide som overlevde nedslaget på Jorda og nå er på vei mot Mars. Favorittfargen velges der; meteoren tar fargen med høyest kontrast (ikke hvit/svart). Laget 08.12.
+- [x] Ekte steder på Mars (Marius 08.12: «ball-knowledge»). Laget 08.12: regionene hadde allerede ekte navn; nå har hver baseplass et ekte sted (f.eks. Eagle Crater, Viking 1 Site, Olympus Mons, Candor Chasma) og hver region en kort, sann fakta («Real Mars») på region-panelet og kartet.
+- [x] Graf over kolonister og produksjon over tid i Statistics (Marius 08.12). Laget 08.12: hver ressurs kan vises som «Made per minute» eller «In store».
+- [x] Tastatursnarveier, bare disse (Marius 08.12): mellomrom = pause, 1–9 = bytt base. Laget 08.12.
+- [x] Autolagring hvert 30. sek og eksport av lagringsfil (Marius 08.12). Laget 08.12: «Download save file» og «Load save file» i Settings (tekst-eksport finnes fortsatt).
+- [x] Ingen navngitte kolonister; arkene heter bare «3rd ark» osv. (Marius 08.12). Laget 08.12.
 - [ ] Terraforming-metoder: atmosfære (drivhusgass), vann (smelte iskapper, kometer), liv (alger, mose, skog). Styre is-kometer mot Mars som stort sent prosjekt med animasjon (Marius 08.12).
 - [ ] Moral som i SimCity, men med arbeid i stedet for penger (Marius 08.12).
 - [x] Gi nytt navn til en base etter at Pressure Dome er bygget (Marius 08.12). Laget 08.12: ✎ ved basenavnet når domen står, maks 24 tegn, to baser kan ikke hete det samme.
 - [x] Korte tutorial-hint de første minuttene, lette å skru av (Marius 08.12). Laget 08.12: 9 små hint, ett om gangen ved den delen av skjermen det gjelder; «Got it», «Hide hints» og bryter i Settings. Bare de første 10 min (ikke etter rebirth), unntatt to hint når Pressure Dome står.
 - [ ] Rebirth (Marius 08.12): automatisk 2,5 min etter 1 mrd. kolonister + ferdig terraformet. Hard reset finnes men gir ingen boosts. Achievements beholdes (aldri samme to ganger). Sjeldne gullboosts først etter 2 rebirths. Start helt på nytt fra Escape Capsule.
-- [ ] Achievements: lette +0,5 %, vanskelige +1,5 % (Marius 08.12).
+- [x] Achievements: lette +0,5 %, vanskelige +1,5 % (Marius 08.12). Laget 08.12 (middels gir +1 %).
+- [x] 3–4 achievements som bare kan fås etter rebirth (Marius 08.12). Laget 08.12: Born Again, Veteran, Beat Your Record, Over the Rainbow.
 - [x] Terraforming synlig på planeten: blå himmel, vann i kratre, grønne flekker gradvis (Marius 08.12). Laget 08.12: planet-målere i lagringen, blåere atmosfære og dis, vann fyller kratre og lavland først (basene holdes tørre), grønt sprer seg fra vannkanten, iskappene krymper litt, tynne skyer som driver. Achievements ved 25/50/75/100 %. Glidebryter i ?dev-modus.
 - [ ] Bylys på nattsiden når basene vokser (Marius 08.12: ja, egen oppgave senere).
 - [ ] Terraforming-metoder som faktisk øker målerne (fase 5), og målere som påvirker hverandre.
