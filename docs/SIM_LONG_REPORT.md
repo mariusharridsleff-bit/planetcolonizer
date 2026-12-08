@@ -1,68 +1,65 @@
 # Balanseringssimulator – lang runde
 
-Den aktive spilleren fra den første timen spiller de første 75 minuttene. Deretter tar en enkel vekstspiller over: den forsker, bygger alltid det beste bygget den har låst opp, holder livsgrunnlag og strøm foran arkene, printer senger og landingsplass før de lander, utvider domer, sender Roveren på survey og grunnlegger nye baser når domene er fulle. 11 timer, generert av `npm run sim:long`.
+Den aktive spilleren fra den første timen spiller de første 75 minuttene. Deretter tar en enkel vekstspiller over: den forsker, bygger alltid det beste bygget den har låst opp, holder livsgrunnlag og strøm foran arkene, printer senger og landingsplass før de lander, utvider domer, sender Roveren på survey og grunnlegger nye baser når domene er fulle. 10 timer, generert av `npm run sim:long`.
 
 ## Milepæler
 
 | Milepæl | Når |
 |---|---|
-| Fase 3 (Steel Metallurgy) | 1 t 24 min |
-| Første SuperDome | 3 t 16 min |
-| 1 000 kolonister | 2 t 58 min |
+| Fase 3 (Steel Metallurgy) | 1 t 35 min |
+| Første SuperDome | 3 t 20 min |
+| 1 000 kolonister | 3 t 15 min |
 | Fase 4 (Aserith) | 2 t 42 min |
-| Første Arcology Dome | 3 t 31 min |
-| 10 000 kolonister | 3 t 26 min |
-| 100 000 kolonister | 3 t 50 min |
-| 1 million kolonister | 4 t 44 min |
-| 10 millioner kolonister | 5 t 38 min |
-| 100 millioner kolonister | 6 t 44 min |
-| 1 milliard kolonister | 8 t 20 min |
-| Fase 5 (Terraforming) | 3 t 23 min |
-| 25 % terraformet | 4 t 34 min |
-| 50 % terraformet | 5 t 13 min |
-| 75 % terraformet | 5 t 43 min |
-| Air pressure ferdig | 5 t 49 min |
-| Mean temperature ferdig | 5 t 51 min |
-| Oxygen in the air ferdig | 6 t 23 min |
-| Surface water ferdig | 5 t 49 min |
-| Magnetic shield ferdig | 4 t 39 min |
-| Biosphere ferdig | 6 t 31 min |
-| 100 % terraformet | 6 t 31 min |
-| All forskning ferdig | 3 t 23 min |
+| Første Arcology Dome | 3 t 35 min |
+| 10 000 kolonister | 3 t 31 min |
+| 100 000 kolonister | 3 t 49 min |
+| 1 million kolonister | 4 t 43 min |
+| 10 millioner kolonister | 5 t 37 min |
+| 100 millioner kolonister | 6 t 38 min |
+| 1 milliard kolonister | 7 t 43 min |
+| Fase 5 (Terraforming) | 3 t 26 min |
+| 25 % terraformet | 4 t 26 min |
+| 50 % terraformet | 5 t 03 min |
+| 75 % terraformet | 5 t 31 min |
+| Air pressure ferdig | 5 t 40 min |
+| Mean temperature ferdig | 5 t 39 min |
+| Oxygen in the air ferdig | 6 t 11 min |
+| Surface water ferdig | 5 t 38 min |
+| Magnetic shield ferdig | 4 t 36 min |
+| Biosphere ferdig | 6 t 15 min |
+| 100 % terraformet | 6 t 15 min |
+| All forskning ferdig | 3 t 27 min |
 
 ## Hver halvtime
 
 | Time | Kolonister | Senger | I bane | Døde | Tapt i bane | Neste ark | Størrelse | Baser | Fase | Forskning | RP/s | Terraformet | Jorda | Tregeste mine |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1.3 | 96 | 96 | 3 | 0 | 0 | 13th ark | 10 | 3 | 2 | 14 | 1 | 0 % | 57 % | 100 % |
-| 1.3 | 96 | 96 | 3 | 0 | 0 | 13th ark | 10 | 3 | 2 | 14 | 1 | 0 % | 57 % | 100 % |
-| 1.5 | 96 | 96 | 19 | 24 | 0 | 17th ark | 170 | 3 | 3 | 17 | 5 | 0 % | 57 % | 100 % |
-| 2 | 89 | 96 | 0 | 102 | 0 | 22nd ark | 10 | 3 | 3 | 20 | 5 | 0 % | 55 % | 100 % |
-| 2.5 | 133 | 1096 | 0 | 108 | 0 | 27th ark | 926 | 3 | 3 | 29 | 26 | 0 % | 54 % | 83 % |
-| 3 | 1067 | 2594 | 892 | 108 | 460 | 32nd ark | 314 | 3 | 4 | 35 | 106 | 0 % | 52 % | 94 % |
-| 3.5 | 17450 | 23570 | 0 | 108 | 771 | 37th ark | 12240 | 3 | 5 | 76 | 2,373,369 | 0 % | 46 % | 25 % |
-| 4 | 133134 | 364570 | 0 | 108 | 771 | 42nd ark | 10 | 3 | 5 | 76 | 2,828,227 | 8 % | 39 % | 25 % |
-| 4.5 | 547926 | 864570 | 0 | 108 | 771 | 47th ark | 178457 | 4 | 5 | 76 | 10,358,835 | 23 % | 33 % | 25 % |
-| 5 | 1936240 | 7587400 | 0 | 108 | 771 | 52nd ark | 564497 | 4 | 5 | 76 | 18,234,800 | 41 % | 28 % | 80 % |
-| 5.5 | 6651020 | 10899500 | 0 | 108 | 771 | 57th ark | 1785625 | 4 | 5 | 76 | 25,769,205 | 63 % | 24 % | 49 % |
-| 6 | 15662253 | 64000000 | 0 | 108 | 771 | 62nd ark | 10 | 4 | 5 | 76 | 34,236,675 | 87 % | 20 % | 25 % |
-| 6.5 | 57189694 | 79390000 | 0 | 108 | 771 | 67th ark | 13620612 | 4 | 5 | 76 | 42,697,463 | 100 % | 14 % | 25 % |
-| 7 | 139445029 | 140300000 | 0 | 108 | 771 | 72nd ark | 709942 | 4 | 5 | 76 | 52,533,360 | 100 % | 11 % | 25 % |
-| 7.5 | 392568537 | 441000000 | 0 | 108 | 771 | 77th ark | 96862926 | 4 | 5 | 76 | 61,487,910 | 100 % | 7 % | 25 % |
-| 8 | 792568549 | 841000000 | 0 | 110 | 771 | 82nd ark | 96862902 | 4 | 5 | 76 | 62,510,357 | 100 % | 4 % | 25 % |
-| 8.3 | 1000000000 | 1091000000 | 0 | 110 | 771 | 86th ark | 1420811532 | 4 | 5 | 76 | 65,268,720 | 100 % | 0 % | 25 % |
+| 1.3 | 94 | 96 | 1 | 0 | 0 | 13th ark | 10 | 3 | 2 | 13 | 0 | 0 % | 57 % | 100 % |
+| 1.3 | 94 | 96 | 1 | 0 | 0 | 13th ark | 10 | 3 | 2 | 13 | 0 | 0 % | 57 % | 100 % |
+| 1.5 | 96 | 96 | 26 | 13 | 0 | 17th ark | 10 | 3 | 2 | 14 | 3 | 0 % | 57 % | 100 % |
+| 2 | 96 | 96 | 20 | 13 | 56 | 22nd ark | 10 | 3 | 3 | 20 | 6 | 0 % | 55 % | 94 % |
+| 2.5 | 132 | 612 | 0 | 13 | 90 | 27th ark | 10 | 3 | 3 | 27 | 33 | 0 % | 54 % | 90 % |
+| 3 | 557 | 3198 | 2067 | 13 | 704 | 32nd ark | 1048 | 3 | 4 | 33 | 51 | 0 % | 51 % | 81 % |
+| 3.5 | 3570 | 29900 | 0 | 13 | 3196 | 37th ark | 17060 | 3 | 5 | 76 | 4,501,575 | 0 % | 49 % | 25 % |
+| 4 | 147842 | 299550 | 0 | 13 | 3196 | 42nd ark | 56416 | 3 | 5 | 76 | 11,634,840 | 8 % | 38 % | 26 % |
+| 4.5 | 578144 | 1109500 | 0 | 13 | 3196 | 47th ark | 178457 | 3 | 5 | 76 | 21,602,700 | 26 % | 33 % | 56 % |
+| 5 | 2042222 | 7759000 | 0 | 13 | 3196 | 52nd ark | 564497 | 3 | 5 | 76 | 30,537,000 | 48 % | 28 % | 61 % |
+| 5.5 | 6757002 | 11155000 | 0 | 13 | 3196 | 57th ark | 1785625 | 3 | 5 | 76 | 36,714,060 | 73 % | 24 % | 33 % |
+| 6 | 14178920 | 31400000 | 0 | 13 | 3196 | 62nd ark | 5648316 | 3 | 5 | 76 | 44,003,250 | 93 % | 20 % | 25 % |
+| 6.5 | 61324699 | 309000000 | 0 | 13 | 3196 | 67th ark | 17866834 | 3 | 5 | 76 | 54,270,000 | 100 % | 14 % | 25 % |
+| 7 | 210551708 | 309000000 | 0 | 13 | 3196 | 72nd ark | 56516629 | 3 | 5 | 76 | 64,501,127 | 100 % | 9 % | 25 % |
+| 7.5 | 583408251 | 862000000 | 0 | 17 | 3196 | 77th ark | 178774224 | 3 | 5 | 76 | 67,545,788 | 100 % | 5 % | 25 % |
+| 7.7 | 1000000000 | 1162000000 | 0 | 17 | 3196 | 80th ark | 356764878 | 3 | 5 | 76 | 66,903,454 | 100 % | 0 % | 25 % |
 
 ## Til slutt
 
-- Kolonister: 1000000000 (topp 1000000000), ankommet 1000000110, døde 110, tapt i bane 771, ble igjen på Jorda 0
-- Terraforming: 100 %; pressure 70, temperature 5, oxygen 19, water 15, magnetic 100, biosphere 100; kometer 21
+- Kolonister: 1000000000 (topp 1000000000), ankommet 1000000017, døde 17, tapt i bane 3196, ble igjen på Jorda 0
+- Terraforming: 100 %; pressure 70, temperature 5, oxygen 19, water 15, magnetic 100, biosphere 100; kometer 20
 - Forskning: 76 av 76
-- Base Alpha (Acidalia Planitia), dometrinn 8, 1200000000 plasser: Regolith Deposit 695342/1049938 t (67 %), Ice Deposit 922572/425441 t (25 %); surveys 17
-  - Bygg: Escape Capsule ×1, Solar Panel ×32, Regolith Scraper ×16, Research Institute ×328, Ice Extractor ×4, O₂ Generator ×14, Sifter ×11, Glass Kiln ×7, Greenhouse ×2, Storage Depot ×1, Pressure Dome ×1, Battery Bank II ×7, Canopy Block ×30, Spaceport ×2, Battery Bank ×13, Geothermal Tap ×22, Hydro Box ×9, Smelter ×9, Aluminium Refinery ×1, Small Modular Reactor ×4, Regolith Excavator ×10, Steel Mill ×2, Arc Furnace ×39, Deep Ice Mine ×2, Silo Complex ×1, Farm Dome ×2, Fusion Reactor ×21, Spool Works ×1, Silica Plant ×1, Float Glass Line ×1, Aluminium Works ×46, Aserith Foundry ×25, Skyhook Terminal ×7, Atmosphere Processor ×40, Greenhouse Gas Factory ×13, L1 Shield Uplink ×1, Comet Guidance Array ×1, Crater Ring ×1, Polar Melter ×7, Algae Pond ×12, Moss Garden ×9, Seed Forest ×6, Shell Sector ×19, Vertical Farm ×25, Aquifer Tap ×23, Research Lab ×1
-- Base Beta (Meridiani Planum), dometrinn 7, 100000000 plasser: Regolith Deposit 196320/416140 t (91 %), Ice Deposit 657467/161189 t (25 %), Iron Deposit 399158/619475 t (69 %); surveys 7
-  - Bygg: Pressure Dome ×1, Solar Panel ×33, Canopy Block ×8, Battery Bank ×9, Ice Extractor ×16, O₂ Generator ×26, Regolith Scraper ×18, Sifter ×8, Glass Kiln ×7, Hydro Box ×8, Geothermal Tap ×14, Ore Drill ×20, Smelter ×7, Workshop ×2, Aluminium Refinery ×3, Steel Mill ×3, Small Modular Reactor ×3, Float Glass Line ×2, Farm Dome ×4, Arc Furnace ×10, Electrolysis Plant ×3, Deep Ice Mine ×2, Subsurface City ×10, Fusion Reactor ×3, Deep Ore Drill ×3, Aluminium Works ×8, Aserith Foundry ×6, Aquifer Tap ×4, Spool Works ×2, Silica Plant ×1, Greenhouse Gas Factory ×13, Polar Melter ×7, Algae Pond ×12, Moss Garden ×9, Seed Forest ×5, Crater Ring ×1, Shell Sector ×1, Vertical Farm ×3, Atmosphere Processor ×4
-- Base Gamma (Hellas Basin), dometrinn 7, 100000000 plasser: Regolith Deposit 544237/1000420 t (82 %), Ice Deposit 265717/308000 t (42 %), Bauxite Deposit 436646/826818 t (84 %); surveys 5
-  - Bygg: Pressure Dome ×1, Solar Panel ×39, Regolith Scraper ×20, Hydro Box ×9, Bauxite Drill ×13, Battery Bank ×11, Canopy Block ×8, Aluminium Refinery ×3, Ice Extractor ×20, O₂ Generator ×16, Geothermal Tap ×16, Sifter ×9, Smelter ×13, Steel Mill ×2, Glass Kiln ×3, Small Modular Reactor ×3, Farm Dome ×1, Arc Furnace ×11, Regolith Excavator ×4, Aserith Foundry ×7, Electrolysis Plant ×1, Deep Ice Mine ×1, Subsurface City ×10, Fusion Reactor ×4, Bauxite Excavator ×24, Aluminium Works ×4, Spool Works ×1, Silica Plant ×2, Float Glass Line ×1, Atmosphere Processor ×10, Greenhouse Gas Factory ×12, Polar Melter ×7, Algae Pond ×12, Moss Garden ×8, Seed Forest ×5, Crater Ring ×1, Shell Sector ×1, Vertical Farm ×7, Aquifer Tap ×6
-- Base Delta (Valles Marineris), dometrinn 6, 10000000 plasser: Regolith Deposit 55576/1000260 t (100 %), Ice Deposit 0/25 t (100 %), Iron Deposit 0/520 t (100 %); surveys 1
-  - Bygg: Pressure Dome ×1, Geothermal Tap ×6, Regolith Excavator ×2, Solar Panel ×7, Battery Bank ×12, Greenhouse Gas Factory ×12, Fusion Reactor ×1, Polar Melter ×7, Algae Pond ×11, Moss Garden ×8, Seed Forest ×5, Subsurface City ×9, Hive Tower ×2, Atmosphere Processor ×2, Aquifer Tap ×3, Vertical Farm ×2
-- Lager (Alpha): regolith 33001600/33001600, spool 33000160/33000160, glass 33000800/33000800, iron 33002000/33002000, aluminium 33000800/33000800, steel 33002000/33002000, aserith 33000400/33000400 (felles lager)
+- Base Alpha (Acidalia Planitia), dometrinn 8, 1200000000 plasser: Regolith Deposit 844275/1049795 t (49 %), Ice Deposit 443155/528921 t (45 %); surveys 7
+  - Bygg: Escape Capsule ×1, Solar Panel ×31, Regolith Scraper ×15, Research Institute ×319, Ice Extractor ×8, O₂ Generator ×15, Sifter ×12, Glass Kiln ×7, Greenhouse ×3, Storage Depot ×1, Pressure Dome ×1, Battery Bank II ×3, Canopy Block ×24, Battery Bank ×10, Spaceport ×1, Geothermal Tap ×24, Smelter ×10, Aluminium Refinery ×4, Small Modular Reactor ×6, Silica Plant ×6, Steel Mill ×9, Arc Furnace ×9, Spool Works ×5, Silo Complex ×1, Aluminium Works ×9, Aserith Foundry ×5, Fusion Reactor ×13, Skyhook Terminal ×3, Regolith Excavator ×9, Float Glass Line ×2, Atmosphere Processor ×27, Aquifer Tap ×15, Vertical Farm ×16, Greenhouse Gas Factory ×16, L1 Shield Uplink ×1, Comet Guidance Array ×1, Canteen ×15, Park ×14, Clinic ×14, Rec Hall ×14, Holo Theatre ×14, Crater Ring ×1, Polar Melter ×10, Algae Pond ×17, Moss Garden ×11, Seed Forest ×7, Shell Sector ×6, Research Lab ×1
+- Base Beta (Meridiani Planum), dometrinn 8, 1000000000 plasser: Regolith Deposit 338646/477199 t (61 %), Ice Deposit 255130/250085 t (25 %), Iron Deposit 500525/569944 t (40 %); surveys 12
+  - Bygg: Pressure Dome ×1, Solar Panel ×31, Crater Ring ×9, Regolith Scraper ×20, Battery Bank ×7, O₂ Generator ×14, Ice Extractor ×7, Sifter ×7, Geothermal Tap ×19, Ore Drill ×26, Smelter ×8, Greenhouse ×5, Aluminium Refinery ×6, Workshop ×2, Glass Kiln ×3, Steel Mill ×6, Regolith Excavator ×5, Arc Furnace ×8, Deep Ore Drill ×28, Small Modular Reactor ×6, Float Glass Line ×2, Farm Dome ×3, Electrolysis Plant ×2, Canopy Block ×5, Aluminium Works ×11, Spool Works ×3, Aserith Foundry ×4, Fusion Reactor ×3, Silica Plant ×3, Atmosphere Processor ×8, Greenhouse Gas Factory ×16, Algae Pond ×17, Polar Melter ×10, Moss Garden ×10, Seed Forest ×7, Shell Sector ×7, Aquifer Tap ×4, Vertical Farm ×2
+- Base Gamma (Hellas Basin), dometrinn 8, 1000000000 plasser: Regolith Deposit 805884/1109938 t (59 %), Ice Deposit 514523/385164 t (25 %), Bauxite Deposit 770713/983963 t (52 %); surveys 16
+  - Bygg: Pressure Dome ×1, Solar Panel ×31, Crater Ring ×9, Regolith Scraper ×21, Greenhouse ×2, Bauxite Drill ×25, Aluminium Refinery ×1, Ice Extractor ×17, O₂ Generator ×12, Battery Bank ×6, Geothermal Tap ×17, Glass Kiln ×7, Smelter ×10, Steel Mill ×6, Regolith Excavator ×18, Arc Furnace ×10, Small Modular Reactor ×6, Farm Dome ×2, Aluminium Works ×9, Canopy Block ×5, Sifter ×1, Aserith Foundry ×4, Aquifer Tap ×3, Fusion Reactor ×3, Bauxite Excavator ×39, Float Glass Line ×2, Electrolysis Plant ×1, Vertical Farm ×4, Silica Plant ×2, Spool Works ×1, Greenhouse Gas Factory ×16, Algae Pond ×17, Polar Melter ×9, Moss Garden ×10, Seed Forest ×6, Shell Sector ×8, Atmosphere Processor ×7
+- Lager (Alpha): regolith 33001200/33001200, spool 33000120/33000120, glass 33000600/33000600, iron 33001500/33001500, aluminium 33000600/33000600, steel 33001500/33001500, aserith 33000300/33000300 (felles lager)
