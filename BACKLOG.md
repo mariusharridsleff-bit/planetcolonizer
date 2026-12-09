@@ -6,8 +6,12 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - (Besvart 08.12: de går tapt, men med varsel 2 min før.)
 
 ## 💡 Kommende features (ideer)
-- [x] Test at spillet går glatt sent i spillet med 1 milliard kolonister og 20+ baser (Marius 08.12). Laget 08.12: stress-save med 24 baser og ~14 000 bygg (`npm run perf`), motoren ~70x raskere, siden fryser ikke lenger (den frøs før, også med en vanlig 8-timers save).
+- [x] Navnefilter for alle navn (banning, leetspeak, beryktede navn som «Little Saint James», injeksjon) med tilfeldig navneforslag, og valgfritt koloniledernavn i History (Settings + første rebirth) (Marius 09.12). Laget 09.12.
+- [x] Komprimert lagringsfil, gamle lagringer laster fortsatt (Marius 09.12). Laget 09.12.
+- [x] Basenavn på planeten skjules når du zoomer ut, vises når du zoomer inn (Marius 09.12). Laget 09.12.
+- [x] Decorations ×5 per Habitation-forskning i stedet for ×10 (Marius 09.12). Laget 09.12: 1 mrd. etter 7 t 49 min i simulatoren.
 - [x] «Low graphics» i Settings for svake PC-er; spillet foreslår det når skjermen går tregt, men slår det aldri på selv (Marius 08.12). Laget 08.12.
+- [x] Test at spillet går glatt sent i spillet med 1 milliard kolonister og 20+ baser (Marius 08.12). Laget 08.12: stress-save med 24 baser og ~14 000 bygg (`npm run perf`), motoren ~70x raskere, siden fryser ikke lenger (den frøs før, også med en vanlig 8-timers save).
 - [x] Godt vær av og til (Clear Skies, +10 % sol i 5 min) og Settings i faner: Game, Audio, Graphics, Save (Marius 08.12). Laget 08.12.
 - [x] Planeten (Marius 08.12): Phobos og Deimos i bane (bare pynt; klikk viser navn, «Inner/Outer moon of Mars» og en sann fakta), veier mellom basene når Inter-Base Transport er forsket, små kjøretøy på veiene når du zoomer inn, Dust Storm som brun sky over regionen og Global Dust Storm som slør over hele planeten, skyggegrensen følger spillets døgn, arker i bane som lysprikker med antall om bord. Laget 08.12.
 - (Besluttet av Marius 08.12: ingen flat 2D-kartvisning, kloden er finere.)
@@ -21,6 +25,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Meteoren synlig på himmelen som en voksende prikk de 2,5 min etter jordas undergang, og 3 meldinger om «an unidentified object» + én før den treffer Tellus (Marius 08.12). Laget 08.12.
 - [x] Maks 500 millioner kolonister på Mars før den er ferdig terraformet (Marius 08.12). Laget 08.12.
 - [x] Beskyttelse mot autoklikker uten straff (Marius 08.12). Laget 08.12: maks 15 klikk/s teller, helt jevne klikk gir gradvis mindre.
+- [x] Strammere autoklikker-skjold (Marius 09.12, første pri). Laget 09.12: 10 klikk med likt mellomrom eller mønster (f.eks. 1, 2, 3, 4, 5) gir en advarsel og klikkene slutter å virke; stor pop-up som pauser spillet med «I understand»; 5 advarsler gjør rekorden ugyldig (vises i History); musebevegelse teller ikke som menneske; maks 12 klikk/s; sjekker alle knapper samlet og hver for seg; tastatur går gjennom samme skjold.
 - [x] «Phase N reached»-skjerm med ord fra Exodus Command (Marius 08.12). Laget 08.12 for fase 3–6.
 - [x] Jordas kollaps (Marius 08.12): planen var 3 mrd., men når den siste av milliarden reiser, kommer en stor, stille skjerm der jorda blir mørk. Grunnen: en uoppdaget asteroide som overlevde nedslaget på Jorda og nå er på vei mot Mars. Favorittfargen velges der; meteoren tar fargen med høyest kontrast (ikke hvit/svart). Laget 08.12.
 - [x] Ekte steder på Mars (Marius 08.12: «ball-knowledge»). Laget 08.12: regionene hadde allerede ekte navn; nå har hver baseplass et ekte sted (f.eks. Eagle Crater, Viking 1 Site, Olympus Mons, Candor Chasma) og hver region en kort, sann fakta («Real Mars») på region-panelet og kartet.
@@ -82,6 +87,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [x] Grønn «Turn on all» til høyre for basenavnet (Marius 29.11).
 - [x] Auto-Spooler fjernet. Fine Nozzle i stedet: Spool Extruder trenger 15 kg Regolith per Spool i stedet for 25 (Marius 29.11, laget 29.11).
 - [x] Spool Extruder på Regolith Scraper: vises når du har 2 Scrapers, koster 5 Spools og 60 kg Regolith (1,5 × Scraper), gjør Scraperens Regolith om til Spools, og kan slås av/på (Marius 29.11, laget 29.11).
+- [ ] SENERE (ledertavle): runs med 5 autoklikker-advarsler skal skjules fra ledertavla (Marius 09.12).
 - [ ] SENERE: system for brukerkontoer som lagrer fremgang (innlogging, lagring på serveren, spill på flere PC-er, glemt passord med tilbakestilling på e-post). Ikke nødvendig nå. (Marius 29.11)
 
 ## 🧩 Mangler (planlagt i design, ikke bygget ennå)
@@ -125,7 +131,7 @@ Levende liste. Marius sine ideer samles her av chatten; Claude Code leser herfra
 - [ ] break_infinity.js hvis tallene en gang går forbi vanlige JavaScript-tall.
 
 ## 🐞 Bugs og ting som må fikses
-- [ ] Sent i spillet (ytelsestest 08.12): basemerkene på planeten overlapper når det er mange baser, og lagringen blir ~2 MB med 14 000 bygg (nettleserens grense er ~5 MB). Bør pakke bygg av samme type tettere i lagringen før det blir et problem.
+- [x] Sent i spillet (ytelsestest 08.12): basemerkene på planeten overlapper når det er mange baser, og lagringen blir ~2 MB med 14 000 bygg (nettleserens grense er ~5 MB). Bør pakke bygg av samme type tettere i lagringen før det blir et problem. Fikset 09.12: lagringen komprimeres (~1/14), basenavn skjules utzoomet og når de overlapper.
 - [x] Når nye ressurslinjer (bars) dukker opp eller forsvinner, dyttes strømlinjen ned en rad. Layouten skal holde seg stabil (Marius 08.12, fikset 08.12: materialene står sist og glir inn og ut).
 - [ ] En test feilet én gang av fire under deploy på laptopen 02.12 og gikk grønt ellers (trolig tidsgrensen i simulatortesten). Finn testen og gjør den stabil.
 - [x] Maten gikk tom rett etter domen, og det var uklart hvordan man lager mer. Hydro Box gir nå 0,04 kg/s (var 0,02), Greenhouse 0,08 (var 0,06), mat varsler 5 min før, og målet «Grow more food» sier hva du skal gjøre (Marius 02.12).
