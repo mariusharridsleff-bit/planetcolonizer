@@ -57,7 +57,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
  *   that grow by the same amount (100, 200, 300 – "1, 2, 3, 4, 5") or the same factor
  *   (20, 40, 80, 160), and cycles of up to `maxCycle` of any of those. Each further
  *   `windowClicks` such clicks while stopped is another warning.
- * - Moving the mouse does not help. Clicks work again once the last `windowClicks` clicks have an
+ * - Moving the mouse does not help. Clicks work again once the last `recoverClicks` clicks have an
  *   uneven rhythm: no pattern, and gaps that spread at least `humanSpread` (standard deviation
  *   over average) around their average, without a pause longer than `pauseMs`.
  * - "Alike" means within `toleranceMs` or `toleranceShare` of each other, whichever is larger
@@ -65,7 +65,9 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
  */
 export const CLICK_GUARD = {
   maxPerSecond: 12,
-  windowClicks: 10,
+  /** Marius, 09.12: 15 rather than 10, to keep false alarms for steady human clickers down. */
+  windowClicks: 15,
+  recoverClicks: 10,
   cycleClicks: 20,
   maxCycle: 6,
   toleranceMs: 3,

@@ -8,11 +8,13 @@ import type { GameState } from './state';
  * - The last `windowClicks` clicks spaced alike, or following a pattern, is one warning and stops
  *   clicks. Every further `windowClicks` machine-like clicks while stopped is another warning.
  * - Moving the mouse proves nothing (Marius, 09.12). Clicks work again once the last
- *   `windowClicks` clicks have an uneven, human rhythm: they pass the same test, and their gaps
+ *   `recoverClicks` clicks have an uneven, human rhythm: they pass the same test, and their gaps
  *   spread at least `humanSpread` around their average, with no pause longer than `pauseMs`.
  */
 export class ClickGuard {
   private times: number[] = [];
+  /** Clicks that counted in the last second, for the clicks-per-second cap. */
+  private counted: number[] = [];
   /** True once a machine-like rhythm was seen: no click counts until the rhythm is human again. */
   blocked = false;
 
@@ -21,25 +23,30 @@ export class ClickGuard {
    * `allows()` is the short form for callers that only need the first.
    */
   check(ms: number): { counts: boolean; warning: boolean } {
-    // Too fast: ignored and not remembered.
-    if (this.times.filter((t) => ms - t < 1000).length >= CLICK_GUARD.maxPerSecond) return { counts: false, warning: false };
+    // Too fast clicks do not count, but their rhythm is still watched (a fast machine is a machine).
+    this.counted = this.counted.filter((t) => ms - t < 1000);
+    const tooFast = this.counted.length >= CLICK_GUARD.maxPerSecond;
     // While stopped, a pause starts a fresh window: one long gap must not pass for a human rhythm.
     if (this.blocked && ms - (this.times.at(-1) ?? ms) > CLICK_GUARD.pauseMs) this.times = [];
     this.times.push(ms);
     const keep = Math.max(CLICK_GUARD.windowClicks, CLICK_GUARD.cycleClicks);
     if (this.times.length > keep) this.times.splice(0, this.times.length - keep);
-    if (this.times.length < CLICK_GUARD.windowClicks) return { counts: !this.blocked, warning: false };
     const gaps = this.times.slice(1).map((x, i) => x - this.times[i]!);
-    if (machineLike(gaps)) {
-      // A fresh window for the next warning, so one run of 10 clicks is one warning.
+    if (this.times.length >= CLICK_GUARD.windowClicks && machineLike(gaps)) {
+      // A fresh window for the next warning, so one run of `windowClicks` clicks is one warning.
       this.times = [ms];
       this.blocked = true;
       return { counts: false, warning: true };
     }
     if (this.blocked) {
-      if (!humanSpread(gaps.slice(1 - CLICK_GUARD.windowClicks))) return { counts: false, warning: false };
+      // Back to normal after `recoverClicks` clicks with a human rhythm (fewer than for a warning).
+      if (this.times.length < CLICK_GUARD.recoverClicks) return { counts: false, warning: false };
+      const recent = gaps.slice(1 - CLICK_GUARD.recoverClicks);
+      if (machineLike(recent) || !humanSpread(recent)) return { counts: false, warning: false };
       this.blocked = false;
     }
+    if (tooFast) return { counts: false, warning: false };
+    this.counted.push(ms);
     return { counts: true, warning: false };
   }
 

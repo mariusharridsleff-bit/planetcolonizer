@@ -50,43 +50,44 @@ describe('autoclicker shield (Marius, 08.12, tightened 09.12)', () => {
     expect(run(g, HUMAN, 200).every(Boolean)).toBe(true);
   });
 
-  it('10 evenly spaced clicks are a warning and stop clicks; moving the mouse does not help', () => {
+  it('15 evenly spaced clicks are a warning and stop clicks; moving the mouse does not help', () => {
+    expect(CLICK_GUARD.windowClicks).toBe(15);
     const g = new ClickGuard();
     const out = [] as { counts: boolean; warning: boolean }[];
     let t = 1000;
-    for (const gap of [100, 101, 99, 100, 102, 100, 99, 101, 100, 100, 100, 101]) out.push(g.check((t += gap)));
-    expect(out.slice(0, 9).every((r) => r.counts && !r.warning)).toBe(true);
-    expect(out[9]).toEqual({ counts: false, warning: true });
-    expect(out.slice(10).some((r) => r.counts)).toBe(false);
+    for (let i = 0; i < 18; i++) out.push(g.check((t += 100 + ((i * 3) % 3) - 1)));
+    expect(out.slice(0, 14).every((r) => r.counts && !r.warning)).toBe(true);
+    expect(out[14]).toEqual({ counts: false, warning: true });
+    expect(out.slice(15).some((r) => r.counts)).toBe(false);
     expect(g.blocked).toBe(true);
     expect('pointerMoved' in g).toBe(false);
   });
 
-  it('a running autoclicker gets a new warning every 10 clicks, so 5 warnings come in under 50 clicks', () => {
+  it('a running autoclicker gets a new warning every 15 clicks, so 5 warnings come in under 75 clicks', () => {
     for (const gap of [50, 100, 333, 1000]) {
       const g = new ClickGuard();
       let t = 0, warnings = 0, i = 0;
       // Timers wobble a millisecond or two.
-      for (; i < 60 && warnings < CLICK_GUARD.voidRecordAfter; i++) if (g.check((t += gap + ((i * 7) % 5) - 2)).warning) warnings++;
+      for (; i < 90 && warnings < CLICK_GUARD.voidRecordAfter; i++) if (g.check((t += gap + ((i * 7) % 5) - 2)).warning) warnings++;
       expect(warnings).toBe(CLICK_GUARD.voidRecordAfter);
-      expect(i).toBeLessThanOrEqual(50);
+      expect(i).toBeLessThanOrEqual(75);
     }
   });
 
-  it('"1, 2, 3, 4, 5" and other patterns in 10 clicks are a warning too', () => {
+  it('"1, 2, 3, 4, 5" and other patterns in 15 clicks are a warning too', () => {
     const seqs = [
-      [100, 200, 300, 400, 500, 600, 700, 800, 900], // 1, 2, 3, 4, 5 ...
-      [900, 800, 700, 600, 500, 400, 300, 200, 100], // and backwards
-      Array.from({ length: 9 }, (_, i) => 100 + i * 20),
-      Array.from({ length: 9 }, (_, i) => Math.round(50 * 1.3 ** i)), // grows by the same factor
-      [200, 400, 200, 400, 200, 400, 200, 400, 200], // two-beat rhythm
+      Array.from({ length: 14 }, (_, i) => 100 * (i + 1)), // 1, 2, 3, 4, 5 ...
+      Array.from({ length: 14 }, (_, i) => 1400 - 100 * i), // and backwards
+      Array.from({ length: 14 }, (_, i) => 100 + i * 20),
+      Array.from({ length: 14 }, (_, i) => Math.round(50 * 1.2 ** i)), // grows by the same factor
+      Array.from({ length: 14 }, (_, i) => (i % 2 ? 400 : 200)), // two-beat rhythm
     ];
     for (const gaps of seqs) {
       const g = new ClickGuard();
       let t = 0;
       const out = [g.check(t), ...gaps.map((gap) => g.check((t += gap)))];
-      expect(out.slice(0, 9).every((r) => r.counts)).toBe(true);
-      expect(out[9]).toEqual({ counts: false, warning: true });
+      expect(out.slice(0, 14).every((r) => r.counts)).toBe(true);
+      expect(out[14]).toEqual({ counts: false, warning: true });
     }
   });
 
@@ -94,22 +95,22 @@ describe('autoclicker shield (Marius, 08.12, tightened 09.12)', () => {
     for (const rhythm of [[150, 300, 450], [120, 250, 180, 330], [25, 50, 100, 200, 400], [100, 140, 260, 90, 300, 180]]) {
       const g = new ClickGuard();
       const out = run(g, rhythm, 20);
-      expect(out.indexOf(false)).toBeGreaterThanOrEqual(9);
+      expect(out.indexOf(false)).toBeGreaterThanOrEqual(14);
       expect(out.indexOf(false)).toBeLessThanOrEqual(19);
     }
   });
 
-  it('clicks work again once 10 clicks in a row have a human rhythm, not before', () => {
+  it('clicks work again once 10 clicks in a row have a human rhythm (fewer than the 15 for a warning), not before', () => {
     const g = new ClickGuard();
-    run(g, [100], 10);
+    run(g, [100], 15);
     expect(g.blocked).toBe(true);
     // Waiting does not help, and a steady rhythm keeps them stopped.
     expect(clicksUntilCounted(g, [250], 60_000, 30)).toBe(-1);
     const g2 = new ClickGuard();
-    run(g2, [100], 10);
+    run(g2, [100], 15);
     const took = clicksUntilCounted(g2, HUMAN, 60_000);
-    expect(took).toBeGreaterThanOrEqual(CLICK_GUARD.windowClicks);
-    expect(took).toBeLessThanOrEqual(CLICK_GUARD.windowClicks + 2);
+    expect(took).toBeGreaterThanOrEqual(CLICK_GUARD.recoverClicks);
+    expect(took).toBeLessThanOrEqual(CLICK_GUARD.recoverClicks + 2);
     expect(g2.blocked).toBe(false);
   });
 
@@ -120,7 +121,7 @@ describe('autoclicker shield (Marius, 08.12, tightened 09.12)', () => {
         const next = person(mean, cv, mean * 31 + Math.round(cv * 100));
         let t = 0, warnings = 0;
         for (let i = 0; i < 20_000; i++) if (g.check((t += next())).warning) warnings++;
-        expect(warnings, `${mean} ms, spread ${cv}`).toBeLessThanOrEqual(4);
+        expect(warnings, `${mean} ms, spread ${cv}`).toBeLessThanOrEqual(2);
       }
     }
   });
@@ -142,8 +143,8 @@ describe('all buttons together and each on its own (Marius, 09.12)', () => {
   it('catches an even rhythm spread over several buttons', () => {
     const sh = new ClickShield();
     const ids = ['mineRegolith', 'digIce', 'meltIce'];
-    const out = Array.from({ length: 10 }, (_, i) => sh.check(ids[i % 3]!, 1000 + i * 150));
-    expect(out[9]).toEqual({ counts: false, warning: true });
+    const out = Array.from({ length: 15 }, (_, i) => sh.check(ids[i % 3]!, 1000 + i * 150));
+    expect(out[14]).toEqual({ counts: false, warning: true });
   });
 });
 
