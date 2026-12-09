@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { AUTOCLICK_WARNING_MS, autoclickWarning } from '../autoclickWarning.svelte';
+  import { autoclickWarning } from '../autoclickWarning.svelte';
   import { act, g, live } from '../game.svelte';
   import { ARRIVALS, BALANCE, REBIRTH, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, ClickGuard, noteAutoclicker, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
+  import { amountAt, arkName, ClickShield, noteAutoclicker, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -30,27 +30,23 @@
   }
 
   /**
-   * Autoclicker shield (Marius, 08.12): too fast clicks do not count, and a machine-like rhythm
-   * stops clicks until the mouse moves.
+   * Autoclicker shield (Marius, 08.12, tightened 09.12): too fast clicks do not count, and a
+   * machine-like rhythm stops clicks until they have a human rhythm again. Moving the mouse does
+   * not count as human. `timeStamp` is when the click happened, so a busy frame does not blur it.
+   * Enter and Space on a button arrive here as clicks too; holding a key down gives one click.
    */
-  const guard = new ClickGuard();
-  let lastPointer: { x: number; y: number } | null = null;
-  function onPointerMove(e: PointerEvent) {
-    if (lastPointer) guard.pointerMoved(Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y));
-    lastPointer = { x: e.clientX, y: e.clientY };
-  }
+  const shield = new ClickShield();
 
   function onClick(id: ClickActionId, e: MouseEvent) {
     const el = e.currentTarget as HTMLElement;
-    const wasBlocked = guard.blocked;
-    if (!guard.allows(performance.now())) {
-      // Marius, 08.12: warn every time; 10 times in a run and its record time does not count.
-      if (!wasBlocked && guard.blocked) {
-        autoclickWarning.count = act((st) => noteAutoclicker(st));
-        autoclickWarning.until = Date.now() + AUTOCLICK_WARNING_MS;
-      }
-      return;
+    const r = shield.check(id, e.timeStamp);
+    if (r.warning) {
+      // Marius, 09.12: a big warning that pauses the game; 5 in a run and its record does not count.
+      autoclickWarning.count = act((st) => noteAutoclicker(st));
+      autoclickWarning.open = true;
+      sfx.fail();
     }
+    if (!r.counts) return;
     if (id === 'makeSpool' && s.spoolJob !== null) return showFail(id, 'The Spool Maker is busy', el);
     const missing = shortage(id);
     if (missing.length) return showFail(id, notEnoughText(missing), el);
@@ -81,7 +77,6 @@
   }
 </script>
 
-<svelte:window onpointermove={onPointerMove} />
 <aside class="panel">
   <section class="goal" data-tip="goal" class:hungry={s.onRations}>
     <div class="eyebrow">Next goal</div>
@@ -94,7 +89,7 @@
     <div class="clicks" data-tip="manual">
       {#each actions as id}
         {@const def = CLICK_ACTIONS[id]}
-        <button class="click" onclick={(e) => onClick(id, e)}>
+        <button class="click" onclick={(e) => onClick(id, e)} onkeydown={(e) => { if (e.repeat) e.preventDefault(); }}>
           <strong>{def.name}</strong>
           <small>{def.description}</small>
           {#if s.onRations && id !== 'makeSpool'}<small class="rations">Emergency Rations: 50 %</small>{/if}

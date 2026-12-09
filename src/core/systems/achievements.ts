@@ -10,7 +10,7 @@ const pop = (s: GameState, n: number) => s.colonists >= n;
 
 /**
  * Reached the goal faster than every earlier run (needs at least one earlier run). Runs whose
- * record does not count (autoclicker caught 10 times, Marius 08.12) can neither earn it nor be
+ * record does not count (autoclicker warned 5 times, Marius 09.12) can neither earn it nor be
  * the time to beat.
  */
 function beatRecord(s: GameState, now: number): boolean {

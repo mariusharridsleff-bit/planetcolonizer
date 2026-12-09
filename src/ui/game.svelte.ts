@@ -5,6 +5,7 @@
  * 100 ms interval with real elapsed time.
  */
 import { writable } from 'svelte/store';
+import { autoclickWarning } from './autoclickWarning.svelte';
 import { patch } from './mirror';
 import { clearDashboardsSeen } from './dashboards/seen.svelte';
 import { playSfx, setMusicMood, setMusicPhase } from './audio';
@@ -313,7 +314,8 @@ export function startLoop(): void {
     const nowWall = Date.now();
     // Reading screens (chapter and phase scenes, Earth's final transmission) pause the game too (Marius, 08.12).
     // Another browser tab in front (Marius, 08.12): everything stops, the record clock too.
-    const hold = g.paused || tabHidden || readingScreenOpen(raw);
+    // The autoclicker warning pauses too until it is closed (Marius, 09.12).
+    const hold = g.paused || tabHidden || readingScreenOpen(raw) || autoclickWarning.open;
     if (hold) holdClocks(raw, nowWall - g.now);
     last = nowPerf;
     g.now = nowWall;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
-  import { RUN_MILESTONES, ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
+  import { CLICK_GUARD, RUN_MILESTONES, ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
   import { achievementBonus, boostStacks, marsFactsFor, recordCounts, recordSeconds, runFunFacts, runTimeChange } from '../../core';
   import { pct } from '../format';
   import { amount, clock } from '../format';
@@ -65,7 +65,7 @@
               {@const hex = r.meteor === 'rainbow' ? 'var(--gold)' : METEOR_COLORS[r.meteor].hex}
               <li>
                 <details>
-                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: <span class:void={r.recordVoid}>{clock(r.seconds)}</span>{#if r.recordVoid}<span class="not-counted" title="The autoclicker shield caught this run 10 times, so its time is not a record">Not counted</span>{/if}{#if change !== null}<span class="delta" class:faster={change < 0} class:slower={change > 0} title="Compared with the run before">{change < 0 ? '▲' : change > 0 ? '▼' : '='} {clock(Math.abs(change))} {change < 0 ? 'faster' : change > 0 ? 'slower' : ''}</span>{/if} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
+                  <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: <span class:void={r.recordVoid}>{clock(r.seconds)}</span>{#if r.recordVoid}<span class="not-counted" title="The autoclicker shield caught this run {CLICK_GUARD.voidRecordAfter} times, so its time is not a record">Not counted</span>{/if}{#if change !== null}<span class="delta" class:faster={change < 0} class:slower={change > 0} title="Compared with the run before">{change < 0 ? '▲' : change > 0 ? '▼' : '='} {clock(Math.abs(change))} {change < 0 ? 'faster' : change > 0 ? 'slower' : ''}</span>{/if} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
                   {#if r.milestones}
                     <div class="summary">
                       {#each RUN_MILESTONES.filter((m) => r.milestones?.[m.id] !== undefined) as m (m.id)}

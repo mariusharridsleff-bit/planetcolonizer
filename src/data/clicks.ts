@@ -50,24 +50,28 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
 };
 
 /**
- * Autoclicker shield (Marius, 08.12): no penalty, but a machine's clicks stop counting.
+ * Autoclicker shield (Marius, 08.12, tightened 09.12): a machine's clicks stop counting.
  * - At most `maxPerSecond` clicks count within any second; faster clicks are ignored.
- * - If the last `evenClicks` clicks were spaced alike, or the last `patternClicks` follow a
- *   "normal" pattern, clicks stop working completely until a person moves the mouse at least
- *   `humanMovePx` pixels. Patterns: a repeating rhythm (200, 400, 200, 400 ms), gaps that grow by
- *   the same amount (100, 150, 200) or the same factor (20, 40, 80, 160), and cycles of up to
- *   `maxCycle` of any of those.
+ * - If the last `windowClicks` clicks were spaced alike or follow a "normal" pattern, that is a
+ *   warning and clicks stop working. Patterns: a repeating rhythm (200, 400, 200, 400 ms), gaps
+ *   that grow by the same amount (100, 200, 300 – "1, 2, 3, 4, 5") or the same factor
+ *   (20, 40, 80, 160), and cycles of up to `maxCycle` of any of those. Each further
+ *   `windowClicks` such clicks while stopped is another warning.
+ * - Moving the mouse does not help. Clicks work again once the last `windowClicks` clicks have an
+ *   uneven rhythm: no pattern, and gaps that spread at least `humanSpread` (standard deviation
+ *   over average) around their average, without a pause longer than `pauseMs`.
  * - "Alike" means within `toleranceMs` or `toleranceShare` of each other, whichever is larger
  *   (timers in autoclickers wobble a few ms; people vary far more).
  */
 export const CLICK_GUARD = {
-  maxPerSecond: 15,
-  evenClicks: 15,
-  patternClicks: 20,
+  maxPerSecond: 12,
+  windowClicks: 10,
+  cycleClicks: 20,
   maxCycle: 6,
-  toleranceMs: 8,
-  toleranceShare: 0.04,
-  humanMovePx: 40,
-  /** Caught this many times in one run: its record time does not count (Marius, 08.12). */
-  voidRecordAfter: 10,
+  toleranceMs: 3,
+  toleranceShare: 0.025,
+  humanSpread: 0.06,
+  pauseMs: 2000,
+  /** Warned this many times in one run: its record time does not count (Marius, 09.12: 5). */
+  voidRecordAfter: 5,
 } as const;

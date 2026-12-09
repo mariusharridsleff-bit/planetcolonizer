@@ -2,66 +2,106 @@ import { CLICK_GUARD } from '../data';
 import type { GameState } from './state';
 
 /**
- * Autoclicker shield (Marius, 08.12). Pure and headless: the UI feeds it the time of each click
- * and how far the mouse moved, and gets back whether a click counts. Not saved; the bots in
- * src/sim skip it.
+ * Autoclicker shield (Marius, 08.12, tightened 09.12). Pure and headless: the UI feeds it the
+ * time of each click and gets back whether it counts. Not saved; the bots in src/sim skip it.
+ *
+ * - The last `windowClicks` clicks spaced alike, or following a pattern, is one warning and stops
+ *   clicks. Every further `windowClicks` machine-like clicks while stopped is another warning.
+ * - Moving the mouse proves nothing (Marius, 09.12). Clicks work again once the last
+ *   `windowClicks` clicks have an uneven, human rhythm: they pass the same test, and their gaps
+ *   spread at least `humanSpread` around their average, with no pause longer than `pauseMs`.
  */
 export class ClickGuard {
   private times: number[] = [];
-  private moved = 0;
-  /** True once a machine-like rhythm was seen: no click counts until a person moves the mouse. */
+  /** True once a machine-like rhythm was seen: no click counts until the rhythm is human again. */
   blocked = false;
 
-  /** Whether a click at `ms` (milliseconds) counts. */
-  allows(ms: number): boolean {
-    if (this.blocked) return false;
+  /**
+   * Whether a click at `ms` (milliseconds) counts, and whether it raised a new warning.
+   * `allows()` is the short form for callers that only need the first.
+   */
+  check(ms: number): { counts: boolean; warning: boolean } {
     // Too fast: ignored and not remembered.
-    if (this.times.filter((t) => ms - t < 1000).length >= CLICK_GUARD.maxPerSecond) return false;
+    if (this.times.filter((t) => ms - t < 1000).length >= CLICK_GUARD.maxPerSecond) return { counts: false, warning: false };
+    // While stopped, a pause starts a fresh window: one long gap must not pass for a human rhythm.
+    if (this.blocked && ms - (this.times.at(-1) ?? ms) > CLICK_GUARD.pauseMs) this.times = [];
     this.times.push(ms);
-    const keep = Math.max(CLICK_GUARD.evenClicks, CLICK_GUARD.patternClicks);
-    while (this.times.length > keep && ms - this.times[0]! >= 1000) this.times.shift();
-    if (this.machineLike()) {
+    const keep = Math.max(CLICK_GUARD.windowClicks, CLICK_GUARD.cycleClicks);
+    if (this.times.length > keep) this.times.splice(0, this.times.length - keep);
+    if (this.times.length < CLICK_GUARD.windowClicks) return { counts: !this.blocked, warning: false };
+    const gaps = this.times.slice(1).map((x, i) => x - this.times[i]!);
+    if (machineLike(gaps)) {
+      // A fresh window for the next warning, so one run of 10 clicks is one warning.
+      this.times = [ms];
       this.blocked = true;
-      this.moved = 0;
-      return false;
+      return { counts: false, warning: true };
     }
-    return true;
-  }
-
-  /** The mouse moved `px` pixels. Enough movement while blocked means a person is there. */
-  pointerMoved(px: number): void {
-    if (!this.blocked) return;
-    this.moved += px;
-    if (this.moved >= CLICK_GUARD.humanMovePx) {
+    if (this.blocked) {
+      if (!humanSpread(gaps.slice(1 - CLICK_GUARD.windowClicks))) return { counts: false, warning: false };
       this.blocked = false;
-      this.times = [];
-      this.moved = 0;
     }
+    return { counts: true, warning: false };
   }
 
-  private machineLike(): boolean {
-    const gapsOf = (clicks: number) => {
-      if (this.times.length < clicks) return null;
-      const t = this.times.slice(-clicks);
-      return t.slice(1).map((x, i) => x - t[i]!);
-    };
-    const even = gapsOf(CLICK_GUARD.evenClicks);
-    if (even && even.every((g) => alike(g, even[0]!))) return true;
-    const gaps = gapsOf(CLICK_GUARD.patternClicks);
-    if (!gaps) return false;
-    // "Normal" patterns (Marius, 08.12): a repeating rhythm (200, 400, 200, 400), steps that grow
-    // by the same amount (100, 150, 200) or by the same factor (20, 40, 80, 160), and repeating
-    // cycles of those steps.
-    const steps = gaps.slice(1).map((g, i) => g - gaps[i]!);
-    const ratios = gaps.slice(1).map((g, i) => g / Math.max(1, gaps[i]!));
-    const slack = Math.max(CLICK_GUARD.toleranceMs, CLICK_GUARD.toleranceShare * (gaps.reduce((x, y) => x + y, 0) / gaps.length));
-    for (let cycle = 1; cycle <= CLICK_GUARD.maxCycle; cycle++) {
-      if (cycle > 1 && repeats(gaps, cycle, alike)) return true;
-      if (repeats(steps, cycle, (x, y) => Math.abs(x - y) <= slack)) return true;
-      if (repeats(ratios, cycle, (x, y) => Math.abs(x - y) <= CLICK_GUARD.toleranceShare * Math.max(x, y))) return true;
-    }
-    return false;
+  allows(ms: number): boolean {
+    return this.check(ms).counts;
   }
+}
+
+/**
+ * All click buttons together and every button on its own (Marius, 09.12): a click counts only if
+ * both allow it, and either one can raise a warning (at most one per click).
+ */
+export class ClickShield {
+  private all = new ClickGuard();
+  private each = new Map<string, ClickGuard>();
+
+  check(button: string, ms: number): { counts: boolean; warning: boolean } {
+    let own = this.each.get(button);
+    if (!own) this.each.set(button, (own = new ClickGuard()));
+    const a = this.all.check(ms);
+    const b = own.check(ms);
+    return { counts: a.counts && b.counts, warning: a.warning || b.warning };
+  }
+}
+
+/**
+ * True if the latest gaps (ms) between clicks are alike or follow a "normal" pattern. Pass the
+ * gaps oldest first; the last `windowClicks - 1` are checked for the simple patterns and the last
+ * `cycleClicks - 1` (when there are that many) for longer cycles.
+ */
+export function machineLike(all: number[]): boolean {
+  const gaps = all.slice(1 - CLICK_GUARD.windowClicks);
+  if (gaps.length < 2) return false;
+  // Spaced alike: every gap within the tolerance of the average.
+  const avg = mean(gaps);
+  if (gaps.every((g) => alike(g, avg))) return true;
+  // "1, 2, 3, 4, 5" (Marius, 09.12): gaps that grow by the same amount (100, 200, 300) or the
+  // same factor (20, 40, 80, 160), and a two-beat rhythm (200, 400, 200, 400).
+  if (patterned(gaps, 1, 2)) return true;
+  // Longer cycles of those (Marius, 08.12) need more clicks to tell apart from a person.
+  const long = all.slice(1 - CLICK_GUARD.cycleClicks);
+  return long.length >= CLICK_GUARD.cycleClicks - 1 && patterned(long, 2, CLICK_GUARD.maxCycle);
+}
+
+/** Repeating gaps (cycles of 2+), steps or ratios with a cycle from `from` to `to`. */
+function patterned(gaps: number[], from: number, to: number): boolean {
+  const steps = gaps.slice(1).map((g, i) => g - gaps[i]!);
+  const ratios = gaps.slice(1).map((g, i) => g / Math.max(1, gaps[i]!));
+  const slack = Math.max(CLICK_GUARD.toleranceMs, CLICK_GUARD.toleranceShare * mean(gaps));
+  for (let cycle = from; cycle <= to; cycle++) {
+    if (cycle > 1 && repeats(gaps, cycle, alike)) return true;
+    if (repeats(steps, cycle, (x, y) => Math.abs(x - y) <= slack)) return true;
+    if (repeats(ratios, cycle, (x, y) => Math.abs(x - y) <= CLICK_GUARD.toleranceShare * Math.max(x, y))) return true;
+  }
+  return false;
+}
+
+/** True if the gaps spread enough to look like a person (coefficient of variation). */
+function humanSpread(gaps: number[]): boolean {
+  const avg = mean(gaps);
+  const sd = Math.sqrt(mean(gaps.map((g) => (g - avg) ** 2)));
+  return sd >= CLICK_GUARD.humanSpread * avg;
 }
 
 /** True if every value matches the one `cycle` places before it. */
@@ -69,13 +109,15 @@ function repeats(values: number[], cycle: number, same: (a: number, b: number) =
   return values.length > cycle * 2 && values.every((v, i) => i < cycle || same(v, values[i - cycle]!));
 }
 
-/** The shield caught an autoclicker: counts it for this run and returns the new count. */
+const mean = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
+
+/** Counts one warning for this run and returns the new count. */
 export function noteAutoclicker(state: GameState): number {
   state.stats.autoclicker = (state.stats.autoclicker ?? 0) + 1;
   return state.stats.autoclicker;
 }
 
-/** False once the shield caught an autoclicker `voidRecordAfter` times this run. */
+/** False once the shield warned `voidRecordAfter` times this run. */
 export function recordCounts(state: GameState): boolean {
   return (state.stats.autoclicker ?? 0) < CLICK_GUARD.voidRecordAfter;
 }

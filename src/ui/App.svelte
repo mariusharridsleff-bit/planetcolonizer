@@ -21,8 +21,7 @@
   import DashboardsPanel from './dashboards/DashboardsPanel.svelte';
   import { g, togglePause, ui } from './game.svelte';
   import { canRebirth, collapseScreenDue } from '../core';
-  import { CLICK_GUARD } from '../data';
-  import { autoclickWarning } from './autoclickWarning.svelte';
+  import AutoclickWarning from './components/AutoclickWarning.svelte';
   import { LAYOUT, getSplit, setSplit } from './prefs';
 
   /**
@@ -104,15 +103,7 @@
 {#if g.s.legacy.meteorIn !== null && g.s.legacy.meteorIn > 0}
   <div class="meteor-warning" role="status">☄ Goal reached. A meteor hits in {Math.floor(g.s.legacy.meteorIn / 60)}:{String(Math.floor(g.s.legacy.meteorIn % 60)).padStart(2, '0')}</div>
 {/if}
-{#if autoclickWarning.until > g.now}
-  {@const n = autoclickWarning.count}
-  {@const max = CLICK_GUARD.voidRecordAfter}
-  <div class="autoclick" role="alert">
-    <strong>⚠ Autoclicker detected ({Math.min(n, max)}/{max})</strong>
-    <span>Clicks stop working until you move the mouse.
-      {n >= max ? "This run's record time no longer counts." : `At ${max}, this run's record time will not count.`}</span>
-  </div>
-{/if}
+<AutoclickWarning />
 {#if canRebirth(g.s)}<RebirthScreen />{:else if collapseScreenDue(g.s)}<EarthCollapseScreen />{/if}
 
 <style>
@@ -134,7 +125,4 @@
     background: rgba(5, 8, 13, 0.55); backdrop-filter: grayscale(0.6) brightness(0.8); border: none; cursor: pointer; color: var(--teal); font: inherit; }
   .pause-sign { font-family: var(--font-display); letter-spacing: 0.2em; font-size: 28px; text-shadow: 0 0 18px rgba(60, 200, 190, 0.45); }
   .pause-hint { font-size: 12px; color: var(--text-dim); }
-  .autoclick { position: fixed; top: 152px; left: 50%; translate: -50% 0; z-index: 67; display: flex; flex-direction: column; gap: 2px; align-items: center; padding: 8px 18px;
-    border: 1px solid var(--red); border-radius: 4px; background: var(--panel-glass); color: var(--text); font-size: 13px; box-shadow: 0 0 20px rgba(255, 107, 74, 0.25); }
-  .autoclick strong { color: var(--red); font-family: var(--font-display); letter-spacing: 0.08em; }
 </style>

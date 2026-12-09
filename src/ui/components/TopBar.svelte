@@ -2,7 +2,7 @@
   import { flowBreakdown, g, goTo, live } from '../game.svelte';
   import { BALANCE, BUILDINGS, RESOURCES, SPOOL_EXTRUDER, type BuildingId, type ResourceId } from '../../data';
   import { amount, rate, clock, num, shownRate } from '../format';
-  import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, recordCounts, isAfk, secondsToDaylightChange, isDay, batteryOutlook, weatherReport } from '../../core';
+  import { amountAt, currentBase, howToMake, makeTarget, isPooled, rationsCap, storageCap, totalBeds, recordSeconds, isAfk, secondsToDaylightChange, isDay, batteryOutlook, weatherReport } from '../../core';
   import { flip as flipAnim } from 'svelte/animate';
   import { fade } from 'svelte/transition';
 
@@ -121,7 +121,7 @@
     <div class="res record" class:paused={g.paused} title="Record clock: the time of this run. It stops while the game is paused (Space).">
       <span class="label">Run time</span>
       <span class="value mono">{clock(recordSeconds(s, g.now))}</span>
-      <span class="rate" class:neg={(afk && !g.paused) || !recordCounts(s)}>{g.paused ? '⏸ Paused' : !recordCounts(s) ? 'Record void (autoclicker)' : afk ? `AFK ×${(t?.afkMultiplier ?? 0).toFixed(2)}` : 'Active'}</span>
+      <span class="rate" class:neg={afk && !g.paused}>{g.paused ? '⏸ Paused' : afk ? `AFK ×${(t?.afkMultiplier ?? 0).toFixed(2)}` : 'Active'}</span>
     </div>
   </div>
   <!-- Materials come and go; they sit last, so Power and everything before them never
