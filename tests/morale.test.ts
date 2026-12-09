@@ -72,12 +72,12 @@ describe('morale (Decorations cost work, not money)', () => {
     expect(moraleTarget(s).target).toBeCloseTo(BALANCE.morale.targetBase + BALANCE.morale.perAmenity.canteen * (served / 30_000));
   });
 
-  it('Habitation research makes Decorations serve ×10', () => {
+  it('Habitation research makes Decorations serve ×5 (Marius, 09.12)', () => {
     const s = bigColony();
     addCanteen(s);
     const before = amenityServed(s).canteen;
     s.research.done = [...s.research.done, genTechId(5, 'habitation')];
-    expect(amenityServed(s).canteen).toBeCloseTo(before * 10);
+    expect(amenityServed(s).canteen).toBeCloseTo(before * 5);
   });
 
   it('Emergency Rations pull the target down', () => {

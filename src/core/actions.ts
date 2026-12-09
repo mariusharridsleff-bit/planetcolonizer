@@ -8,6 +8,7 @@ import {
   type AutomationRuleId,
   ACCIDENTS,
   BALANCE,
+  NAME_RULES,
   DEPOSIT_RULES,
   SPOOL_EXTRUDER,
   BUILDINGS,
@@ -23,6 +24,7 @@ import {
   type TechId,
   type UpgradeId,
 } from '../data';
+import { cleanName, nameAllowed } from './names';
 import {
   hasResearchBuilding,
   buildBlocker,
@@ -429,7 +431,16 @@ export function launchSurvey(state: GameState, baseId: string, now = Date.now())
  * that was kept, or null when the name was refused.
  */
 export function cleanBaseName(name: string): string {
-  return name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, BALANCE.baseName.maxLength).trim();
+  return cleanName(name, NAME_RULES.maxLength.base);
+}
+
+/** Why a base name was refused, for the rename box. Null when it is fine. */
+export function baseNameProblem(state: GameState, baseId: string, name: string): 'empty' | 'taken' | 'notAllowed' | null {
+  const clean = cleanBaseName(name);
+  if (!clean) return 'empty';
+  if (!nameAllowed(clean)) return 'notAllowed';
+  if (state.bases.some((b) => b.id !== baseId && b.name.toLowerCase() === clean.toLowerCase())) return 'taken';
+  return null;
 }
 
 export function canRenameBase(state: GameState, baseId: string): boolean {
@@ -439,12 +450,26 @@ export function canRenameBase(state: GameState, baseId: string): boolean {
 
 export function renameBase(state: GameState, baseId: string, name: string, now = Date.now()): string | null {
   if (!canRenameBase(state, baseId)) return null;
+  if (baseNameProblem(state, baseId, name)) return null;
   const clean = cleanBaseName(name);
-  if (!clean) return null;
-  const taken = state.bases.some((b) => b.id !== baseId && b.name.toLowerCase() === clean.toLowerCase());
-  if (taken) return null;
   markActive(state, now);
   getBase(state, baseId)!.name = clean;
+  return clean;
+}
+
+/**
+ * The colony leader name (Marius, 09.12): optional, shown in History and kept over rebirths (later
+ * on a leaderboard). Asked at the first rebirth and settable in Settings. An empty name clears it.
+ * Returns the name kept, '' when cleared, or null when refused.
+ */
+export function setLeaderName(state: GameState, name: string): string | null {
+  const clean = cleanName(name, NAME_RULES.maxLength.leader);
+  if (!clean) {
+    state.legacy.leaderName = null;
+    return '';
+  }
+  if (!nameAllowed(clean)) return null;
+  state.legacy.leaderName = clean;
   return clean;
 }
 

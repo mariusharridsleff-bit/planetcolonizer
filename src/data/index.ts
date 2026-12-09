@@ -21,3 +21,4 @@ export * from './tutorial';
 export * from './planetDecor';
 export * from './weather';
 export * from './performance';
+export * from './names';

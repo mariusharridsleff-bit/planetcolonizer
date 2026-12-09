@@ -114,6 +114,8 @@ export function rebirth(state: GameState, boost: RebirthBoostId, favorite: Meteo
     favoriteColor: favorite,
     offer: null,
     meteorIn: null,
+    leaderName: state.legacy.leaderName ?? null,
+    leaderAsked: true,
     runs: [
       ...state.legacy.runs,
       runSummary(state, favorite, now),
@@ -138,6 +140,7 @@ export function runSummary(state: GameState, favorite: MeteorColorId, now = Date
     ...(recordCounts(state) ? {} : { recordVoid: true }),
     peakColonists: state.stats.peakColonists,
     meteor: meteorFor(state, favorite),
+    ...(state.legacy.leaderName ? { leaderName: state.legacy.leaderName } : {}),
     milestones: { ...(state.stats.milestones ?? {}) },
     died: state.stats.colonistsDied,
     lostInOrbit: state.stats.colonistsLost,

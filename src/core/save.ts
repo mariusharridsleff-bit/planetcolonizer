@@ -1,8 +1,10 @@
 import { createInitialState, regionDeposits, SAVE_VERSION, type ArkInOrbit, type GameState } from './state';
 import { markScenesSeen } from './systems/scenes';
-import { BUILDINGS, TECHS, type BuildingId, type TechId } from '../data';
+import { BUILDINGS, NAME_RULES, TECHS, type BuildingId, type TechId } from '../data';
+import { cleanName } from './names';
 import { techForBuilding } from './queries';
 import { arkName } from './systems/arrivals';
+import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 
 export const SAVE_KEY = 'planetcolonizer.save';
 
@@ -81,6 +83,9 @@ export function migrate(raw: unknown): GameState {
     }
   }
   addDecorationPriority(merged);
+  // Names come from the player (Marius, 09.12): a hand-edited save file gets the same tidying as typed names.
+  for (const base of merged.bases) if (typeof base.name === 'string') base.name = cleanName(base.name, NAME_RULES.maxLength.base) || base.id;
+  if (merged.legacy) merged.legacy.leaderName = typeof merged.legacy.leaderName === 'string' ? cleanName(merged.legacy.leaderName, NAME_RULES.maxLength.leader) || null : null;
   return merged;
 }
 
@@ -143,16 +148,47 @@ export function deserialize(text: string): GameState {
   return migrate(JSON.parse(text));
 }
 
-/** Export string for the Settings menu (base64 so it is easy to copy). */
-export function exportSave(state: GameState): string {
-  return btoa(unescape(encodeURIComponent(serialize(state))));
+/**
+ * Compressed saves (Marius, 09.12): a late run is about 2 MB of JSON, close to what a browser lets
+ * one page keep. Deflate (fflate, level 1, ~30 ms on the 24-base stress save) cuts it about 20×.
+ * The text is this marker + base64, used both in the browser's storage and in exported saves.
+ * Older plain-JSON and plain-base64 saves still load.
+ */
+export const COMPRESSED_MARK = 'PCZ1:';
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
 }
 
-/** Reads an exported save: the base64 text, or the plain JSON. */
-export function importSave(text: string): GameState {
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function compressSave(state: GameState): string {
+  return COMPRESSED_MARK + bytesToBase64(deflateSync(strToU8(serialize(state)), { level: 1 }));
+}
+
+/** Reads any save text this game has ever written: compressed, plain JSON, or the old base64 export. */
+export function readSaveText(text: string): GameState {
   const t = text.trim();
+  if (t.startsWith(COMPRESSED_MARK)) return deserialize(strFromU8(inflateSync(base64ToBytes(t.slice(COMPRESSED_MARK.length)))));
   if (t.startsWith('{')) return deserialize(t);
   return deserialize(decodeURIComponent(escape(atob(t))));
+}
+
+/** Export string for the Settings menu (compressed base64, easy to copy). */
+export function exportSave(state: GameState): string {
+  return compressSave(state);
+}
+
+/** Reads an exported save: the compressed text, the old base64 text, or plain JSON. */
+export function importSave(text: string): GameState {
+  return readSaveText(text);
 }
 
 /** File name for a downloaded save, e.g. planetcolonizer-2026-12-08-1930.pcsave. */
@@ -162,7 +198,7 @@ export function saveFileName(at: Date = new Date()): string {
 }
 
 export function saveToStorage(state: GameState, storage: Storage = localStorage): void {
-  storage.setItem(SAVE_KEY, serialize(state));
+  storage.setItem(SAVE_KEY, compressSave(state));
 }
 
 /** Removes the saved run from this browser (Settings → Reset game). */
@@ -174,7 +210,7 @@ export function loadFromStorage(storage: Storage = localStorage): GameState | nu
   const text = storage.getItem(SAVE_KEY);
   if (!text) return null;
   try {
-    return deserialize(text);
+    return readSaveText(text);
   } catch (err) {
     console.warn('[save] could not load save, starting fresh', err);
     return null;

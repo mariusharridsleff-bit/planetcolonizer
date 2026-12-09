@@ -158,6 +158,8 @@ export interface PastRun {
   /** A few numbers for fun facts. */
   /** Numbers for the fun facts (RUN_FUN_FACTS keys). */
   facts?: Record<string, number>;
+  /** The colony leader's name when the run ended (for a leaderboard later). */
+  leaderName?: string;
 }
 
 /**
@@ -173,6 +175,10 @@ export interface Legacy {
   runs: PastRun[];
   /** Seconds until the meteor hits once the run's goal is reached; 0 = the rebirth screen is due. */
   meteorIn: number | null;
+  /** Optional colony leader name (Marius, 09.12), shown in History; asked at the first rebirth. */
+  leaderName: string | null;
+  /** The first-rebirth question about the leader name was answered or skipped. */
+  leaderAsked?: boolean;
 }
 
 export interface Comet {
@@ -381,7 +387,7 @@ export function createInitialState(now = Date.now()): GameState {
     simSeconds: 0,
     phase: 1,
     rebirths: 0,
-    legacy: { boosts: [], favoriteColor: null, offer: null, runs: [], meteorIn: null },
+    legacy: { boosts: [], favoriteColor: null, offer: null, runs: [], meteorIn: null, leaderName: null },
     resources,
     colonists: 0,
     morale: BALANCE.morale.start,

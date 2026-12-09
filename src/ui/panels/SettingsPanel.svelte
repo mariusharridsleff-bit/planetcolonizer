@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import Modal from './Modal.svelte';
+  import LeaderNameField from '../components/LeaderNameField.svelte';
   import { getState, replaceState, resetGame } from '../game.svelte';
   import { BALANCE } from '../../data';
   import { exportSave, importSave, saveFileName, saveToStorage } from '../../core';
@@ -98,6 +99,7 @@
   </div>
 
   {#if tab === 'game'}
+    <LeaderNameField />
     <label class="toggle">
       <input type="checkbox" bind:checked={scenes} onchange={() => setScenes(scenes)} />
       Story scenes at big moments

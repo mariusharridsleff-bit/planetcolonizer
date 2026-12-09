@@ -414,7 +414,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   // Printed from the Decorations menu (side menu, under Research) once the colony has had 15 000
   // colonists; none of them is needed before. They need colonists on staff to do anything, and every
   // one there is a worker not making Oxygen or Steel. Serves = colonists covered at 100 % (two
-  // workers with tools). Habitation research of each generation makes them serve ×10.
+  // workers with tools). Habitation research of each generation makes them serve ×5 (Marius, 09.12).
   canteen: {
     id: 'canteen', name: 'Canteen', category: 'decoration', amenity: 'canteen', serves: 5000,
     costGrowth: 1.06, cost: { spool: 12, steel: 150, glass: 100, regolith: 300 }, powerKw: -15, workerSlots: 2, printSeconds: 40,

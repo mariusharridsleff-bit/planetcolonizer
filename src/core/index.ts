@@ -27,3 +27,4 @@ export { tutorialConditionMet, tutorialHint, tutorialHintDone } from './tutorial
 export { bestPeakCps, clicksPerMinute, ClickGuard, ClickShield, notePeakCps, noteAutoclicker, recordCounts } from './clickGuard';
 export { AMENITY_KINDS, AMENITY_NAMES, amenityCoverage, amenityServed, moraleTarget } from './systems/morale';
 export type { MoraleTarget } from './systems/morale';
+export { cleanName, nameAllowed, suggestName } from './names';
