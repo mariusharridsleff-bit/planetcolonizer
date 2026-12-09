@@ -179,6 +179,7 @@ export const RUN_MILESTONES: { id: string; name: string; check: MilestoneCheck }
  */
 export const RUN_FUN_FACTS: { key: string; divide?: number; min?: number; text: string }[] = [
   { key: 'clicks', min: 1, text: 'You clicked {n} times by hand.' },
+  { key: 'peakCps', min: 1, text: 'Your fastest clicking: {n} clicks in one second.' },
   { key: 'arks', min: 1, text: '{n} arks crossed the dark between Earth and Mars for you.' },
   { key: 'arrived', min: 1, text: '{n} people stepped out onto Mars.' },
   { key: 'bases', min: 2, text: 'You built {n} bases. The first one was a capsule in the dust.' },

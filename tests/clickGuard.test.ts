@@ -173,3 +173,38 @@ describe('autoclicker warned 5 times (Marius, 09.12)', () => {
     expect(recordCounts(next)).toBe(true);
   });
 });
+
+describe('clicks per minute and fastest clicking (Marius, 09.12)', () => {
+  it('keeps the peak clicks per second and the best of all counting runs', async () => {
+    const { createInitialState, notePeakCps, bestPeakCps, clicksPerMinute, noteAutoclicker } = await import('../src/core');
+    const s = createInitialState(0);
+    const sh = new ClickShield();
+    for (let i = 0; i < 9; i++) sh.check('mineRegolith', 1000 + i * 90 + (i % 3) * 17);
+    notePeakCps(s, sh.perSecond);
+    notePeakCps(s, 3);
+    expect(s.stats.peakCps).toBe(9);
+    s.legacy.runs.push({ facts: { peakCps: 11 } } as never, { recordVoid: true, facts: { peakCps: 12 } } as never);
+    expect(bestPeakCps(s)).toBe(11);
+    s.stats.clicks = 300;
+    expect(clicksPerMinute(s, 120)).toBe(150);
+    for (let i = 0; i < CLICK_GUARD.voidRecordAfter; i++) noteAutoclicker(s);
+    s.stats.peakCps = 12;
+    expect(bestPeakCps(s)).toBe(11);
+  });
+});
+
+describe('Human Metronome (Marius, 09.12)', () => {
+  it('10 clicks that count in one second, with no autoclicker warning this run', async () => {
+    const { createInitialState, notePeakCps, noteAutoclicker } = await import('../src/core');
+    const { updateAchievements } = await import('../src/core/systems/achievements');
+    const s = createInitialState(0);
+    notePeakCps(s, 9);
+    expect(updateAchievements(s, 0)).not.toContain('humanMetronome');
+    notePeakCps(s, 10);
+    expect(updateAchievements(s, 0)).toContain('humanMetronome');
+    const t = createInitialState(0);
+    noteAutoclicker(t);
+    notePeakCps(t, 12);
+    expect(updateAchievements(t, 0)).not.toContain('humanMetronome');
+  });
+});

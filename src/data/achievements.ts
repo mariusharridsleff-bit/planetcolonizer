@@ -57,6 +57,7 @@ export type AchievementId =
   | 'weathered'
   | 'ductTape'
   | 'ironFinger'
+  | 'humanMetronome'
   | 'shootingStar'
   // Terraforming milestones (Marius, 08.12): a quarter, half, three quarters and all of the way.
   | 'firstQuarter'
@@ -93,6 +94,8 @@ export const ACHIEVEMENT_GOALS = {
   storms: { stormChaser: 1, weathered: 5 },
   faultsRepaired: 10,
   clicks: { clickHappy: 1_000, ironFinger: 10_000 },
+  /** Clicks that counted within one second, with no autoclicker warning this run (Marius, 09.12). */
+  humanMetronome: 10,
   /** Rebirths done (Over the Rainbow = the rainbow meteor, REBIRTH.rainbowAt). */
   rebirths: { bornAgain: 1, veteran: 3, overTheRainbow: 10 },
   /** Overall terraforming (mean of the planet meters), 0..1. */
@@ -140,6 +143,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ductTape', tier: 'normal', group: 'survival', name: 'Duct Tape', description: 'Repair 10 faults.' },
   { id: 'clickHappy', tier: 'easy', group: 'survival', name: 'Click Happy', description: '1 000 clicks in total.' },
   { id: 'ironFinger', tier: 'hard', group: 'survival', name: 'Iron Finger', description: '10 000 clicks in total.' },
+  { id: 'humanMetronome', tier: 'normal', group: 'survival', name: 'Human Metronome', description: '10 clicks in one second, all by hand.' },
   { id: 'shootingStar', tier: 'easy', group: 'survival', name: 'Shooting Star', description: 'See a meteor.' },
   // Terraforming
   { id: 'firstQuarter', tier: 'normal', group: 'terraforming', name: 'First Quarter', description: 'Terraform Mars 25 %.' },

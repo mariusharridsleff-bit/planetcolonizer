@@ -24,6 +24,6 @@ export type { TerraformLook, TerraformRates } from './systems/terraform';
 export * from './boosts';
 export { applyStartBoosts, boostPool, canRebirth, collapseScreenDue, meteorApproach, meteorFor, pickMeteorColor, rebirth, rebirthOffer, runSummary, runFunFacts, marsFactsFor, runTimeChange, runGoalReached } from './systems/rebirth';
 export { tutorialConditionMet, tutorialHint, tutorialHintDone } from './tutorial';
-export { ClickGuard, ClickShield, noteAutoclicker, recordCounts } from './clickGuard';
+export { bestPeakCps, clicksPerMinute, ClickGuard, ClickShield, notePeakCps, noteAutoclicker, recordCounts } from './clickGuard';
 export { AMENITY_KINDS, AMENITY_NAMES, amenityCoverage, amenityServed, moraleTarget } from './systems/morale';
 export type { MoraleTarget } from './systems/morale';

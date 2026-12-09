@@ -147,6 +147,7 @@ export function runSummary(state: GameState, favorite: MeteorColorId, now = Date
       bases: state.bases.length,
       research: state.research.done.length,
       clicks: state.stats.clicks,
+      peakCps: state.stats.peakCps ?? 0,
       arrived: state.stats.colonistsArrived,
       regolithKg: Math.round(state.stats.produced.regolith ?? 0),
       waterL: Math.round(state.stats.produced.water ?? 0),

@@ -53,6 +53,11 @@ export class ClickGuard {
   allows(ms: number): boolean {
     return this.check(ms).counts;
   }
+
+  /** Clicks that counted in the second up to the last click. */
+  get perSecond(): number {
+    return this.counted.length;
+  }
 }
 
 /**
@@ -69,6 +74,11 @@ export class ClickShield {
     const a = this.all.check(ms);
     const b = own.check(ms);
     return { counts: a.counts && b.counts, warning: a.warning || b.warning };
+  }
+
+  /** Clicks that counted in the second up to the last click, all buttons together. */
+  get perSecond(): number {
+    return this.all.perSecond;
   }
 }
 
@@ -131,4 +141,20 @@ export function recordCounts(state: GameState): boolean {
 
 function alike(a: number, b: number): boolean {
   return Math.abs(a - b) <= Math.max(CLICK_GUARD.toleranceMs, CLICK_GUARD.toleranceShare * Math.max(a, b));
+}
+
+/** Remembers the most clicks that counted within one second this run (Marius, 09.12). */
+export function notePeakCps(state: GameState, cps: number): void {
+  if (cps > (state.stats.peakCps ?? 0)) state.stats.peakCps = cps;
+}
+
+/** Clicks per minute over the run so far, on the record clock. */
+export function clicksPerMinute(state: GameState, seconds: number): number {
+  return seconds > 0 ? state.stats.clicks / (seconds / 60) : 0;
+}
+
+/** The best peak clicks per second of any run, this one included; runs whose record is void do not count. */
+export function bestPeakCps(state: GameState): number {
+  const earlier = state.legacy.runs.filter((r) => !r.recordVoid).map((r) => r.facts?.peakCps ?? 0);
+  return Math.max(recordCounts(state) ? state.stats.peakCps ?? 0 : 0, ...earlier, 0);
 }

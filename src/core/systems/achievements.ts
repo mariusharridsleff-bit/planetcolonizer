@@ -59,6 +59,7 @@ const CHECKS: Record<AchievementId, (s: GameState, now: number) => boolean> = {
   ductTape: (s) => s.stats.faultsRepaired >= G.faultsRepaired,
   clickHappy: (s) => s.stats.clicks >= G.clicks.clickHappy,
   ironFinger: (s) => s.stats.clicks >= G.clicks.ironFinger,
+  humanMetronome: (s) => (s.stats.peakCps ?? 0) >= G.humanMetronome && (s.stats.autoclicker ?? 0) === 0,
   shootingStar: (s) => s.stats.meteorsSeen > 0,
   // Terraforming (a hair under the line counts, so rounding never hides 100 %)
   firstQuarter: (s) => terraformProgress(s) >= G.terraformed.firstQuarter - 1e-9,

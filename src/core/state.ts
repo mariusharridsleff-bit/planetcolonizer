@@ -319,6 +319,8 @@ export interface GameState {
     droneRepairs?: number;
     /** Times the autoclicker shield blocked clicks this run (Marius, 08.12). */
     autoclicker?: number;
+    /** Most clicks that counted within one second this run (Marius, 09.12). */
+    peakCps?: number;
     meteorsSeen: number;
     faultsRepaired: number;
     peakColonists: number;

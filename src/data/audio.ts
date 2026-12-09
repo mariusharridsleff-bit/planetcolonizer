@@ -37,7 +37,8 @@ export type SfxId =
   | 'newBase'
   | 'toggle'
   | 'meteor'
-  | 'rainbowMeteor';
+  | 'rainbowMeteor'
+  | 'autoclickAlarm';
 
 export const SFX: Record<SfxId, SfxNote[]> = {
   /** A dig/scoop click (the UI varies the pitch so fast clicking does not drone). */
@@ -49,6 +50,12 @@ export const SFX: Record<SfxId, SfxNote[]> = {
   ],
   fail: [{ freq: 150, seconds: 0.16, wave: 'square', volume: 0.035, slideTo: 110 }],
   alert: [{ freq: 880, seconds: 0.1, wave: 'sine', volume: 0.04, slideTo: 660 }],
+  /** Before the robot voice says "Autoclicker detected" (Marius, 09.12): three hard alarm beeps. */
+  autoclickAlarm: [
+    { freq: 990, seconds: 0.14, wave: 'square', volume: 0.05, slideTo: 740 },
+    { freq: 990, seconds: 0.14, wave: 'square', volume: 0.05, slideTo: 740, delay: 0.2 },
+    { freq: 990, seconds: 0.14, wave: 'square', volume: 0.05, slideTo: 740, delay: 0.4 },
+  ],
   /** The achievement "pling": two bright rising notes. */
   achievement: [
     { freq: 880, seconds: 0.5, wave: 'sine', volume: 0.06 },
@@ -204,3 +211,9 @@ export const AUDIO_DEFAULTS = {
   musicVolume: 0.5,
   sfxVolume: 0.8,
 } as const;
+
+/**
+ * The robot voice on the autoclicker warning (Marius, 09.12), spoken by the browser's own speech
+ * engine: low pitch and a slow, even pace make it sound mechanical. Starts after the alarm beeps.
+ */
+export const ROBOT_VOICE = { text: 'Autoclicker detected', pitch: 0.1, rate: 0.8, delaySeconds: 0.65, lang: 'en' } as const;

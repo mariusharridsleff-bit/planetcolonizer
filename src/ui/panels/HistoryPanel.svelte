@@ -2,7 +2,7 @@
   import Modal from './Modal.svelte';
   import { g } from '../game.svelte';
   import { CLICK_GUARD, RUN_MILESTONES, ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_BONUS, BOOSTS, LOG_MESSAGES, METEOR_COLORS, REBIRTH, RESOURCES, type RebirthBoostId, type ResourceId } from '../../data';
-  import { achievementBonus, boostStacks, marsFactsFor, recordCounts, recordSeconds, runFunFacts, runTimeChange } from '../../core';
+  import { achievementBonus, bestPeakCps, boostStacks, clicksPerMinute, marsFactsFor, recordCounts, recordSeconds, runFunFacts, runTimeChange } from '../../core';
   import { pct } from '../format';
   import { amount, clock } from '../format';
 
@@ -37,7 +37,8 @@
       <ul>
         <li>Run time: {clock(recordSeconds(s, g.now))} (record clock){#if !recordCounts(s)} · does not count as a record (autoclicker){/if}</li>
         <li>Rebirth: #{s.rebirths}</li>
-        <li>Clicks: {s.stats.clicks}</li>
+        <li>Clicks: {s.stats.clicks} · {Math.round(clicksPerMinute(s, recordSeconds(s, g.now)))} per minute</li>
+        <li>Fastest clicking: {s.stats.peakCps ?? 0} clicks/s · record {bestPeakCps(s)} clicks/s</li>
         <li>Colonists arrived: {s.stats.colonistsArrived} · died: {s.stats.colonistsDied}</li>
         <li>Peak colonists: {s.stats.peakColonists}</li>
         {#each RUN_MILESTONES.filter((m) => s.stats.milestones?.[m.id] !== undefined) as m (m.id)}

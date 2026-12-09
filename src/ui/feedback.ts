@@ -3,7 +3,7 @@
  * and short synthesized sounds (no audio files, so nothing to download).
  */
 
-import { playSfx } from './audio';
+import { playAutoclickAlarm, playSfx } from './audio';
 
 export { isSoundOn, setSound } from './audio';
 
@@ -17,6 +17,8 @@ export const sfx = {
   /** The achievement "pling": two bright rising notes. */
   achievement: () => playSfx('achievement'),
   toggle: () => playSfx('toggle'),
+  /** Alarm beeps and a robot voice: "Autoclicker detected" (Marius, 09.12). */
+  autoclicker: () => playAutoclickAlarm(),
 };
 
 /** Pop a short text (e.g. "+2 kg") up from a point, fading out. */

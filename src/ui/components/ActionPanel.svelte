@@ -2,7 +2,7 @@
   import { autoclickWarning } from '../autoclickWarning.svelte';
   import { act, g, live } from '../game.svelte';
   import { ARRIVALS, BALANCE, REBIRTH, CLICK_ACTIONS, RESOURCE_IDS, SPOOL_MAKER, UPGRADES, type ClickActionId, type ResourceId, type UpgradeId } from '../../data';
-  import { amountAt, arkName, ClickShield, noteAutoclicker, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
+  import { amountAt, arkName, ClickShield, notePeakCps, noteAutoclicker, bedsForNextArk, buyUpgrade, click, clickShortage, colonyLimit, earthCollapsed, stillNeeded, waitingInOrbit, earthHabitability, isClickUnlocked, isUpgradeUnlocked, landingPerMinute, missingResources, orbitSecondsLeft } from '../../core';
   import { clock, costText, gainText, notEnoughText } from '../format';
   import { eventPoint, floatText, sfx, shake } from '../feedback';
   import { nextGoal } from '../goals';
@@ -44,9 +44,10 @@
       // Marius, 09.12: a big warning that pauses the game; 5 in a run and its record does not count.
       autoclickWarning.count = act((st) => noteAutoclicker(st));
       autoclickWarning.open = true;
-      sfx.fail();
+      sfx.autoclicker();
     }
     if (!r.counts) return;
+    if (shield.perSecond > (s.stats.peakCps ?? 0)) act((st) => notePeakCps(st, shield.perSecond));
     if (id === 'makeSpool' && s.spoolJob !== null) return showFail(id, 'The Spool Maker is busy', el);
     const missing = shortage(id);
     if (missing.length) return showFail(id, notEnoughText(missing), el);

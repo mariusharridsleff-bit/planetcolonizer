@@ -4,7 +4,7 @@
  * src/data/audio.ts. Browsers only allow sound after the player has clicked or pressed a key,
  * so everything waits for the first input (`installAudioUnlock`).
  */
-import { AUDIO_DEFAULTS, MUSIC, MUSIC_PHASES, SFX, type SfxId } from '../data';
+import { AUDIO_DEFAULTS, MUSIC, MUSIC_PHASES, ROBOT_VOICE, SFX, type SfxId } from '../data';
 
 // ---- Preferences (per browser, not part of the save; a reset keeps them) ----
 
@@ -149,9 +149,9 @@ export function installAudioUnlock(): void {
 
 // ---- Sound effects ----
 
-/** Play a sound effect; `pitch` scales every note (1 = as written). */
-export function playSfx(id: SfxId, pitch = 1): void {
-  if (!prefs.sfxOn) return;
+/** Play a sound effect; `pitch` scales every note (1 = as written); `always` ignores mute and volume. */
+export function playSfx(id: SfxId, pitch = 1, always = false): void {
+  if (!prefs.sfxOn && !always) return;
   const gr = getGraph();
   if (!gr) return;
   try {
@@ -187,7 +187,8 @@ export function playSfx(id: SfxId, pitch = 1): void {
         gain.gain.setValueAtTime(n.volume, t);
       }
       gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(n.seconds, (n.attack ?? 0) + 0.02));
-      gain.connect(gr.sfx);
+      // `always` sounds skip the volume slider too (they cannot be muted).
+      gain.connect(always ? gr.ctx.destination : gr.sfx);
       osc.start(t);
       osc.stop(t + n.seconds + 0.05);
     }
@@ -434,4 +435,30 @@ function glideBrightness(): void {
   p.cancelScheduledValues(t);
   p.setValueAtTime(p.value, t);
   p.linearRampToValueAtTime(padCutoff(), t + MUSIC.moodGlideSeconds);
+}
+
+/**
+ * Alarm beeps and a robot voice saying "Autoclicker detected" (Marius, 09.12). The voice is the
+ * browser's speech engine at a low pitch (no audio file). It can NOT be muted (Marius, 09.12): it
+ * plays at full volume even with sound effects off. Skipped where the browser has no speech engine.
+ */
+export function playAutoclickAlarm(): void {
+  playSfx('autoclickAlarm', 1, true);
+  const speech = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+  if (!speech || typeof SpeechSynthesisUtterance === 'undefined') return;
+  setTimeout(() => {
+    try {
+      speech.cancel();
+      const u = new SpeechSynthesisUtterance(ROBOT_VOICE.text);
+      const voice = speech.getVoices().find((v) => v.lang.startsWith(ROBOT_VOICE.lang));
+      if (voice) u.voice = voice;
+      u.lang = voice?.lang ?? 'en-US';
+      u.pitch = ROBOT_VOICE.pitch;
+      u.rate = ROBOT_VOICE.rate;
+      u.volume = 1;
+      speech.speak(u);
+    } catch {
+      /* no voice: the beeps are enough */
+    }
+  }, ROBOT_VOICE.delaySeconds * 1000);
 }
