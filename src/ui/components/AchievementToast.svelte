@@ -3,6 +3,7 @@
   import { pct } from '../format';
   import { achievementQueue, g, ui } from '../game.svelte';
   import { sfx } from '../feedback';
+  import { autoclickWarning } from '../autoclickWarning.svelte';
 
   /** Each popup is its own block so the drop-in animation restarts for the next one. */
   let current = $derived(achievementQueue.ids[0]);
@@ -15,6 +16,12 @@
   let resting = $state(false);
 
   $effect(() => {
+    // The autoclicker warning always comes first (Marius, 09.12): achievements wait behind it and
+    // one that was showing starts over once the warning is closed.
+    if (autoclickWarning.open) {
+      showing = undefined;
+      return;
+    }
     if (!current || resting || showing === current) return;
     showing = current;
     left = ACHIEVEMENT_POPUP.seconds;
