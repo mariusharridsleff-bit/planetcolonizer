@@ -3,6 +3,7 @@
   import { boostStacks, canRebirth, meteorFor, rebirth, rebirthOffer } from '../../core';
   import { g, startNewRun } from '../game.svelte';
   import { fadeOutMusic, playSfx } from '../audio';
+  import LeaderNameField from './LeaderNameField.svelte';
 
   /**
    * Rebirth (Marius, 28.11 and 08.12): pick your favourite colour, then one of three random boosts,
@@ -16,6 +17,8 @@
 
   // Drawn once and kept in the save, so it is the same three after a reload.
   const offer = rebirthOffer(g.s);
+  // Marius, 09.12: the first rebirth asks for an optional colony leader name (also in Settings).
+  const askLeader = g.s.rebirths === 0 && !g.s.legacy.leaderName && !g.s.legacy.leaderAsked;
   let stacks = $derived(boostStacks(g.s));
   let meteor = $derived(color ? meteorFor(g.s, color) : null);
   let meteorHex = $derived(meteor && meteor !== 'rainbow' ? METEOR_COLORS[meteor].hex : '#ffffff');
@@ -74,6 +77,10 @@
             </button>
           {/each}
         </div>
+        {#if askLeader}
+          <p class="leader-ask">One more thing: what should History call you? You can leave it empty and set it later in Settings.</p>
+          <LeaderNameField compact />
+        {/if}
         <div class="row">
           <button class="primary meteor-btn" style="--meteor: {meteorHex}" disabled={!boost} onclick={summon}>☄ Keep this boost</button>
           <button onclick={() => (step = 'color')}>Back</button>

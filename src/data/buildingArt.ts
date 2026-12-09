@@ -236,3 +236,15 @@ export const PLANET_ICONS = {
   fadeFrom: 3.3,
   fadeTo: 2.7,
 } as const;
+
+/**
+ * Base name labels on the planet (Marius, 09.12): with 20+ bases they piled on top of each other.
+ * Zoomed out to the whole planet, only the base you are at keeps its label once there are more than
+ * `orbitAllUpTo` bases; zoomed in, every label shows, but one that would cover another is left out
+ * (the base you are at always wins). Click a marker or zoom in to see the rest.
+ */
+export const PLANET_LABELS = {
+  orbitAllUpTo: 4,
+  /** Extra room (px) kept around each label when checking for overlap. */
+  gap: 4,
+} as const;

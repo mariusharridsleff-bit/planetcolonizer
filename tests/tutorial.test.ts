@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE, BUILDINGS, TUTORIAL, TUTORIAL_HINTS } from '../src/data';
+import { BALANCE, NAME_RULES, BUILDINGS, TUTORIAL, TUTORIAL_HINTS } from '../src/data';
 import {
   advance,
   build,
@@ -38,7 +38,7 @@ describe('renaming a base (Marius, 08.12)', () => {
 
   it('tidies spaces, caps the length and refuses empty names', () => {
     expect(cleanBaseName('  New   Bergen \n')).toBe('New Bergen');
-    expect(cleanBaseName('x'.repeat(60))).toHaveLength(BALANCE.baseName.maxLength);
+    expect(cleanBaseName('x'.repeat(60))).toHaveLength(NAME_RULES.maxLength.base);
     const s = domeState();
     expect(renameBase(s, 'alpha', '   ', NOW)).toBeNull();
     expect(s.bases[0]!.name).toBe('Base Alpha');

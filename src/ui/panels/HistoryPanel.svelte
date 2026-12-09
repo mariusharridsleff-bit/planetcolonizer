@@ -35,6 +35,7 @@
     <section>
       <h3>This run</h3>
       <ul>
+        <li>Colony leader: {s.legacy.leaderName ?? 'unnamed (set a name in Settings)'}</li>
         <li>Run time: {clock(recordSeconds(s, g.now))} (record clock){#if !recordCounts(s)} · does not count as a record (autoclicker){/if}</li>
         <li>Rebirth: #{s.rebirths}</li>
         <li>Clicks: {s.stats.clicks}</li>
@@ -68,6 +69,7 @@
                   <summary><span class="m" style="background: {hex}"></span>Run {r.rebirth + 1}: <span class:void={r.recordVoid}>{clock(r.seconds)}</span>{#if r.recordVoid}<span class="not-counted" title="The autoclicker shield caught this run {CLICK_GUARD.voidRecordAfter} times, so its time is not a record">Not counted</span>{/if}{#if change !== null}<span class="delta" class:faster={change < 0} class:slower={change > 0} title="Compared with the run before">{change < 0 ? '▲' : change > 0 ? '▼' : '='} {clock(Math.abs(change))} {change < 0 ? 'faster' : change > 0 ? 'slower' : ''}</span>{/if} · peak {r.peakColonists.toLocaleString('en-US')} colonists</summary>
                   {#if r.milestones}
                     <div class="summary">
+                      {#if r.leaderName}<div class="split"><span>Colony leader</span><span>{r.leaderName}</span></div>{/if}
                       {#each RUN_MILESTONES.filter((m) => r.milestones?.[m.id] !== undefined) as m (m.id)}
                         <div class="split"><span>{m.name}</span><span>{clock(r.milestones[m.id]!)}</span></div>
                       {/each}

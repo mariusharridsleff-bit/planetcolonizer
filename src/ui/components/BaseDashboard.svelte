@@ -1,6 +1,6 @@
 <script lang="ts">
   import { act, g, goTo, ui, type BuyAmount } from '../game.svelte';
-  import { BALANCE, BUILD_GROUPS, BUILDINGS, CLICK_ACTIONS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, TERRAFORM, type BuildingId, type ResourceId } from '../../data';
+  import { BALANCE, NAME_RULES, BUILD_GROUPS, BUILDINGS, CLICK_ACTIONS, DEPOSIT_KINDS, DEPOSIT_RULES, DEPOSITS, REGIONS, RESOURCES, SPOOL_EXTRUDER, BUILDING_ART, TECHS, TERRAFORM, type BuildingId, type ResourceId } from '../../data';
   import {
     cometBlocker,
     buildShieldSection,
@@ -14,7 +14,7 @@
     roomFor, setWorkers, toggleBuilding, travelTo, upgradeBuilding, upgradeCost, upgradeExtraBeds, upgradeMany,
     bedsAt, buildingCost, upgradeBoost, bulkCost, domeCapacity, plannedBeds, countOnBase,
     canSurvey, depositFactor, depositLeft, depositStatus, isRoverBusy, launchSurvey, surveySeconds, surveyTarget,
-    buyExtruder, extruderCost, canRenameBase, renameBase, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, setSpareInputsFor, canSpareInputs, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, toolShare, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
+    buyExtruder, extruderCost, canRenameBase, renameBase, baseNameProblem, suggestName, howToMake, isRuleOn, isRuleUnlocked, setAutomationRule, setSpareInputsFor, canSpareInputs, makeTarget, type MakeHint, extruderKgPerSpool, setGroupEnabled, powerDraw, toolShare, domeTier, nextDomeTier, domeTierMissingTechs, expandDome, turnOnAll, type PlacedBuilding, isExtruderUnlocked, toggleExtruder,
     queueBuild, unqueueBuild,
   } from '../../core';
   import { costText, notEnoughText, num, terraformGainText, terraformNeedText } from '../format';
@@ -42,17 +42,32 @@
   function startRename() {
     nameDraft = base.name;
     nameError = '';
+    nameSuggestion = '';
     renaming = true;
   }
+  let nameSuggestion = $state('');
   function saveRename() {
     if (nameDraft.trim() === base.name) return void (renaming = false);
-    const kept = act((st) => renameBase(st, base.id, nameDraft) !== null);
+    const problem = baseNameProblem(g.s, base.id, nameDraft);
+    const kept = !problem && act((st) => renameBase(st, base.id, nameDraft) !== null);
     if (!kept) {
-      nameError = nameDraft.trim() ? 'Another base has that name' : 'Give it a name';
+      nameSuggestion = '';
+      if (problem === 'notAllowed') {
+        // Marius, 09.12: a neutral message and a clean Mars name to use instead.
+        nameError = 'Name not allowed.';
+        nameSuggestion = suggestName(Date.now(), g.s.bases.map((b) => b.name));
+      } else nameError = problem === 'taken' ? 'Another base has that name' : 'Give it a name';
       return;
     }
     renaming = false;
+    nameError = '';
+    nameSuggestion = '';
     sfx.build();
+  }
+  function useSuggestion() {
+    nameDraft = nameSuggestion;
+    nameError = '';
+    nameSuggestion = '';
   }
   function onNameKey(e: KeyboardEvent) {
     if (e.key === 'Enter') saveRename();
@@ -444,11 +459,11 @@
       <div class="eyebrow">Base dashboard</div>
       {#if renaming}
         <div class="rename">
-          <input class="name-input" maxlength={BALANCE.baseName.maxLength} bind:value={nameDraft} onkeydown={onNameKey} use:focusSelect aria-label="Base name" />
+          <input class="name-input" maxlength={NAME_RULES.maxLength.base} bind:value={nameDraft} onkeydown={onNameKey} use:focusSelect aria-label="Base name" />
           <button onclick={saveRename}>Save</button>
           <button onclick={() => (renaming = false)}>Cancel</button>
         </div>
-        {#if nameError}<small class="not-enough">{nameError}</small>{/if}
+        {#if nameError}<small class="not-enough">{nameError}{#if nameSuggestion}{' '}How about <button class="suggest" onclick={useSuggestion}>{nameSuggestion}</button>?{/if}</small>{/if}
       {:else}
         <h2>{base.name}{#if canRenameBase(s, base.id)}<button class="pencil" data-tip="rename" title="Rename this base" aria-label="Rename this base" onclick={startRename}>✎</button>{/if}</h2>
       {/if}
@@ -642,6 +657,7 @@
   .pencil { margin-left: 8px; background: none; border: 1px solid transparent; color: var(--muted); font-size: 13px; padding: 0 4px; cursor: pointer; vertical-align: 2px; }
   .pencil:hover { color: var(--teal); border-color: var(--line); }
   .rename { display: flex; gap: 6px; align-items: center; }
+  .suggest { background: none; border: none; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; font: inherit; }
   .name-input { background: var(--card); color: var(--text); border: 1px solid var(--teal); border-radius: 4px; padding: 3px 6px; font-family: var(--font-display); font-size: 15px; letter-spacing: 0.04em; width: 14em; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; }
   .sub { font-size: 12px; color: var(--muted); }

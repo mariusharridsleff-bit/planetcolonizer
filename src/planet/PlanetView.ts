@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createCloudCanvas, createDustCanvas, createMarsSurface, type MarsSurface, type SurfaceLook } from './texture';
-import { ARK_LOOK, DUST_LOOK, LOW_GRAPHICS, MOON_LOOK, MOONS, PLANET_ICONS, ROAD_LOOK, ROVER_LOOK, SUN_LOOK, TERRAFORM_LOOK, type MoonDef, type MoonId } from '../data';
+import { ARK_LOOK, DUST_LOOK, LOW_GRAPHICS, MOON_LOOK, MOONS, PLANET_ICONS, PLANET_LABELS, ROAD_LOOK, ROVER_LOOK, SUN_LOOK, TERRAFORM_LOOK, type MoonDef, type MoonId } from '../data';
 import { roadNetwork, type LatLon } from './roads';
 
 /** One key number on a base marker: a small icon (our own SVG) and a short text. */
@@ -132,7 +132,7 @@ export class PlanetView {
   private glow: THREE.Texture | null = null;
   private look: SurfaceLook = { sky: 0, water: 0, green: 0, warmth: 0 };
   private markerGroup = new THREE.Group();
-  private markerMeshes = new Map<string, { mesh: THREE.Mesh; label: HTMLDivElement; marker: PlanetMarker }>();
+  private markerMeshes = new Map<string, { mesh: THREE.Mesh; label: HTMLDivElement; marker: PlanetMarker; w?: number; h?: number }>();
   private labelLayer: HTMLDivElement;
   private iconGroup = new THREE.Group();
   private icons = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; icon: PlanetIcon; look: string }>();
@@ -449,7 +449,10 @@ export class PlanetView {
         ? `<span class="planet-stats">${m.stats.map((st) => `<span class="planet-stat${st.tone ? ` is-${st.tone}` : ''}"${st.title ? ` title="${escapeHtml(st.title)}"` : ''}><i>${st.icon}</i>${escapeHtml(st.text)}</span>`).join('')}</span>`
         : '';
       const html = `<strong>${escapeHtml(m.label)}</strong>${m.detail ? `<span>${escapeHtml(m.detail)}</span>` : ''}${stats}`;
-      if (entry.label.innerHTML !== html) entry.label.innerHTML = html;
+      if (entry.label.innerHTML !== html) {
+        entry.label.innerHTML = html;
+        entry.w = undefined; // measured again the next time it shows
+      }
       entry.label.classList.toggle('is-active', !!m.active);
       entry.label.classList.toggle('is-unexplored', m.kind === 'region' && !m.explored);
       entry.label.classList.toggle('is-danger', m.kind === 'accident' && m.level === 'danger');
@@ -1082,17 +1085,40 @@ export class PlanetView {
     const { w, h } = this.size;
     const world = new THREE.Vector3();
     const camDir = this.camera.position.clone().normalize();
-    for (const { mesh, label, marker } of this.markerMeshes.values()) {
+    const entries = [...this.markerMeshes.values()];
+    const baseCount = entries.filter((e) => e.marker.kind === 'base').length;
+    // Base labels (Marius, 09.12): the active base first, so it always keeps its label.
+    entries.sort((a, b) => Number(!!b.marker.active) - Number(!!a.marker.active));
+    const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    for (const entry of entries) {
+      const { mesh, label, marker } = entry;
       mesh.getWorldPosition(world);
       const facing = world.clone().normalize().dot(camDir);
-      const visible = facing > 0.15 && (marker.kind !== 'region' || zoom !== 'orbit' || marker.explored);
+      let visible = facing > 0.15 && (marker.kind !== 'region' || zoom !== 'orbit' || marker.explored);
+      if (visible && marker.kind === 'base' && zoom === 'orbit' && baseCount > PLANET_LABELS.orbitAllUpTo && !marker.active) visible = false;
       if (!visible) {
         label.style.display = 'none';
         continue;
       }
       const p = world.project(this.camera);
+      const x = ((p.x + 1) / 2) * w;
+      const y = ((1 - p.y) / 2) * h;
       label.style.display = '';
-      label.style.transform = `translate(-50%, -120%) translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
+      if (marker.kind === 'base') {
+        // The label sits centred above the marker (translate -50 %, -120 %).
+        if (!entry.w) {
+          entry.w = label.offsetWidth;
+          entry.h = label.offsetHeight;
+        }
+        const g = PLANET_LABELS.gap;
+        const box = { x0: x - entry.w / 2 - g, x1: x + entry.w / 2 + g, y0: y - entry.h! * 1.2 - g, y1: y - entry.h! * 0.2 + g };
+        if (placed.some((o) => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)) {
+          label.style.display = 'none';
+          continue;
+        }
+        placed.push(box);
+      }
+      label.style.transform = `translate(-50%, -120%) translate(${x}px, ${y}px)`;
       label.style.opacity = String(Math.min(1, (facing - 0.15) * 4));
     }
   }
